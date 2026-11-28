@@ -11,11 +11,11 @@
   <style>
     .question-content img, .option-content img {
       max-width: 100%;
-      max-height: 300px;
+      max-height: 320px;
       border-radius: 0.5rem;
       margin: 0.5rem 0;
       border: 1px solid #e2e8f0;
-      display: inline-block;
+      display: block;
     }
   </style>
 </head>
@@ -104,7 +104,7 @@
               <span id="syncIndicator" class="text-xs text-slate-500">Tersimpan lokal</span>
             </div>
 
-            <div id="questionBody" class="question-content text-sm sm:text-base text-slate-800 mb-5"></div>
+            <div id="questionBody" class="question-content text-sm sm:text-base text-slate-800 mb-5 space-y-2"></div>
             <div id="answerArea" class="space-y-2.5"></div>
 
             <div class="flex justify-between items-center mt-6 pt-4 border-t">
@@ -520,7 +520,6 @@
     }
 
     function splitWordHtmlIntoBlocks(html) {
-      // Mendukung pemisah ---SOAL---, ===, atau tag <p> yang diawali nomor soal baru jika ada gambar/opsi
       const normalized = html
         .replace(/<p[^>]*>\s*(-{3,}SOAL-{3,}|={3,})\s*<\/p>/gi, "|||SPLIT|||")
         .replace(/(-{3,}SOAL-{3,}|={3,})/gi, "|||SPLIT|||");
@@ -529,7 +528,6 @@
         return normalized.split("|||SPLIT|||").map(b => b.trim()).filter(Boolean);
       }
 
-      // Jika tidak pakai pemisah khusus, pecah tiap blok yang diawali nomor "1.", "2.", dst. (kecuali opsi A.-E.)
       const tempDiv = document.createElement("div");
       tempDiv.innerHTML = normalized;
       const children = Array.from(tempDiv.children);
@@ -548,6 +546,41 @@
       });
       if (current.length > 0) blocks.push(current.join("\n"));
       return blocks.filter(Boolean);
+    }
+
+    function parseBlockSegments(blockHtml) {
+      const wrapper = document.createElement("div");
+      wrapper.innerHTML = blockHtml;
+
+      // Ambil elemen paragraf/list paling dalam agar tidak tersaring oleh pembungkus <div>
+      let blockEls = Array.from(wrapper.querySelectorAll("p, li")).filter(el => !el.querySelector("p, li"));
+      if (!blockEls.length) {
+        blockEls = [wrapper];
+      }
+
+      const segments = [];
+
+      blockEls.forEach(el => {
+        const clone = el.cloneNode(true);
+        const imgs = Array.from(clone.querySelectorAll("img")).map(img => img.outerHTML);
+        clone.querySelectorAll("img").forEach(img => img.remove());
+
+        // Pecah baris berdasarkan <br> atau newline
+        const htmlWithBreaks = clone.innerHTML.replace(/<br\s*\/?>/gi, "\n");
+        const helper = document.createElement("div");
+        helper.innerHTML = htmlWithBreaks;
+        const lines = (helper.textContent || "")
+          .split(/\r?\n/)
+          .map(l => l.replace(/\u00a0/g, " ").trim())
+          .filter(Boolean);
+
+        if (lines.length) {
+          lines.forEach(line => segments.push({ type: "line", text: line }));
+        }
+        imgs.forEach(imgHtml => segments.push({ type: "img", html: imgHtml }));
+      });
+
+      return segments;
     }
 
     async function importDocxQuestions() {
@@ -575,71 +608,90 @@
         let startNum = questions.length;
 
         if (sbClient) {
-          const { data: existingQs } = await sbClient.from("questions").select("question_number").eq("exam_id", targetExamId).order("question_number", { ascending: false }).limit(1);
+          const { data: existingQs } = await sbClient
+            .from("questions")
+            .select("question_number")
+            .eq("exam_id", targetExamId)
+            .order("question_number", { ascending: false })
+            .limit(1);
           if (existingQs && existingQs.length > 0) startNum = Number(existingQs[0].question_number || 0);
         }
 
-        const newQuestions = blocks.map((block, idx) => {
-          const wrapper = document.createElement("div");
-          wrapper.innerHTML = block;
+        const newQuestions = blocks
+          .map((block, idx) => {
+            const segments = parseBlockSegments(block);
+            let keyVal = null;
+            let weightVal = 5;
+            const opts = [];
+            const stemParts = [];
+            let hasAnyContent = false;
 
-          const paragraphs = Array.from(wrapper.querySelectorAll("p, div, li")).filter(p => !p.parentElement.closest("p, div, li"));
-          let keyVal = null;
-          let weightVal = 2;
-          const opts = [];
-          const stemParts = [];
+            segments.forEach(seg => {
+              if (seg.type === "img") {
+                hasAnyContent = true;
+                stemParts.push(`<div>${seg.html}</div>`);
+                return;
+              }
 
-          const sourceNodes = paragraphs.length ? paragraphs : [wrapper];
+              const plain = seg.text;
+              const keyMatch = plain.match(/^(?:KUNCI|JAWABAN)\s*:\s*(.+?)(?:\s*(?:POIN|BOBOT|SKOR)\s*:\s*\d+(?:\.\d+)?)?$/i);
+              const poinOnlyMatch = plain.match(/^(?:POIN|BOBOT|SKOR)\s*:\s*(\d+(?:\.\d+)?)$/i);
+              const optMatch = plain.match(/^([A-E])[\.\)]\s*(.+)$/i);
 
-          sourceNodes.forEach(node => {
-            const clone = node.cloneNode(true);
-            const imgs = Array.from(clone.querySelectorAll("img")).map(img => img.outerHTML).join("");
-            clone.querySelectorAll("img").forEach(img => img.remove());
-            const plain = (clone.textContent || "").trim();
-            if (!plain && !imgs) return;
+              // Tangani jika KUNCI: X dan POIN: Y berada dalam satu baris yang sama
+              const combinedKeyPoin = plain.match(/^(?:KUNCI|JAWABAN)\s*:\s*([A-E0-9a-zA-Z\s-]+?)\s+(?:POIN|BOBOT|SKOR)\s*:\s*(\d+(?:\.\d+)?)$/i);
 
-            const keyMatch = plain.match(/^(?:KUNCI|JAWABAN)\s*:\s*(.+)$/i);
-            const poinMatch = plain.match(/^(?:POIN|BOBOT|SKOR)\s*:\s*(\d+(?:\.\d+)?)$/i);
-            const optMatch = plain.match(/^([A-E])[\.\)]\s*(.*)$/i);
+              if (combinedKeyPoin) {
+                keyVal = combinedKeyPoin[1].trim();
+                weightVal = Number(combinedKeyPoin[2]) || 5;
+                hasAnyContent = true;
+              } else if (keyMatch) {
+                keyVal = keyMatch[1].trim();
+                const inlinePoin = plain.match(/(?:POIN|BOBOT|SKOR)\s*:\s*(\d+(?:\.\d+)?)$/i);
+                if (inlinePoin) weightVal = Number(inlinePoin[1]) || 5;
+                hasAnyContent = true;
+              } else if (poinOnlyMatch) {
+                weightVal = Number(poinOnlyMatch[1]) || 5;
+                hasAnyContent = true;
+              } else if (optMatch) {
+                const letter = optMatch[1].toUpperCase();
+                const optText = optMatch[2].trim();
+                opts.push(`${letter}. ${optText}`);
+                hasAnyContent = true;
+              } else {
+                const cleanedStem = plain.replace(/^\d+[\.\)]\s*/, "").trim();
+                if (cleanedStem) {
+                  stemParts.push(`<p>${escapeHtmlText(cleanedStem)}</p>`);
+                  hasAnyContent = true;
+                }
+              }
+            });
 
-            if (keyMatch) {
-              keyVal = keyMatch[1].trim();
-            } else if (poinMatch) {
-              weightVal = Number(poinMatch[1]) || 2;
-            } else if (optMatch) {
-              const optText = optMatch[2].trim();
-              opts.push(imgs ? { text: optText || optMatch[1].toUpperCase(), img: imgs } : optText);
-            } else {
-              // Hapus nomor soal di awal pertanyaan jika ada
-              const cleanedStem = plain.replace(/^\d+[\.\)]\s*/, "");
-              const htmlPiece = cleanedStem ? `<p>${cleanedStem}${imgs}</p>` : imgs;
-              if (htmlPiece) stemParts.push(htmlPiece);
+            if (!hasAnyContent) return null;
+
+            let finalCorrect = keyVal;
+            if (keyVal && /^[A-E]$/i.test(keyVal) && opts.length > 0) {
+              const targetPrefix = keyVal.toUpperCase() + ".";
+              const matchedOpt = opts.find(o => String(o).toUpperCase().startsWith(targetPrefix));
+              if (matchedOpt) finalCorrect = matchedOpt;
             }
-          });
 
-          let finalCorrect = keyVal;
-          if (keyVal && /^[A-E]$/i.test(keyVal) && opts.length > 0) {
-            const mapIdx = { A: 0, B: 1, C: 2, D: 3, E: 4 }[keyVal.toUpperCase()];
-            if (opts[mapIdx] !== undefined) {
-              finalCorrect = typeof opts[mapIdx] === "object" ? opts[mapIdx].text : opts[mapIdx];
-            }
-          }
+            let qType = "essay";
+            if (opts.length > 0) qType = "pg";
+            else if (finalCorrect) qType = "isian";
 
-          let qType = "essay";
-          if (opts.length > 0) qType = "pg";
-          else if (finalCorrect) qType = "isian";
-
-          return {
-            id: `docx_${Date.now()}_${idx}`,
-            exam_id: targetExamId,
-            question_number: startNum + idx + 1,
-            question_type: qType,
-            question_html: stemParts.join("") || block,
-            options: opts,
-            correct_answer: finalCorrect,
-            weight: weightVal
-          };
-        });
+            return {
+              id: `docx_${Date.now()}_${idx}`,
+              exam_id: targetExamId,
+              question_number: startNum + idx + 1,
+              question_type: qType,
+              question_html: stemParts.join("") || block,
+              options: opts,
+              correct_answer: finalCorrect,
+              weight: weightVal
+            };
+          })
+          .filter(Boolean);
 
         demoData.questions.push(...newQuestions);
 
@@ -652,7 +704,8 @@
           }
         }
 
-        statusEl.textContent = `${newQuestions.length} soal (termasuk gambar) berhasil diimpor dari ${file.name}.`;
+        const pgCount = newQuestions.filter(q => q.question_type === "pg").length;
+        statusEl.textContent = `${newQuestions.length} soal (${pgCount} PG, termasuk gambar) berhasil diimpor dari ${file.name}.`;
         statusEl.className = "text-xs text-emerald-700 mt-2";
       } catch (err) {
         statusEl.textContent = "Gagal memproses file Word: " + err.message;
