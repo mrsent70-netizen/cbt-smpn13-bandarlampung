@@ -9,12 +9,13 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
   <style>
-    .question-content img {
+    .question-content img, .option-content img {
       max-width: 100%;
-      max-height: 320px;
+      max-height: 300px;
       border-radius: 0.5rem;
-      margin: 0.75rem 0;
+      margin: 0.5rem 0;
       border: 1px solid #e2e8f0;
+      display: inline-block;
     }
   </style>
 </head>
@@ -51,7 +52,7 @@
         <div class="space-y-3">
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">Username / NIS</label>
-            <input id="loginUsername" type="text" placeholder="Contoh: siswa01" class="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            <input id="loginUsername" type="text" placeholder="Contoh: 9001" class="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">Password</label>
@@ -59,7 +60,7 @@
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">Token Ujian</label>
-            <input id="loginToken" type="text" placeholder="Contoh: TKA2026" class="w-full border rounded-lg px-3 py-2 text-sm uppercase focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            <input id="loginToken" type="text" placeholder="Contoh: WROXG" class="w-full border rounded-lg px-3 py-2 text-sm uppercase focus:outline-none focus:ring-2 focus:ring-emerald-500" />
           </div>
           <div class="flex gap-2 pt-2">
             <button onclick="handleStudentLogin()" class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold py-2 rounded-lg text-sm">
@@ -104,7 +105,7 @@
             </div>
 
             <div id="questionBody" class="question-content text-sm sm:text-base text-slate-800 mb-5"></div>
-            <div id="answerArea" class="space-y-3"></div>
+            <div id="answerArea" class="space-y-2.5"></div>
 
             <div class="flex justify-between items-center mt-6 pt-4 border-t">
               <button onclick="prevQuestion()" class="px-4 py-2 rounded-lg border text-sm font-medium hover:bg-slate-50">
@@ -150,7 +151,7 @@
         <div class="bg-white rounded-xl shadow p-6 border border-slate-200">
           <h2 class="font-bold text-base text-slate-900 mb-1">2. Import Soal dari Word (.docx) + Gambar</h2>
           <p class="text-xs text-slate-500 mb-3">
-            Pisahkan tiap blok soal menggunakan baris <code>---SOAL---</code>. Format opsi PG: <code>A. ...</code>, <code>B. ...</code>, dan baris kunci <code>KUNCI: A</code>. Gambar di dalam Word otomatis terbaca.
+            Pisahkan soal dengan <code>---SOAL---</code>, <code>===</code>, atau nomor urut (<code>1.</code>, <code>2.</code>). Tulis opsi <code>A. ...</code> s.d. <code>E. ...</code>, kunci <code>KUNCI: A</code> (atau <code>JAWABAN: ...</code>), dan opsional <code>POIN: 2</code>. Gambar di Word otomatis ikut terbaca.
           </p>
           <input id="docxFileInput" type="file" accept=".docx" class="block w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-slate-900 file:text-white hover:file:bg-slate-800 mb-3" />
           <button onclick="importDocxQuestions()" class="bg-blue-600 hover:bg-blue-500 text-white px-4 py-2 rounded-lg text-sm font-semibold">
@@ -217,61 +218,17 @@
 
     const demoData = {
       students: [
-        { id: "s1", username: "2026001", password: "123", full_name: "Andi Pratama", class_name: "IX-A" },
-        { id: "s2", username: "2026002", password: "123", full_name: "Siti Rahma", class_name: "IX-A" }
+        { id: "s1", username: "9001", password: "123", full_name: "Andi Pratama", class_name: "9.1" }
       ],
       exam: {
         id: "ex1",
         title: "Simulasi TKA & Penilaian Akhir Semester",
         subject: "IPA / Sains Terpadu",
-        token: "TKA2026",
+        token: "WROXG",
         duration_minutes: 60,
         max_violations: 3
       },
-      questions: [
-        {
-          id: "q1", question_number: 1, question_type: "pg", weight: 2,
-          question_html: "<p>Perhatikan gambar skema pemantulan cahaya pada cermin datar berikut. Jika sudut datang sebesar 35°, berapakah besar sudut pantulnya?</p><img src='https://upload.wikimedia.org/wikipedia/commons/thumb/3/3a/Law_of_reflection.svg/320px-Law_of_reflection.svg.png' alt='Skema pemantulan cahaya' />",
-          options: ["20°", "35°", "55°", "70°"],
-          correct_answer: "35°"
-        },
-        {
-          id: "q2", question_number: 2, question_type: "pg_kompleks", weight: 2,
-          question_html: "<p>Pilih <strong>dua</strong> pernyataan yang benar mengenai ciri makhluk hidup (TKA):</p>",
-          options: ["Bernapas untuk menghasilkan energi", "Memiliki massa tetap tanpa pertumbuhan", "Beradaptasi terhadap perubahan lingkungan", "Tidak memerlukan nutrisi"],
-          correct_answer: ["Bernapas untuk menghasilkan energi", "Beradaptasi terhadap perubahan lingkungan"]
-        },
-        {
-          id: "q3", question_number: 3, question_type: "benar_salah", weight: 2,
-          question_html: "<p>Tentukan status <strong>Benar</strong> atau <strong>Salah</strong> untuk pernyataan berikut:</p>",
-          options: [
-            "Air mendidih pada suhu 100°C di tekanan udara normal 1 atm.",
-            "Bunyi dapat merambat melalui ruang hampa udara."
-          ],
-          correct_answer: ["Benar", "Salah"]
-        },
-        {
-          id: "q4", question_number: 4, question_type: "menjodohkan", weight: 2,
-          question_html: "<p>Pasangkan organ/komponen dengan fungsinya yang sesuai:</p>",
-          options: [
-            { left: "Jantung", choices: ["Memompa darah", "Menyaring urine", "Menyimpan empedu"] },
-            { left: "Ginjal", choices: ["Memompa darah", "Menyaring urine", "Menyimpan empedu"] }
-          ],
-          correct_answer: ["Memompa darah", "Menyaring urine"]
-        },
-        {
-          id: "q5", question_number: 5, question_type: "isian", weight: 2,
-          question_html: "<p>Satuan SI untuk gaya adalah ...</p>",
-          options: [],
-          correct_answer: "newton"
-        },
-        {
-          id: "q6", question_number: 6, question_type: "essay", weight: 4,
-          question_html: "<p>Jelaskan secara singkat dampak pencemaran sampah plastik mikro terhadap rantai makanan di ekosistem perairan!</p>",
-          options: [],
-          correct_answer: null
-        }
-      ],
+      questions: [],
       sessions: []
     };
 
@@ -312,9 +269,9 @@
     }
 
     function fillDemoCredentials() {
-      document.getElementById("loginUsername").value = "siswa01";
-      document.getElementById("loginPassword").value = "123456";
-      document.getElementById("loginToken").value = "TKA2026";
+      document.getElementById("loginUsername").value = "9001";
+      document.getElementById("loginPassword").value = "Sis5428*";
+      document.getElementById("loginToken").value = "WROXG";
     }
 
     async function handleStudentLogin() {
@@ -333,7 +290,7 @@
       if (sbClient) {
         const { data: students, error: errSt } = await sbClient.from("students").select("*").eq("username", username).eq("password", password);
         const { data: exams, error: errEx } = await sbClient.from("exams").select("*").eq("token", token).eq("is_active", true);
-        
+
         if (errSt || errEx) {
           errEl.textContent = "Error Database: " + (errSt?.message || errEx?.message);
           errEl.classList.remove("hidden");
@@ -348,8 +305,13 @@
           errEl.classList.remove("hidden");
           return;
         }
-        const { data: qs } = await sbClient.from("questions").select("*").eq("exam_id", exam.id).order("question_number");
-        startExamSession(student, exam, qs && qs.length ? qs : demoData.questions);
+        const { data: qs, error: errQs } = await sbClient.from("questions").select("*").eq("exam_id", exam.id).order("question_number");
+        if (errQs) {
+          errEl.textContent = "Error memuat soal: " + errQs.message;
+          errEl.classList.remove("hidden");
+          return;
+        }
+        startExamSession(student, exam, qs || []);
       } else {
         const student = demoData.students.find(s => s.username === username && s.password === password);
         const exam = demoData.exam.token === token ? demoData.exam : null;
@@ -407,13 +369,14 @@
 
     function renderQuestion() {
       if (!questions.length) {
-        document.getElementById("questionBody").innerHTML = "<p>Belum ada soal pada ujian ini.</p>";
+        document.getElementById("questionBody").innerHTML = "<p>Belum ada soal pada ujian ini. Silakan impor soal Word (.docx) di menu Admin & Proktor.</p>";
         document.getElementById("answerArea").innerHTML = "";
+        renderNavGrid();
         return;
       }
       const q = questions[currentIdx];
-      document.getElementById("qNumberBadge").textContent = `Soal ${currentIdx + 1} / ${questions.length} (${q.question_type.toUpperCase()})`;
-      document.getElementById("questionBody").innerHTML = q.question_html;
+      document.getElementById("qNumberBadge").textContent = `Soal ${currentIdx + 1} / ${questions.length} (${(q.question_type || "pg").toUpperCase()})`;
+      document.getElementById("questionBody").innerHTML = q.question_html || "";
 
       const area = document.getElementById("answerArea");
       area.innerHTML = "";
@@ -421,72 +384,32 @@
 
       if (q.question_type === "pg") {
         (q.options || []).forEach(opt => {
-          const checked = existing === opt ? "checked" : "";
-          area.innerHTML += `<label class="flex items-center gap-2 p-3 rounded-lg border cursor-pointer hover:bg-slate-50">
-            <input type="radio" name="q_${q.id}" value="${opt}" ${checked} onchange="saveAnswer('${q.id}', this.value)" />
-            <span class="text-sm">${opt}</span>
+          const optText = typeof opt === "object" ? opt.text : opt;
+          const optImg = typeof opt === "object" && opt.img ? `<div class="option-content">${opt.img}</div>` : "";
+          const checked = existing === optText ? "checked" : "";
+          area.innerHTML += `<label class="flex items-start gap-2.5 p-2.5 rounded-lg border cursor-pointer hover:bg-slate-50">
+            <input type="radio" name="q_${q.id}" value="${escapeAttr(optText)}" ${checked} onchange="saveAnswer('${q.id}', this.value)" class="mt-1" />
+            <span class="text-sm leading-snug">${optText}${optImg}</span>
           </label>`;
-        });
-      } else if (q.question_type === "pg_kompleks") {
-        const arr = Array.isArray(existing) ? existing : [];
-        (q.options || []).forEach(opt => {
-          const checked = arr.includes(opt) ? "checked" : "";
-          area.innerHTML += `<label class="flex items-center gap-2 p-3 rounded-lg border cursor-pointer hover:bg-slate-50">
-            <input type="checkbox" value="${opt}" ${checked} onchange="toggleMultiAnswer('${q.id}', '${opt}')" />
-            <span class="text-sm">${opt}</span>
-          </label>`;
-        });
-      } else if (q.question_type === "benar_salah") {
-        const arr = Array.isArray(existing) ? existing : [];
-        (q.options || []).forEach((stmt, idx) => {
-          const val = arr[idx] || "";
-          area.innerHTML += `<div class="p-3 rounded-lg border flex flex-wrap items-center justify-between gap-2">
-            <span class="text-sm flex-1">${stmt}</span>
-            <select onchange="setArrayAnswer('${q.id}', ${idx}, this.value)" class="border rounded px-2 py-1 text-sm">
-              <option value="">-- Pilih --</option>
-              <option value="Benar" ${val === "Benar" ? "selected" : ""}>Benar</option>
-              <option value="Salah" ${val === "Salah" ? "selected" : ""}>Salah</option>
-            </select>
-          </div>`;
-        });
-      } else if (q.question_type === "menjodohkan") {
-        const arr = Array.isArray(existing) ? existing : [];
-        (q.options || []).forEach((row, idx) => {
-          const val = arr[idx] || "";
-          const optsHtml = (row.choices || []).map(c => `<option value="${c}" ${val === c ? "selected" : ""}>${c}</option>`).join("");
-          area.innerHTML += `<div class="p-3 rounded-lg border flex flex-wrap items-center justify-between gap-2">
-            <span class="text-sm font-medium">${row.left}</span>
-            <select onchange="setArrayAnswer('${q.id}', ${idx}, this.value)" class="border rounded px-2 py-1 text-sm">
-              <option value="">-- Pasangkan --</option>${optsHtml}
-            </select>
-          </div>`;
         });
       } else if (q.question_type === "isian") {
-        area.innerHTML = `<input type="text" value="${existing || ""}" oninput="saveAnswer('${q.id}', this.value)" placeholder="Ketik jawaban singkat..." class="w-full border rounded-lg px-3 py-2 text-sm" />`;
+        area.innerHTML = `<input type="text" value="${escapeAttr(existing || "")}" oninput="saveAnswer('${q.id}', this.value)" placeholder="Ketik jawaban singkat..." class="w-full border rounded-lg px-3 py-2 text-sm" />`;
       } else {
-        area.innerHTML = `<textarea rows="4" oninput="saveAnswer('${q.id}', this.value)" placeholder="Tuliskan uraian jawaban Anda..." class="w-full border rounded-lg px-3 py-2 text-sm">${existing || ""}</textarea>`;
+        area.innerHTML = `<textarea rows="4" oninput="saveAnswer('${q.id}', this.value)" placeholder="Tuliskan uraian jawaban Anda..." class="w-full border rounded-lg px-3 py-2 text-sm">${escapeHtmlText(existing || "")}</textarea>`;
       }
       renderNavGrid();
     }
 
+    function escapeAttr(str) {
+      return String(str).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+
+    function escapeHtmlText(str) {
+      return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+
     function saveAnswer(qId, val) {
       answers[qId] = val;
-      persistLocalAndDebounce();
-    }
-
-    function toggleMultiAnswer(qId, opt) {
-      const current = Array.isArray(answers[qId]) ? [...answers[qId]] : [];
-      const idx = current.indexOf(opt);
-      if (idx >= 0) current.splice(idx, 1);
-      else current.push(opt);
-      answers[qId] = current;
-      persistLocalAndDebounce();
-    }
-
-    function setArrayAnswer(qId, idx, val) {
-      const current = Array.isArray(answers[qId]) ? [...answers[qId]] : [];
-      current[idx] = val;
-      answers[qId] = current;
       persistLocalAndDebounce();
     }
 
@@ -529,12 +452,11 @@
       questions.forEach(q => {
         const ans = answers[q.id];
         if (!ans || q.correct_answer == null) return;
-        const w = Number(q.weight || 1);
-        if (q.question_type === "pg" && ans === q.correct_answer) total += w;
-        else if (q.question_type === "isian" && String(ans).trim().toLowerCase() === String(q.correct_answer).trim().toLowerCase()) total += w;
-        else if ((q.question_type === "pg_kompleks" || q.question_type === "benar_salah" || q.question_type === "menjodohkan") && Array.isArray(q.correct_answer)) {
-          const matchCount = q.correct_answer.filter((c, i) => Array.isArray(ans) && ans[i] === c).length;
-          total += (matchCount / q.correct_answer.length) * w;
+        const w = Number(q.weight || 2);
+        if (q.question_type === "pg" && String(ans).trim().toLowerCase() === String(q.correct_answer).trim().toLowerCase()) {
+          total += w;
+        } else if (q.question_type === "isian" && String(ans).trim().toLowerCase() === String(q.correct_answer).trim().toLowerCase()) {
+          total += w;
         }
       });
       return Number(total.toFixed(2));
@@ -552,7 +474,7 @@
       const grid = document.getElementById("questionNavGrid");
       grid.innerHTML = "";
       questions.forEach((q, i) => {
-        const isAnswered = answers[q.id] !== undefined && answers[q.id] !== "" && (!Array.isArray(answers[q.id]) || answers[q.id].length > 0);
+        const isAnswered = answers[q.id] !== undefined && answers[q.id] !== "";
         const activeClass = i === currentIdx ? "ring-2 ring-slate-900" : "";
         const colorClass = isAnswered ? "bg-emerald-600 text-white" : "bg-slate-100 text-slate-700";
         grid.innerHTML += `<button onclick="currentIdx=${i};renderQuestion();" class="py-2 rounded text-xs font-bold ${colorClass} ${activeClass}">${i + 1}</button>`;
@@ -587,40 +509,155 @@
       document.getElementById("loginBox").classList.remove("hidden");
     }
 
-    // --- IMPORT WORD (.DOCX) + GAMBAR ---
+    // --- IMPORT WORD (.DOCX) + GAMBAR OTOMATIS ---
+    async function getActiveExamId() {
+      if (currentExam?.id) return currentExam.id;
+      if (sbClient) {
+        const { data } = await sbClient.from("exams").select("id").eq("is_active", true).limit(1);
+        if (data && data.length > 0) return data[0].id;
+      }
+      return demoData.exam.id;
+    }
+
+    function splitWordHtmlIntoBlocks(html) {
+      // Mendukung pemisah ---SOAL---, ===, atau tag <p> yang diawali nomor soal baru jika ada gambar/opsi
+      const normalized = html
+        .replace(/<p[^>]*>\s*(-{3,}SOAL-{3,}|={3,})\s*<\/p>/gi, "|||SPLIT|||")
+        .replace(/(-{3,}SOAL-{3,}|={3,})/gi, "|||SPLIT|||");
+
+      if (normalized.includes("|||SPLIT|||")) {
+        return normalized.split("|||SPLIT|||").map(b => b.trim()).filter(Boolean);
+      }
+
+      // Jika tidak pakai pemisah khusus, pecah tiap blok yang diawali nomor "1.", "2.", dst. (kecuali opsi A.-E.)
+      const tempDiv = document.createElement("div");
+      tempDiv.innerHTML = normalized;
+      const children = Array.from(tempDiv.children);
+      const blocks = [];
+      let current = [];
+
+      children.forEach(el => {
+        const txt = (el.textContent || "").trim();
+        const isNewNumber = /^\d+[\.\)]\s+/.test(txt);
+        if (isNewNumber && current.length > 0) {
+          blocks.push(current.join("\n"));
+          current = [el.outerHTML];
+        } else {
+          current.push(el.outerHTML);
+        }
+      });
+      if (current.length > 0) blocks.push(current.join("\n"));
+      return blocks.filter(Boolean);
+    }
+
     async function importDocxQuestions() {
+      const statusEl = document.getElementById("docxStatus");
       const file = document.getElementById("docxFileInput").files[0];
       if (!file) return alert("Pilih file .docx terlebih dahulu.");
-      const arrayBuffer = await file.arrayBuffer();
-      const result = await mammoth.convertToHtml({ arrayBuffer });
-      const blocks = result.value.split("---SOAL---").map(b => b.trim()).filter(Boolean);
 
-      const newQuestions = blocks.map((block, idx) => {
-        const lines = block.replace(/<\/p>/gi, "\n").replace(/<[^>]+>/g, "").split("\n").map(l => l.trim()).filter(Boolean);
-        let keyLine = lines.find(l => l.toUpperCase().startsWith("KUNCI:"));
-        let correct = keyLine ? keyLine.replace(/^KUNCI:\s*/i, "").trim() : null;
-        const opts = lines.filter(l => /^[A-E]\.\s*/i.test(l)).map(l => l.replace(/^[A-E]\.\s*/i, "").trim());
-        if (correct && /^[A-E]$/i.test(correct)) {
-          const mapIdx = { A: 0, B: 1, C: 2, D: 3, E: 4 }[correct.toUpperCase()];
-          if (opts[mapIdx]) correct = opts[mapIdx];
+      statusEl.textContent = "Membaca dokumen Word dan mengekstrak gambar...";
+
+      try {
+        const arrayBuffer = await file.arrayBuffer();
+        const result = await mammoth.convertToHtml(
+          { arrayBuffer },
+          {
+            convertImage: mammoth.images.imgElement(async (image) => {
+              const base64 = await image.read("base64");
+              const contentType = image.contentType || "image/png";
+              return { src: `data:${contentType};base64,${base64}` };
+            })
+          }
+        );
+
+        const blocks = splitWordHtmlIntoBlocks(result.value);
+        const targetExamId = await getActiveExamId();
+        let startNum = questions.length;
+
+        if (sbClient) {
+          const { data: existingQs } = await sbClient.from("questions").select("question_number").eq("exam_id", targetExamId).order("question_number", { ascending: false }).limit(1);
+          if (existingQs && existingQs.length > 0) startNum = Number(existingQs[0].question_number || 0);
         }
-        return {
-          id: `docx_${Date.now()}_${idx}`,
-          exam_id: currentExam?.id || demoData.exam.id,
-          question_number: questions.length + idx + 1,
-          question_type: opts.length ? "pg" : "essay",
-          question_html: block.replace(/KUNCI:.*$/i, ""),
-          options: opts,
-          correct_answer: correct,
-          weight: 2
-        };
-      });
 
-      demoData.questions.push(...newQuestions);
-      if (sbClient && newQuestions.length) {
-        await sbClient.from("questions").insert(newQuestions.map(({ id, ...rest }) => rest));
+        const newQuestions = blocks.map((block, idx) => {
+          const wrapper = document.createElement("div");
+          wrapper.innerHTML = block;
+
+          const paragraphs = Array.from(wrapper.querySelectorAll("p, div, li")).filter(p => !p.parentElement.closest("p, div, li"));
+          let keyVal = null;
+          let weightVal = 2;
+          const opts = [];
+          const stemParts = [];
+
+          const sourceNodes = paragraphs.length ? paragraphs : [wrapper];
+
+          sourceNodes.forEach(node => {
+            const clone = node.cloneNode(true);
+            const imgs = Array.from(clone.querySelectorAll("img")).map(img => img.outerHTML).join("");
+            clone.querySelectorAll("img").forEach(img => img.remove());
+            const plain = (clone.textContent || "").trim();
+            if (!plain && !imgs) return;
+
+            const keyMatch = plain.match(/^(?:KUNCI|JAWABAN)\s*:\s*(.+)$/i);
+            const poinMatch = plain.match(/^(?:POIN|BOBOT|SKOR)\s*:\s*(\d+(?:\.\d+)?)$/i);
+            const optMatch = plain.match(/^([A-E])[\.\)]\s*(.*)$/i);
+
+            if (keyMatch) {
+              keyVal = keyMatch[1].trim();
+            } else if (poinMatch) {
+              weightVal = Number(poinMatch[1]) || 2;
+            } else if (optMatch) {
+              const optText = optMatch[2].trim();
+              opts.push(imgs ? { text: optText || optMatch[1].toUpperCase(), img: imgs } : optText);
+            } else {
+              // Hapus nomor soal di awal pertanyaan jika ada
+              const cleanedStem = plain.replace(/^\d+[\.\)]\s*/, "");
+              const htmlPiece = cleanedStem ? `<p>${cleanedStem}${imgs}</p>` : imgs;
+              if (htmlPiece) stemParts.push(htmlPiece);
+            }
+          });
+
+          let finalCorrect = keyVal;
+          if (keyVal && /^[A-E]$/i.test(keyVal) && opts.length > 0) {
+            const mapIdx = { A: 0, B: 1, C: 2, D: 3, E: 4 }[keyVal.toUpperCase()];
+            if (opts[mapIdx] !== undefined) {
+              finalCorrect = typeof opts[mapIdx] === "object" ? opts[mapIdx].text : opts[mapIdx];
+            }
+          }
+
+          let qType = "essay";
+          if (opts.length > 0) qType = "pg";
+          else if (finalCorrect) qType = "isian";
+
+          return {
+            id: `docx_${Date.now()}_${idx}`,
+            exam_id: targetExamId,
+            question_number: startNum + idx + 1,
+            question_type: qType,
+            question_html: stemParts.join("") || block,
+            options: opts,
+            correct_answer: finalCorrect,
+            weight: weightVal
+          };
+        });
+
+        demoData.questions.push(...newQuestions);
+
+        if (sbClient && newQuestions.length) {
+          const { error } = await sbClient.from("questions").insert(newQuestions.map(({ id, ...rest }) => rest));
+          if (error) {
+            statusEl.textContent = "Gagal simpan ke Supabase: " + error.message;
+            statusEl.className = "text-xs text-red-600 mt-2";
+            return;
+          }
+        }
+
+        statusEl.textContent = `${newQuestions.length} soal (termasuk gambar) berhasil diimpor dari ${file.name}.`;
+        statusEl.className = "text-xs text-emerald-700 mt-2";
+      } catch (err) {
+        statusEl.textContent = "Gagal memproses file Word: " + err.message;
+        statusEl.className = "text-xs text-red-600 mt-2";
       }
-      document.getElementById("docxStatus").textContent = `${newQuestions.length} soal berhasil diproses dari ${file.name}.`;
     }
 
     // --- IMPORT PESERTA EXCEL / CSV ---
