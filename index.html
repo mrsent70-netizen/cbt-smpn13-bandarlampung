@@ -27,7 +27,7 @@
         <span class="bg-emerald-500 text-slate-950 font-bold text-xs px-2.5 py-1 rounded">CBT PRO</span>
         <div>
           <h1 class="font-semibold text-sm sm:text-base leading-tight">Sistem Ujian Berbasis Komputer (TKA & Reguler)</h1>
-          <p id="connStatus" class="text-xs text-amber-300">Mode Lokal / Demo (Belum terhubung ke Supabase)</p>
+          <p id="connStatus" class="text-xs text-amber-300">Menghubungkan ke Supabase...</p>
         </div>
       </div>
       <div class="flex items-center gap-2">
@@ -131,7 +131,7 @@
       <!-- Supabase Connection Settings -->
       <div class="bg-white rounded-xl shadow p-6 border border-slate-200">
         <h2 class="font-bold text-base text-slate-900 mb-1">1. Konfigurasi Supabase Pro</h2>
-        <p class="text-xs text-slate-500 mb-4">Masukkan Project URL dan Anon Public Key dari dashboard Supabase agar data tersimpan ke cloud.</p>
+        <p class="text-xs text-slate-500 mb-4">Sudah terpasang otomatis untuk semua perangkat. Ubah di bawah hanya jika ingin memakai proyek Supabase lain.</p>
         <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
           <input id="sbUrlInput" type="text" placeholder="https://xxxx.supabase.co" class="border rounded-lg px-3 py-2 text-sm" />
           <input id="sbKeyInput" type="password" placeholder="Supabase Anon Public Key" class="border rounded-lg px-3 py-2 text-sm" />
@@ -140,7 +140,7 @@
               Simpan & Hubungkan
             </button>
             <button onclick="clearSupabaseConfig()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-lg px-3 py-2 text-xs font-medium">
-              Reset
+              Pakai Bawaan
             </button>
           </div>
         </div>
@@ -204,6 +204,10 @@
   </main>
 
   <script>
+    // --- KONFIGURASI DEFAULT SUPABASE (AKTIF OTOMATIS UNTUK SEMUA PERANGKAT) ---
+    const DEFAULT_SB_URL = "https://wnrwmguaybmpvujkrkwk.supabase.co";
+    const DEFAULT_SB_KEY = "ISI_ANON_PUBLIC_KEY_SUPABASE_ANDA";
+
     // --- STATE & DEFAULT DATA ---
     let sbClient = null;
     let currentStudent = null;
@@ -233,14 +237,24 @@
     };
 
     function initSupabaseFromStorage() {
-      const url = localStorage.getItem("CBT_SB_URL");
-      const key = localStorage.getItem("CBT_SB_KEY");
-      if (url && key && window.supabase) {
+      const savedUrl = (localStorage.getItem("CBT_SB_URL") || "").trim();
+      const savedKey = (localStorage.getItem("CBT_SB_KEY") || "").trim();
+      const url = savedUrl || DEFAULT_SB_URL;
+      const key = savedKey || DEFAULT_SB_KEY;
+
+      document.getElementById("sbUrlInput").value = url;
+      document.getElementById("sbKeyInput").value = key;
+
+      if (url && key && !key.startsWith("ISI_") && window.supabase) {
         sbClient = window.supabase.createClient(url, key);
-        document.getElementById("sbUrlInput").value = url;
-        document.getElementById("sbKeyInput").value = key;
-        document.getElementById("connStatus").textContent = "Terhubung ke Supabase Pro";
+        document.getElementById("connStatus").textContent = savedUrl
+          ? "Terhubung ke Supabase Pro (Kustom)"
+          : "Terhubung ke Supabase Pro (Otomatis)";
         document.getElementById("connStatus").className = "text-xs text-emerald-400";
+      } else {
+        sbClient = null;
+        document.getElementById("connStatus").textContent = "Anon Key belum diisi di kode / konfigurasi";
+        document.getElementById("connStatus").className = "text-xs text-amber-300";
       }
     }
 
@@ -257,9 +271,8 @@
     function clearSupabaseConfig() {
       localStorage.removeItem("CBT_SB_URL");
       localStorage.removeItem("CBT_SB_KEY");
-      sbClient = null;
-      document.getElementById("connStatus").textContent = "Mode Lokal / Demo (Belum terhubung ke Supabase)";
-      document.getElementById("connStatus").className = "text-xs text-amber-300";
+      initSupabaseFromStorage();
+      alert("Kembali menggunakan konfigurasi Supabase bawaan.");
     }
 
     function switchView(view) {
@@ -316,7 +329,7 @@
         const student = demoData.students.find(s => s.username === username && s.password === password);
         const exam = demoData.exam.token === token ? demoData.exam : null;
         if (!student || !exam) {
-          errEl.textContent = "Mode Demo aktif: Hubungkan Supabase di menu Admin & Proktor terlebih dahulu.";
+          errEl.textContent = "Koneksi Supabase belum aktif. Periksa Anon Public Key pada kode index.html.";
           errEl.classList.remove("hidden");
           return;
         }
@@ -552,7 +565,6 @@
       const wrapper = document.createElement("div");
       wrapper.innerHTML = blockHtml;
 
-      // Ambil elemen paragraf/list paling dalam agar tidak tersaring oleh pembungkus <div>
       let blockEls = Array.from(wrapper.querySelectorAll("p, li")).filter(el => !el.querySelector("p, li"));
       if (!blockEls.length) {
         blockEls = [wrapper];
@@ -565,7 +577,6 @@
         const imgs = Array.from(clone.querySelectorAll("img")).map(img => img.outerHTML);
         clone.querySelectorAll("img").forEach(img => img.remove());
 
-        // Pecah baris berdasarkan <br> atau newline
         const htmlWithBreaks = clone.innerHTML.replace(/<br\s*\/?>/gi, "\n");
         const helper = document.createElement("div");
         helper.innerHTML = htmlWithBreaks;
@@ -637,8 +648,6 @@
               const keyMatch = plain.match(/^(?:KUNCI|JAWABAN)\s*:\s*(.+?)(?:\s*(?:POIN|BOBOT|SKOR)\s*:\s*\d+(?:\.\d+)?)?$/i);
               const poinOnlyMatch = plain.match(/^(?:POIN|BOBOT|SKOR)\s*:\s*(\d+(?:\.\d+)?)$/i);
               const optMatch = plain.match(/^([A-E])[\.\)]\s*(.+)$/i);
-
-              // Tangani jika KUNCI: X dan POIN: Y berada dalam satu baris yang sama
               const combinedKeyPoin = plain.match(/^(?:KUNCI|JAWABAN)\s*:\s*([A-E0-9a-zA-Z\s-]+?)\s+(?:POIN|BOBOT|SKOR)\s*:\s*(\d+(?:\.\d+)?)$/i);
 
               if (combinedKeyPoin) {
@@ -763,7 +772,7 @@
       `).join("") : `<tr><td colspan="5" class="py-4 px-3 text-center text-xs text-slate-400">Belum ada sesi ujian aktif.</td></tr>`;
     }
 
-    // Inisialisasi koneksi saat halaman dibuka
+    // Inisialisasi koneksi otomatis saat halaman dibuka
     initSupabaseFromStorage();
   </script>
 </body>
