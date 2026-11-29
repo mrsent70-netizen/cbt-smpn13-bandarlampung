@@ -983,9 +983,25 @@
         const tempDiv = document.createElement("div");
         tempDiv.innerHTML = result.value || "";
 
+        const expandedEls = [];
+        Array.from(tempDiv.children).forEach(el => {
+          if (el.querySelector("br")) {
+            const parts = el.innerHTML.split(/<br\s*\/?>/i);
+            parts.forEach(part => {
+              const p = document.createElement(el.tagName.toLowerCase() === "p" ? "p" : "div");
+              p.innerHTML = part;
+              if ((p.textContent || "").trim() || p.querySelector("img")) {
+                expandedEls.push(p);
+              }
+            });
+          } else {
+            expandedEls.push(el);
+          }
+        });
+
         const blocks = [];
         let currentBlock = [];
-        Array.from(tempDiv.children).forEach(el => {
+        expandedEls.forEach(el => {
           const txt = (el.textContent || "").trim();
           if (txt === "---SOAL---" || txt === "===") {
             if (currentBlock.length) blocks.push(currentBlock);
@@ -1008,18 +1024,29 @@
           const stemEls = [];
 
           els.forEach(el => {
-            const rawText = (el.textContent || "").trim();
+            let rawText = (el.textContent || "").replace(/\u00a0/g, " ").trim();
             if (!rawText && !el.querySelector("img")) return;
 
-            const keyMatch = rawText.match(/^KUNCI\s*[:=]\s*(.+)$/i);
-            const weightMatch = rawText.match(/^POIN\s*[:=]\s*(\d+(?:\.\d+)?)$/i);
-            const optMatch = rawText.match(/^([A-E])[.)]\s*(.+)$/i);
+            const inlinePoinMatch = rawText.match(/^(KUNCI\s*[:=].+?)\s+(POIN\s*[:=]\s*\d+(?:\.\d+)?)$/i);
+            const linesToCheck = inlinePoinMatch ? [inlinePoinMatch[1].trim(), inlinePoinMatch[2].trim()] : [rawText];
 
-            if (keyMatch) {
-              correctAnswer = keyMatch[1].trim();
-            } else if (weightMatch) {
-              weight = Number(weightMatch[1]);
-            } else if (optMatch) {
+            let consumedAsMeta = false;
+            linesToCheck.forEach(line => {
+              const keyMatch = line.match(/^KUNCI\s*[:=]\s*(.+)$/i);
+              const weightMatch = line.match(/^POIN\s*[:=]\s*(\d+(?:\.\d+)?)$/i);
+              if (keyMatch) {
+                correctAnswer = keyMatch[1].trim();
+                consumedAsMeta = true;
+              } else if (weightMatch) {
+                weight = Number(weightMatch[1]);
+                consumedAsMeta = true;
+              }
+            });
+
+            if (consumedAsMeta) return;
+
+            const optMatch = rawText.match(/^([A-E])[.)]\s*(.+)$/i);
+            if (optMatch) {
               const optText = optMatch[2].trim();
               const imgs = Array.from(el.querySelectorAll("img")).map(img => img.outerHTML).join("");
               options.push({ text: optText, img: imgs });
