@@ -89,7 +89,7 @@
             Selamat Datang, <span id="selStudentName">-</span>
           </h2>
           <p class="text-xs text-slate-500">
-            NIS: <strong id="selStudentNis">-</strong> • Kelas Terdaftar: <strong id="selStudentClass">-</strong>
+            NIS: <strong id="selStudentNis">-</strong> • Kelas: <strong id="selStudentClass">-</strong>
           </p>
         </div>
         <button type="button" onclick="logoutStudentToLogin()" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold">
@@ -102,13 +102,16 @@
         <div>
           <label for="filterClassSelect" class="block text-xs font-semibold text-slate-600 mb-1">Pilih Kelas</label>
           <select id="filterClassSelect" onchange="onFilterSelectionChange()" class="w-full border rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
-            <option value="">-- Semua Kelas --</option>
+            <option value="">Semua Kelas</option>
+            <option value="Kelas 7">Kelas 7</option>
+            <option value="Kelas 8">Kelas 8</option>
+            <option value="Kelas 9">Kelas 9</option>
           </select>
         </div>
         <div>
           <label for="filterSubjectSelect" class="block text-xs font-semibold text-slate-600 mb-1">Pilih Mata Pelajaran / Mapel</label>
           <select id="filterSubjectSelect" onchange="onFilterSelectionChange()" class="w-full border rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
-            <option value="">-- Semua Mapel --</option>
+            <option value="">Semua Mapel</option>
           </select>
         </div>
       </div>
@@ -171,7 +174,7 @@
       </div>
     </div>
 
-    <!-- 4. Result Screen (Tampilan Nilai Menarik Setelah Submit / Sudah Selesai 1x) -->
+    <!-- 4. Result Screen -->
     <div id="resultBox" class="hidden max-w-lg mx-auto mt-8 animate-pop">
       <div class="bg-white rounded-2xl shadow-lg border border-slate-200 overflow-hidden">
         <div id="resultHeaderBg" class="bg-gradient-to-r from-emerald-600 to-teal-700 px-6 py-6 text-white text-center">
@@ -262,6 +265,15 @@
     let syncTimeout = null;
     let examActive = false;
 
+    function normalizeGradeLevel(val) {
+      const s = String(val || "").trim().toLowerCase();
+      if (!s) return "";
+      if (s.includes("semua")) return "Semua Kelas";
+      const match = s.match(/\b(7|8|9)\b/) || s.match(/(7|8|9)/);
+      if (match) return `Kelas ${match[1]}`;
+      return String(val || "").trim();
+    }
+
     function updateClockWib() {
       const now = new Date();
       const wib = now.toLocaleTimeString("id-ID", {
@@ -279,13 +291,13 @@
       const dayName = now.toLocaleDateString("id-ID", {
         timeZone: "Asia/Jakarta",
         weekday: "long"
-      }); // misal: "Senin", "Selasa", dst.
+      });
       const timeStr = now.toLocaleTimeString("en-GB", {
         timeZone: "Asia/Jakarta",
         hour: "2-digit",
         minute: "2-digit",
         hour12: false
-      }); // format "HH:MM"
+      });
       return { dayName, timeStr };
     }
 
@@ -294,7 +306,6 @@
       const hasStart = Boolean((exam.start_time || "").trim());
       const hasEnd = Boolean((exam.end_time || "").trim());
 
-      // Jika jadwal tidak diisi, berarti bebas diakses selama paket aktif
       if (!hasDay && !hasStart && !hasEnd) {
         return { open: true, label: "Jadwal Fleksibel (Paket Aktif)" };
       }
@@ -436,31 +447,29 @@
       document.getElementById("resultBox").classList.add("hidden");
       document.getElementById("examSelectionBox").classList.remove("hidden");
 
+      const studentGrade = normalizeGradeLevel(currentStudent.class_name) || currentStudent.class_name || "-";
       document.getElementById("selStudentName").textContent = currentStudent.full_name;
       document.getElementById("selStudentNis").textContent = currentStudent.username;
-      document.getElementById("selStudentClass").textContent = currentStudent.class_name || "-";
+      document.getElementById("selStudentClass").textContent = studentGrade;
 
-      populateClassAndSubjectFilters();
+      const classSelect = document.getElementById("filterClassSelect");
+      if (["Kelas 7", "Kelas 8", "Kelas 9"].includes(studentGrade)) {
+        classSelect.value = studentGrade;
+      } else {
+        classSelect.value = "";
+      }
+
+      populateSubjectFilter();
       renderAvailableExamsList();
     }
 
-    function populateClassAndSubjectFilters() {
-      const classSelect = document.getElementById("filterClassSelect");
+    function populateSubjectFilter() {
       const subjectSelect = document.getElementById("filterSubjectSelect");
-
-      const classes = [...new Set(
-        availableExams.map(e => (e.target_class || "").trim()).filter(Boolean)
-      )];
       const subjects = [...new Set(
         availableExams.map(e => (e.subject || "").trim()).filter(Boolean)
       )];
 
-      classSelect.innerHTML = `<option value="">-- Semua Kelas --</option>` + classes.map(c => {
-        const selected = currentStudent.class_name && currentStudent.class_name.trim().toLowerCase() === c.toLowerCase() ? "selected" : "";
-        return `<option value="${escapeAttr(c)}" ${selected}>Kelas ${escapeHtmlText(c)}</option>`;
-      }).join("");
-
-      subjectSelect.innerHTML = `<option value="">-- Semua Mapel --</option>` + subjects.map(s =>
+      subjectSelect.innerHTML = `<option value="">Semua Mapel</option>` + subjects.map(s =>
         `<option value="${escapeAttr(s)}">${escapeHtmlText(s)}</option>`
       ).join("");
     }
@@ -472,19 +481,19 @@
     function renderAvailableExamsList() {
       const grid = document.getElementById("availableExamsGrid");
       const notice = document.getElementById("selectionNotice");
-      const selectedClass = (document.getElementById("filterClassSelect")?.value || "").trim().toLowerCase();
+      const selectedClass = (document.getElementById("filterClassSelect")?.value || "").trim();
       const selectedSubject = (document.getElementById("filterSubjectSelect")?.value || "").trim().toLowerCase();
 
       const filtered = availableExams.filter(ex => {
-        const exClass = (ex.target_class || "").trim().toLowerCase();
+        const exClass = normalizeGradeLevel(ex.target_class);
         const exSubject = (ex.subject || "").trim().toLowerCase();
-        const classMatch = !selectedClass || !exClass || exClass === selectedClass;
+        const classMatch = !selectedClass || !exClass || exClass === "Semua Kelas" || exClass === selectedClass;
         const subjectMatch = !selectedSubject || exSubject === selectedSubject;
         return classMatch && subjectMatch;
       });
 
       if (!filtered.length) {
-        notice.textContent = "Tidak ada paket ujian aktif yang cocok dengan filter Kelas / Mapel yang dipilih.";
+        notice.textContent = "Tidak ada paket ujian aktif yang cocok dengan Kelas / Mapel yang dipilih.";
         notice.classList.remove("hidden");
         grid.innerHTML = "";
         return;
@@ -495,6 +504,7 @@
         const sess = studentSessionsMap.get(String(ex.id));
         const isFinished = sess && (sess.status === "completed" || sess.status === "locked_cheating");
         const sched = checkScheduleWindow(ex);
+        const clsLabel = normalizeGradeLevel(ex.target_class) || "Semua Kelas";
 
         let statusBadge = `<span class="px-2 py-0.5 rounded text-[11px] font-semibold bg-emerald-100 text-emerald-800">Tersedia (1x)</span>`;
         let actionBtn = `<button type="button" onclick="selectAndStartExam('${ex.id}')" class="w-full mt-3 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold py-2 rounded-lg text-xs">Mulai Kerjakan</button>`;
@@ -515,7 +525,7 @@
             <div>
               <div class="flex items-center justify-between gap-2 mb-2">
                 <span class="text-[11px] font-bold uppercase bg-slate-100 text-slate-700 px-2 py-0.5 rounded">
-                  ${escapeHtmlText(ex.subject || "Umum")} • Kelas ${escapeHtmlText(ex.target_class || "Semua")}
+                  ${escapeHtmlText(ex.subject || "Umum")} • ${escapeHtmlText(clsLabel)}
                 </span>
                 ${statusBadge}
               </div>
@@ -535,7 +545,6 @@
       const exam = availableExams.find(e => String(e.id) === String(examId));
       if (!exam) return;
 
-      // Cek ulang status sesi di server agar pengerjaan benar-benar 1x saja
       const { data: latestSessions } = await sbClient
         .from("exam_sessions")
         .select("*")
@@ -616,8 +625,9 @@
       document.getElementById("resultBox").classList.add("hidden");
       document.getElementById("examRoom").classList.remove("hidden");
 
+      const clsLabel = normalizeGradeLevel(student.class_name) || student.class_name || "-";
       document.getElementById("activeStudentName").textContent = student.full_name;
-      document.getElementById("activeStudentClass").textContent = student.class_name || "-";
+      document.getElementById("activeStudentClass").textContent = clsLabel;
       document.getElementById("activeExamSubject").textContent = exam.subject || "Umum";
       document.getElementById("activeExamTitle").textContent = exam.title;
       document.getElementById("maxViolationLabel").textContent = exam.max_violations || 3;
@@ -834,8 +844,9 @@
         document.getElementById("resultSubheading").textContent = "Pengerjaan hanya 1x. Tidak dapat mengulang kecuali di-reset admin.";
       }
 
+      const clsLabel = normalizeGradeLevel(currentStudent.class_name) || currentStudent.class_name || "-";
       document.getElementById("resStudentName").textContent = currentStudent.full_name;
-      document.getElementById("resStudentMeta").textContent = `${currentStudent.username} • Kelas ${currentStudent.class_name || "-"}`;
+      document.getElementById("resStudentMeta").textContent = `${currentStudent.username} • ${clsLabel}`;
       document.getElementById("resExamTitle").textContent = `${currentExam.subject || "Umum"} — ${currentExam.title}`;
       document.getElementById("resFinishTime").textContent = nowStr;
 
