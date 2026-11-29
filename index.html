@@ -15,6 +15,13 @@
       border: 1px solid #e2e8f0;
       display: block;
     }
+    @keyframes popIn {
+      0% { opacity: 0; transform: scale(0.95) translateY(10px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .animate-pop {
+      animation: popIn 0.35s ease-out forwards;
+    }
   </style>
 </head>
 <body class="bg-slate-100 text-slate-800 min-h-screen">
@@ -86,7 +93,7 @@
           <div class="bg-slate-900 text-white px-3 py-1.5 rounded-lg text-sm font-mono font-bold" id="timerDisplay">
             90:00
           </div>
-          <button type="button" onclick="submitExam(false)" class="bg-blue-600 hover:bg-blue-500 text-white px-3 py-1.5 rounded-lg text-xs font-semibold">
+          <button type="button" onclick="confirmAndSubmitExam()" class="bg-blue-600 hover:bg-blue-500 text-white px-3.5 py-1.5 rounded-lg text-xs font-semibold shadow-sm">
             Kumpulkan
           </button>
         </div>
@@ -120,6 +127,79 @@
         </div>
       </div>
     </div>
+
+    <!-- Result Screen (Tampilan Nilai Menarik Setelah Submit) -->
+    <div id="resultBox" class="hidden max-w-lg mx-auto mt-6 animate-pop">
+      <div class="bg-white rounded-2xl shadow-lg border border-slate-200 overflow-hidden">
+        <!-- Header Banner -->
+        <div id="resultHeaderBg" class="bg-gradient-to-r from-emerald-600 to-teal-700 px-6 py-6 text-white text-center">
+          <div class="inline-flex items-center justify-center w-12 h-12 rounded-full bg-white/20 backdrop-blur-sm mb-3">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-7 w-7 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+            </svg>
+          </div>
+          <p class="text-[11px] uppercase tracking-widest font-semibold text-emerald-100">SMP Negeri 13 Bandar Lampung</p>
+          <h2 id="resultHeading" class="text-xl font-bold mt-0.5">Ujian Berhasil Dikumpulkan!</h2>
+          <p id="resultSubheading" class="text-xs text-emerald-100 mt-1">Jawaban Anda telah tersimpan ke server ujian.</p>
+        </div>
+
+        <!-- Body Nilai -->
+        <div class="p-6">
+          <!-- Identitas Peserta -->
+          <div class="bg-slate-50 rounded-xl p-4 border border-slate-200/80 mb-5 text-xs space-y-1.5">
+            <div class="flex justify-between">
+              <span class="text-slate-500">Nama Peserta</span>
+              <span id="resStudentName" class="font-bold text-slate-800">-</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-slate-500">NIS / Kelas</span>
+              <span id="resStudentMeta" class="font-semibold text-slate-700">-</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-slate-500">Paket Ujian</span>
+              <span id="resExamTitle" class="font-semibold text-slate-700 text-right max-w-[220px]">-</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-slate-500">Waktu Selesai</span>
+              <span id="resFinishTime" class="font-medium text-slate-600">-</span>
+            </div>
+          </div>
+
+          <!-- Skor Utama -->
+          <div class="text-center my-4">
+            <p class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Nilai Akhir Sementara</p>
+            <div id="resScoreBadge" class="inline-flex flex-col items-center justify-center w-32 h-32 rounded-full bg-emerald-50 border-4 border-emerald-500 shadow-inner">
+              <span id="resScoreValue" class="text-4xl font-extrabold text-emerald-700 leading-none">0</span>
+              <span id="resGradeLabel" class="text-[11px] font-bold uppercase tracking-wide text-emerald-600 mt-1.5">Sangat Baik</span>
+            </div>
+          </div>
+
+          <!-- Rincian Statistik -->
+          <div class="grid grid-cols-3 gap-2.5 my-5 text-center">
+            <div class="bg-slate-50 border border-slate-200 rounded-xl p-3">
+              <div id="resTotalQ" class="text-lg font-bold text-slate-800">0</div>
+              <div class="text-[11px] text-slate-500">Total Soal</div>
+            </div>
+            <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3">
+              <div id="resAnsweredQ" class="text-lg font-bold text-emerald-700">0</div>
+              <div class="text-[11px] text-emerald-700">Dijawab</div>
+            </div>
+            <div class="bg-blue-50 border border-blue-200 rounded-xl p-3">
+              <div id="resCorrectQ" class="text-lg font-bold text-blue-700">0</div>
+              <div class="text-[11px] text-blue-700">Benar (PG/Isian)</div>
+            </div>
+          </div>
+
+          <p id="resNoteEssay" class="hidden text-[11px] text-amber-700 bg-amber-50 border border-amber-200 rounded-lg p-2.5 mb-4 text-center">
+            * Nilai di atas adalah skor otomatis PG/Isian. Soal uraian akan dikoreksi oleh guru.
+          </p>
+
+          <button type="button" onclick="returnToLogin()" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-semibold py-3 rounded-xl text-sm transition shadow">
+            Selesai & Kembali ke Halaman Login
+          </button>
+        </div>
+      </div>
+    </div>
   </main>
 
   <script>
@@ -148,6 +228,27 @@
           ? `<path stroke-linecap="round" stroke-linejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21" />`
           : `<path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />`;
       }
+    }
+
+    // Pengacak deterministik agar urutan soal/pilihan konsisten per siswa meski refresh
+    function seededShuffle(array, seedStr) {
+      const arr = [...array];
+      let hash = 2166136261;
+      for (let i = 0; i < seedStr.length; i++) {
+        hash ^= seedStr.charCodeAt(i);
+        hash = Math.imul(hash, 16777619);
+      }
+      const rand = () => {
+        hash += 0x6D2B79F5;
+        let t = Math.imul(hash ^ (hash >>> 15), 1 | hash);
+        t ^= t + Math.imul(t ^ (t >>> 7), 61 | t);
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(rand() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
     }
 
     function initSupabase() {
@@ -194,9 +295,7 @@
         return;
       }
 
-      if (!sbClient) {
-        initSupabase();
-      }
+      if (!sbClient) initSupabase();
       if (!sbClient) {
         showLoginError("Koneksi server belum siap. Pastikan internet aktif lalu tekan Ctrl + F5.");
         return;
@@ -252,7 +351,20 @@
     function startExamSession(student, exam, qs) {
       currentStudent = student;
       currentExam = exam;
-      questions = qs;
+
+      let processedQs = (qs || []).map(q => {
+        const copyQ = { ...q };
+        if (exam.shuffle_options && copyQ.question_type === "pg" && Array.isArray(copyQ.options)) {
+          copyQ.options = seededShuffle(copyQ.options, `${student.id}_${exam.id}_${copyQ.id}_opt`);
+        }
+        return copyQ;
+      });
+
+      if (exam.shuffle_questions) {
+        processedQs = seededShuffle(processedQs, `${student.id}_${exam.id}_questions`);
+      }
+
+      questions = processedQs;
       currentIdx = 0;
 
       const cacheKey = `CBT_CACHE_${student.id}_${exam.id}`;
@@ -261,6 +373,7 @@
       violationCount = cached?.violationCount || 0;
 
       document.getElementById("loginBox").classList.add("hidden");
+      document.getElementById("resultBox").classList.add("hidden");
       document.getElementById("examRoom").classList.remove("hidden");
       document.getElementById("activeStudentName").textContent = student.full_name;
       document.getElementById("activeStudentClass").textContent = student.class_name || "-";
@@ -350,14 +463,14 @@
 
     async function syncToCloud(forceSubmit = false, forcedStatus = "ongoing") {
       document.getElementById("syncIndicator").textContent = "Menyimpan ke server...";
-      const score = calculateAutoScore();
+      const stats = calculateExamStats();
       const payload = {
         student_id: currentStudent.id,
         exam_id: currentExam.id,
         status: forcedStatus,
         answers,
         violation_count: violationCount,
-        score,
+        score: stats.score,
         finished_at: forcedStatus !== "ongoing" || forceSubmit ? new Date().toISOString() : null
       };
 
@@ -367,18 +480,34 @@
       document.getElementById("syncIndicator").textContent = "Tersinkronisasi";
     }
 
-    function calculateAutoScore() {
-      let total = 0;
+    function calculateExamStats() {
+      let totalScore = 0;
+      let answeredCount = 0;
+      let correctCount = 0;
+      let hasEssay = false;
+
       questions.forEach(q => {
+        if (q.question_type === "uraian") hasEssay = true;
         const ans = answers[q.id];
+        if (ans !== undefined && String(ans).trim() !== "") {
+          answeredCount++;
+        }
         if (!ans || q.correct_answer == null) return;
         const w = Number(q.weight || 2);
         if ((q.question_type === "pg" || q.question_type === "isian") &&
             String(ans).trim().toLowerCase() === String(q.correct_answer).trim().toLowerCase()) {
-          total += w;
+          totalScore += w;
+          correctCount++;
         }
       });
-      return Number(total.toFixed(2));
+
+      return {
+        score: Number(totalScore.toFixed(2)),
+        totalQuestions: questions.length,
+        answeredCount,
+        correctCount,
+        hasEssay
+      };
     }
 
     function prevQuestion() {
@@ -418,13 +547,83 @@
       if (document.hidden && examActive) recordViolation("Berpindah tab atau meminimalkan browser");
     });
 
+    function confirmAndSubmitExam() {
+      const stats = calculateExamStats();
+      const unanswered = stats.totalQuestions - stats.answeredCount;
+      const msg = unanswered > 0
+        ? `Masih ada ${unanswered} soal yang belum dijawab. Yakin ingin mengumpulkan ujian sekarang?`
+        : "Semua soal sudah dijawab. Kumpulkan ujian sekarang?";
+      if (confirm(msg)) {
+        submitExam(false);
+      }
+    }
+
     async function submitExam(lockedByViolation) {
       examActive = false;
       clearInterval(timerInterval);
       await syncToCloud(true, lockedByViolation ? "locked_cheating" : "completed");
-      alert(`Ujian selesai! Skor sementara Anda: ${calculateAutoScore()}`);
+
+      const stats = calculateExamStats();
+      const nowStr = new Date().toLocaleString("id-ID", {
+        day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit"
+      }) + " WIB";
+
+      // Atur warna banner jika dikunci karena pelanggaran
+      const headerBg = document.getElementById("resultHeaderBg");
+      if (lockedByViolation) {
+        headerBg.className = "bg-gradient-to-r from-red-600 to-rose-700 px-6 py-6 text-white text-center";
+        document.getElementById("resultHeading").textContent = "Ujian Dikunci Otomatis";
+        document.getElementById("resultSubheading").textContent = "Batas pelanggaran terlampaui, jawaban terakhir telah disimpan.";
+      } else {
+        headerBg.className = "bg-gradient-to-r from-emerald-600 to-teal-700 px-6 py-6 text-white text-center";
+        document.getElementById("resultHeading").textContent = "Ujian Berhasil Dikumpulkan!";
+        document.getElementById("resultSubheading").textContent = "Jawaban Anda telah tersimpan ke server ujian.";
+      }
+
+      // Isi biodata & statistik
+      document.getElementById("resStudentName").textContent = currentStudent.full_name;
+      document.getElementById("resStudentMeta").textContent = `${currentStudent.username} • Kelas ${currentStudent.class_name || "-"}`;
+      document.getElementById("resExamTitle").textContent = currentExam.title;
+      document.getElementById("resFinishTime").textContent = nowStr;
+
+      document.getElementById("resScoreValue").textContent = stats.score;
+      document.getElementById("resTotalQ").textContent = stats.totalQuestions;
+      document.getElementById("resAnsweredQ").textContent = stats.answeredCount;
+      document.getElementById("resCorrectQ").textContent = stats.correctCount;
+
+      // Predikat & warna lingkaran nilai
+      const badge = document.getElementById("resScoreBadge");
+      const valEl = document.getElementById("resScoreValue");
+      const lblEl = document.getElementById("resGradeLabel");
+      if (stats.score >= 85) {
+        badge.className = "inline-flex flex-col items-center justify-center w-32 h-32 rounded-full bg-emerald-50 border-4 border-emerald-500 shadow-inner";
+        valEl.className = "text-4xl font-extrabold text-emerald-700 leading-none";
+        lblEl.className = "text-[11px] font-bold uppercase tracking-wide text-emerald-600 mt-1.5";
+        lblEl.textContent = "Sangat Baik";
+      } else if (stats.score >= 70) {
+        badge.className = "inline-flex flex-col items-center justify-center w-32 h-32 rounded-full bg-blue-50 border-4 border-blue-500 shadow-inner";
+        valEl.className = "text-4xl font-extrabold text-blue-700 leading-none";
+        lblEl.className = "text-[11px] font-bold uppercase tracking-wide text-blue-600 mt-1.5";
+        lblEl.textContent = "Baik";
+      } else {
+        badge.className = "inline-flex flex-col items-center justify-center w-32 h-32 rounded-full bg-amber-50 border-4 border-amber-500 shadow-inner";
+        valEl.className = "text-4xl font-extrabold text-amber-700 leading-none";
+        lblEl.className = "text-[11px] font-bold uppercase tracking-wide text-amber-600 mt-1.5";
+        lblEl.textContent = "Cukup / Perlu Latihan";
+      }
+
+      const essayNote = document.getElementById("resNoteEssay");
+      if (stats.hasEssay) essayNote.classList.remove("hidden");
+      else essayNote.classList.add("hidden");
+
       document.getElementById("examRoom").classList.add("hidden");
+      document.getElementById("resultBox").classList.remove("hidden");
+    }
+
+    function returnToLogin() {
+      document.getElementById("resultBox").classList.add("hidden");
       document.getElementById("loginBox").classList.remove("hidden");
+      document.getElementById("loginPassword").value = "";
     }
 
     window.addEventListener("DOMContentLoaded", () => {
