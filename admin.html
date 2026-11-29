@@ -78,7 +78,7 @@
           <div>
             <h2 class="font-bold text-base text-slate-900">Panel Pengelolaan Ujian</h2>
             <p class="text-xs text-slate-500">
-              Paket Aktif: <strong id="adminActiveExamLabel">-</strong> | Token: <strong id="adminActiveTokenLabel">-</strong>
+              Paket Aktif: <strong id="adminActiveExamLabel">-</strong> | Mapel/Kelas: <strong id="adminActiveMetaLabel">-</strong>
             </p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
@@ -124,7 +124,7 @@
         <div class="flex flex-wrap items-center justify-between gap-3 mb-4 no-print">
           <div>
             <h3 class="font-bold text-base text-slate-900">Monitoring Realtime</h3>
-            <p class="text-xs text-slate-500">Pantau status pengerjaan peserta, pelanggaran pindah tab, dan skor berjalan.</p>
+            <p class="text-xs text-slate-500">Pantau status pengerjaan (1x), pelanggaran, dan reset sesi peserta bila perlu mengulang.</p>
           </div>
           <div class="flex items-center gap-2">
             <label class="inline-flex items-center gap-1.5 text-xs font-medium text-slate-700 bg-slate-100 px-3 py-1.5 rounded-lg cursor-pointer">
@@ -145,7 +145,7 @@
                 <th class="py-2 px-3">Status</th>
                 <th class="py-2 px-3">Pelanggaran</th>
                 <th class="py-2 px-3">Skor</th>
-                <th class="py-2 px-3">Aksi</th>
+                <th class="py-2 px-3">Aksi / Reset</th>
               </tr>
             </thead>
             <tbody id="monitoringBody" class="divide-y"></tbody>
@@ -194,6 +194,7 @@
                 <th class="py-2 px-3">Status</th>
                 <th class="py-2 px-3">Pelanggaran</th>
                 <th class="py-2 px-3">Skor</th>
+                <th class="py-2 px-3">Aksi</th>
               </tr>
             </thead>
             <tbody id="rekapBody" class="divide-y"></tbody>
@@ -233,7 +234,7 @@
         <div class="flex flex-wrap items-center justify-between gap-3 mb-4 no-print">
           <div>
             <h3 class="font-bold text-base text-slate-900">Kartu Peserta</h3>
-            <p class="text-xs text-slate-500">Kartu login peserta lengkap dengan token ujian aktif, siap cetak.</p>
+            <p class="text-xs text-slate-500">Kartu login peserta lengkap dengan kelas & mapel aktif, siap cetak.</p>
           </div>
           <div class="flex gap-2">
             <input id="kartuFilterKelas" type="text" oninput="renderParticipantCards()" placeholder="Filter kelas (misal: 9.1)" class="border rounded-lg px-3 py-1.5 text-xs" />
@@ -292,16 +293,47 @@
         </div>
       </div>
 
-      <!-- TAB 7: PAKET UJIAN -->
+      <!-- TAB 7: PAKET UJIAN / ULANGAN SEMESTER -->
       <div id="tab-paket" class="admin-panel hidden space-y-5">
         <div class="bg-white rounded-xl shadow p-6 border border-slate-200">
-          <h3 class="font-bold text-base text-slate-900 mb-3">Buat / Tambah Paket Ujian</h3>
-          <div class="grid grid-cols-1 md:grid-cols-5 gap-3">
-            <input id="newExamTitle" type="text" placeholder="Judul Ujian (misal: Simulasi TKA B.Indo)" class="md:col-span-2 border rounded-lg px-3 py-2 text-sm" />
-            <input id="newExamToken" type="text" placeholder="Token (misal: TKA9A)" class="border rounded-lg px-3 py-2 text-sm uppercase" />
+          <h3 class="font-bold text-base text-slate-900 mb-3">Buat / Tambah Paket Ujian atau Ulangan Semester</h3>
+          <div class="grid grid-cols-1 md:grid-cols-6 gap-3">
+            <input id="newExamTitle" type="text" placeholder="Judul Ujian / Ulangan (misal: PAS IPA Ganjil)" class="md:col-span-2 border rounded-lg px-3 py-2 text-sm" />
+            <input id="newExamSubject" type="text" placeholder="Mapel (misal: IPA)" class="border rounded-lg px-3 py-2 text-sm" />
+            <input id="newExamClass" type="text" placeholder="Kelas (misal: 9.1 / Semua)" class="border rounded-lg px-3 py-2 text-sm" />
             <input id="newExamDuration" type="number" value="90" min="5" placeholder="Durasi (menit)" class="border rounded-lg px-3 py-2 text-sm" />
             <input id="newExamMaxViol" type="number" value="3" min="1" placeholder="Maks Pelanggaran" class="border rounded-lg px-3 py-2 text-sm" />
           </div>
+
+          <!-- Pengaturan Jadwal Hari & Jam Pengerjaan -->
+          <div class="grid grid-cols-1 md:grid-cols-4 gap-3 mt-3 pt-3 border-t">
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1">Hari Pengerjaan</label>
+              <select id="newExamDay" class="w-full border rounded-lg px-3 py-2 text-sm bg-white">
+                <option value="">Bebas / Tanpa Jadwal Hari</option>
+                <option value="Senin">Senin</option>
+                <option value="Selasa">Selasa</option>
+                <option value="Rabu">Rabu</option>
+                <option value="Kamis">Kamis</option>
+                <option value="Jumat">Jumat</option>
+                <option value="Sabtu">Sabtu</option>
+                <option value="Setiap Hari">Setiap Hari</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1">Jam Mulai (WIB)</label>
+              <input id="newExamStartTime" type="time" value="07:00" class="w-full border rounded-lg px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1">Jam Selesai (WIB)</label>
+              <input id="newExamEndTime" type="time" value="15:00" class="w-full border rounded-lg px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1">Kode / Token Opsional</label>
+              <input id="newExamToken" type="text" placeholder="Opsional (misal: PAS9A)" class="w-full border rounded-lg px-3 py-2 text-sm uppercase" />
+            </div>
+          </div>
+
           <div class="flex flex-wrap items-center gap-4 mt-3 pt-3 border-t text-xs text-slate-700">
             <label class="inline-flex items-center gap-2 font-medium cursor-pointer bg-slate-50 border px-3 py-2 rounded-lg hover:bg-slate-100">
               <input id="newExamShuffleQ" type="checkbox" class="rounded text-emerald-600 focus:ring-emerald-500" />
@@ -319,15 +351,14 @@
         </div>
 
         <div class="bg-white rounded-xl shadow p-6 border border-slate-200">
-          <h3 class="font-bold text-base text-slate-900 mb-3">Daftar Paket Ujian</h3>
+          <h3 class="font-bold text-base text-slate-900 mb-3">Daftar Paket Ujian / Ulangan</h3>
           <div class="overflow-x-auto">
             <table class="w-full text-left border-collapse text-sm">
               <thead>
                 <tr class="border-b bg-slate-50 text-xs uppercase text-slate-500">
-                  <th class="py-2 px-3">Judul Ujian</th>
-                  <th class="py-2 px-3">Token</th>
-                  <th class="py-2 px-3">Durasi</th>
-                  <th class="py-2 px-3">Batas Pelanggaran</th>
+                  <th class="py-2 px-3">Judul & Mapel</th>
+                  <th class="py-2 px-3">Kelas</th>
+                  <th class="py-2 px-3">Jadwal & Durasi</th>
                   <th class="py-2 px-3">Pengacakan</th>
                   <th class="py-2 px-3">Status</th>
                   <th class="py-2 px-3">Aksi</th>
@@ -543,7 +574,10 @@
       }
 
       document.getElementById("adminActiveExamLabel").textContent = activeAdminExam?.title || "Belum ada paket aktif";
-      document.getElementById("adminActiveTokenLabel").textContent = activeAdminExam?.token || "-";
+      const metaText = activeAdminExam
+        ? `${activeAdminExam.subject || "Umum"} • Kelas ${activeAdminExam.target_class || "Semua"} • ${activeAdminExam.schedule_day || "Fleksibel"} ${activeAdminExam.start_time || ""}–${activeAdminExam.end_time || ""} (${activeAdminExam.duration_minutes || 60} mnt)`
+        : "-";
+      document.getElementById("adminActiveMetaLabel").textContent = metaText;
 
       renderMonitoringTable();
       renderRekapTable();
@@ -572,6 +606,15 @@
       });
     }
 
+    async function resetStudentSession(sessionId, studentName) {
+      if (!sbClient || !sessionId) return;
+      if (!confirm(`Reset sesi ujian untuk "${studentName}"? Peserta akan dapat mengerjakan kembali (1x) dari awal.`)) return;
+
+      const { error } = await sbClient.from("exam_sessions").delete().eq("id", sessionId);
+      if (error) return alert("Gagal mereset sesi: " + error.message);
+      refreshAdminAll();
+    }
+
     async function renderMonitoringTable() {
       if (sbClient) {
         const { data } = await sbClient.from("exam_sessions").select("*").order("started_at", { ascending: false });
@@ -586,7 +629,7 @@
           : (s.status === "completed" ? "bg-blue-100 text-blue-700" : "bg-emerald-100 text-emerald-700");
         const statusLabel = s.status === "locked_cheating"
           ? "Terkunci"
-          : (s.status === "completed" ? "Selesai" : "Mengerjakan");
+          : (s.status === "completed" ? "Selesai (Terkunci 1x)" : "Mengerjakan");
         return `
           <tr>
             <td class="py-2 px-3 font-mono text-xs">${escapeHtmlText(s.username)}</td>
@@ -594,10 +637,13 @@
             <td class="py-2 px-3"><span class="px-2 py-0.5 rounded text-xs font-semibold ${badgeClass}">${statusLabel}</span></td>
             <td class="py-2 px-3 font-semibold text-red-600">${s.violation_count || 0}</td>
             <td class="py-2 px-3 font-bold">${s.score ?? 0}</td>
-            <td class="py-2 px-3">
+            <td class="py-2 px-3 flex flex-wrap gap-1.5">
               ${s.status === "locked_cheating"
                 ? `<button type="button" onclick="unlockStudentSession('${s.id}')" class="px-2.5 py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold">Buka Kunci</button>`
-                : `<span class="text-xs text-slate-400">-</span>`}
+                : ""}
+              <button type="button" onclick="resetStudentSession('${s.id}', '${escapeHtmlText(s.full_name)}')" class="px-2.5 py-1 rounded bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 text-xs font-semibold">
+                Reset Sesi
+              </button>
             </td>
           </tr>
         `;
@@ -637,8 +683,13 @@
           <td class="py-2 px-3 text-xs font-semibold">${escapeHtmlText(r.status || "-")}</td>
           <td class="py-2 px-3">${r.violation_count || 0}</td>
           <td class="py-2 px-3 font-bold">${r.score ?? 0}</td>
+          <td class="py-2 px-3">
+            <button type="button" onclick="resetStudentSession('${r.id}', '${escapeHtmlText(r.full_name)}')" class="px-2 py-0.5 rounded bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 text-xs font-semibold">
+              Reset
+            </button>
+          </td>
         </tr>
-      `).join("") : `<tr><td colspan="7" class="py-4 px-3 text-center text-slate-500 text-xs">Belum ada data rekap.</td></tr>`;
+      `).join("") : `<tr><td colspan="8" class="py-4 px-3 text-center text-slate-500 text-xs">Belum ada data rekap.</td></tr>`;
     }
 
     function exportRekapCsv() {
@@ -660,7 +711,7 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `rekap_cbt_${activeAdminExam?.token || "ujian"}.csv`;
+      a.download = `rekap_cbt_${activeAdminExam?.subject || "ujian"}.csv`;
       a.click();
       URL.revokeObjectURL(url);
     }
@@ -715,7 +766,7 @@
         <div class="border rounded-xl p-4 bg-slate-50 print-break">
           <div class="flex items-center justify-between border-b pb-2 mb-2">
             <span class="text-[11px] font-bold uppercase text-blue-700">Kartu Peserta CBT</span>
-            <span class="text-[11px] font-mono bg-slate-900 text-white px-2 py-0.5 rounded">Token: ${escapeHtmlText(activeAdminExam?.token || "-")}</span>
+            <span class="text-[11px] font-semibold bg-slate-900 text-white px-2 py-0.5 rounded">${escapeHtmlText(activeAdminExam?.subject || "Ujian")}</span>
           </div>
           <div class="text-sm font-bold text-slate-900">${escapeHtmlText(s.full_name)}</div>
           <div class="text-xs text-slate-600 mt-1 space-y-0.5">
@@ -796,7 +847,7 @@
         if (currentBlock.length) blocks.push(currentBlock);
 
         const parsedQuestions = [];
-        blocks.forEach((els, index) => {
+        blocks.forEach((els) => {
           const options = [];
           let correctAnswer = "";
           let weight = 2;
@@ -878,20 +929,32 @@
     async function createExamPackage() {
       if (!sbClient) return alert("Koneksi Supabase belum siap.");
       const title = document.getElementById("newExamTitle").value.trim();
-      const token = document.getElementById("newExamToken").value.trim().toUpperCase();
+      const subject = document.getElementById("newExamSubject").value.trim();
+      const targetClass = document.getElementById("newExamClass").value.trim();
       const duration = Number(document.getElementById("newExamDuration").value || 90);
       const maxViol = Number(document.getElementById("newExamMaxViol").value || 3);
+      const scheduleDay = document.getElementById("newExamDay").value.trim();
+      const startTime = document.getElementById("newExamStartTime").value.trim();
+      const endTime = document.getElementById("newExamEndTime").value.trim();
+      const rawToken = document.getElementById("newExamToken").value.trim().toUpperCase();
+      const token = rawToken || ("UJI" + Math.random().toString(36).substring(2, 6).toUpperCase());
+
       const shuffleQ = Boolean(document.getElementById("newExamShuffleQ")?.checked);
       const shuffleOpt = Boolean(document.getElementById("newExamShuffleOpt")?.checked);
       const statusEl = document.getElementById("examPackageStatus");
 
-      if (!title || !token) return alert("Judul Ujian dan Token wajib diisi.");
+      if (!title) return alert("Judul Ujian / Ulangan wajib diisi.");
 
       const payload = {
         title,
+        subject: subject || "Umum",
+        target_class: targetClass || "",
         token,
         duration_minutes: duration,
         max_violations: maxViol,
+        schedule_day: scheduleDay,
+        start_time: scheduleDay ? startTime : "",
+        end_time: scheduleDay ? endTime : "",
         shuffle_questions: shuffleQ,
         shuffle_options: shuffleOpt,
         is_active: true
@@ -904,10 +967,12 @@
       }
 
       document.getElementById("newExamTitle").value = "";
+      document.getElementById("newExamSubject").value = "";
+      document.getElementById("newExamClass").value = "";
       document.getElementById("newExamToken").value = "";
       document.getElementById("newExamShuffleQ").checked = false;
       document.getElementById("newExamShuffleOpt").checked = false;
-      statusEl.textContent = `Paket ujian "${title}" (${token}) berhasil disimpan.`;
+      statusEl.textContent = `Paket "${title}" (${subject || "Umum"} • ${scheduleDay || "Bebas"} ${startTime || ""}–${endTime || ""}) berhasil disimpan.`;
       refreshAdminAll();
     }
 
@@ -917,12 +982,20 @@
         const isAct = Boolean(ex.is_active);
         const shufQ = Boolean(ex.shuffle_questions);
         const shufO = Boolean(ex.shuffle_options);
+        const schedText = ex.schedule_day
+          ? `${ex.schedule_day} (${ex.start_time || "00:00"}–${ex.end_time || "23:59"})`
+          : "Tanpa batas hari/jam";
         return `
           <tr>
-            <td class="py-2 px-3 font-semibold">${escapeHtmlText(ex.title)}</td>
-            <td class="py-2 px-3 font-mono text-xs font-bold">${escapeHtmlText(ex.token)}</td>
-            <td class="py-2 px-3">${ex.duration_minutes || 60} mnt</td>
-            <td class="py-2 px-3">${ex.max_violations || 3}x</td>
+            <td class="py-2 px-3">
+              <div class="font-semibold text-slate-900">${escapeHtmlText(ex.title)}</div>
+              <div class="text-xs text-slate-500">Mapel: <strong>${escapeHtmlText(ex.subject || "Umum")}</strong></div>
+            </td>
+            <td class="py-2 px-3 text-xs font-semibold">${escapeHtmlText(ex.target_class || "Semua Kelas")}</td>
+            <td class="py-2 px-3 text-xs">
+              <div>${escapeHtmlText(schedText)}</div>
+              <div class="text-slate-500">Durasi: <strong>${ex.duration_minutes || 60} mnt</strong> • Pelanggaran: ${ex.max_violations || 3}x</div>
+            </td>
             <td class="py-2 px-3">
               <div class="flex flex-wrap gap-1">
                 <button type="button" onclick="toggleExamShuffle('${ex.id}', 'shuffle_questions', ${!shufQ})"
@@ -942,12 +1015,12 @@
             </td>
             <td class="py-2 px-3">
               <button type="button" onclick="setActiveExam('${ex.id}')" class="px-2.5 py-1 rounded bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold">
-                Aktifkan
+                Set Fokus Admin
               </button>
             </td>
           </tr>
         `;
-      }).join("") : `<tr><td colspan="7" class="py-4 px-3 text-center text-slate-500 text-xs">Belum ada paket ujian.</td></tr>`;
+      }).join("") : `<tr><td colspan="6" class="py-4 px-3 text-center text-slate-500 text-xs">Belum ada paket ujian.</td></tr>`;
     }
 
     async function setActiveExam(examId) {
