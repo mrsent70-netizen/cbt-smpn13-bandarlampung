@@ -78,7 +78,7 @@
           <div>
             <h2 class="font-bold text-base text-slate-900">Panel Pengelolaan Ujian</h2>
             <p class="text-xs text-slate-500">
-              Paket Aktif: <strong id="adminActiveExamLabel">-</strong> | Mapel/Kelas: <strong id="adminActiveMetaLabel">-</strong>
+              Paket Fokus: <strong id="adminActiveExamLabel">-</strong> | Detail: <strong id="adminActiveMetaLabel">-</strong>
             </p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
@@ -158,7 +158,7 @@
         <div class="flex flex-wrap items-center justify-between gap-3 mb-4 no-print">
           <div>
             <h3 class="font-bold text-base text-slate-900">Rekap Online</h3>
-            <p class="text-xs text-slate-500">Rekapitulasi nilai seluruh peserta pada paket ujian aktif.</p>
+            <p class="text-xs text-slate-500">Rekapitulasi nilai seluruh peserta pada paket ujian fokus.</p>
           </div>
           <div class="flex gap-2">
             <button type="button" onclick="exportRekapCsv()" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold">Unduh CSV</button>
@@ -234,10 +234,15 @@
         <div class="flex flex-wrap items-center justify-between gap-3 mb-4 no-print">
           <div>
             <h3 class="font-bold text-base text-slate-900">Kartu Peserta</h3>
-            <p class="text-xs text-slate-500">Kartu login peserta lengkap dengan kelas & mapel aktif, siap cetak.</p>
+            <p class="text-xs text-slate-500">Kartu login peserta lengkap dengan kelas & mapel fokus, siap cetak.</p>
           </div>
           <div class="flex gap-2">
-            <input id="kartuFilterKelas" type="text" oninput="renderParticipantCards()" placeholder="Filter kelas (misal: 9.1)" class="border rounded-lg px-3 py-1.5 text-xs" />
+            <select id="kartuFilterKelas" onchange="renderParticipantCards()" class="border rounded-lg px-3 py-1.5 text-xs bg-white">
+              <option value="">Semua Kelas</option>
+              <option value="7">Kelas 7</option>
+              <option value="8">Kelas 8</option>
+              <option value="9">Kelas 9</option>
+            </select>
             <button type="button" onclick="window.print()" class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold">Cetak Kartu</button>
           </div>
         </div>
@@ -279,14 +284,14 @@
           <input id="docxFileInput" type="file" accept=".docx" class="block w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-slate-900 file:text-white hover:file:bg-slate-800 mb-3" />
           <div class="flex flex-wrap gap-2">
             <button type="button" onclick="importDocxQuestions()" class="bg-blue-600 hover:bg-blue-500 text-white px-4 py-2 rounded-lg text-sm font-semibold">Proses & Tambahkan Soal</button>
-            <button type="button" onclick="clearActiveExamQuestions()" class="bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 px-3 py-2 rounded-lg text-xs font-semibold">Kosongkan Soal Paket Aktif</button>
+            <button type="button" onclick="clearActiveExamQuestions()" class="bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 px-3 py-2 rounded-lg text-xs font-semibold">Kosongkan Soal Paket Fokus</button>
           </div>
           <p id="docxStatus" class="text-xs text-emerald-700 mt-2"></p>
         </div>
 
         <div class="bg-white rounded-xl shadow p-6 border border-slate-200">
           <div class="flex items-center justify-between mb-3">
-            <h3 class="font-bold text-base text-slate-900">Daftar Soal di Paket Aktif (<span id="bankSoalCount">0</span>)</h3>
+            <h3 class="font-bold text-base text-slate-900">Daftar Soal di Paket Fokus (<span id="bankSoalCount">0</span>)</h3>
             <button type="button" onclick="renderQuestionBank()" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold">Muat Ulang Soal</button>
           </div>
           <div id="questionBankList" class="space-y-3"></div>
@@ -296,11 +301,37 @@
       <!-- TAB 7: PAKET UJIAN / ULANGAN SEMESTER -->
       <div id="tab-paket" class="admin-panel hidden space-y-5">
         <div class="bg-white rounded-xl shadow p-6 border border-slate-200">
-          <h3 class="font-bold text-base text-slate-900 mb-3">Buat / Tambah Paket Ujian atau Ulangan Semester</h3>
+          <h3 class="font-bold text-base text-slate-900 mb-1">Buat / Tambah Paket Ujian atau Ulangan Semester</h3>
+          <p class="text-xs text-slate-500 mb-4">Pilih tingkat kelas (<strong>Kelas 7</strong>, <strong>Kelas 8</strong>, atau <strong>Kelas 9</strong>), mata pelajaran, dan jadwal pengerjaan.</p>
+
           <div class="grid grid-cols-1 md:grid-cols-6 gap-3">
-            <input id="newExamTitle" type="text" placeholder="Judul Ujian / Ulangan (misal: PAS IPA Ganjil)" class="md:col-span-2 border rounded-lg px-3 py-2 text-sm" />
-            <input id="newExamSubject" type="text" placeholder="Mapel (misal: IPA)" class="border rounded-lg px-3 py-2 text-sm" />
-            <input id="newExamClass" type="text" placeholder="Kelas (misal: 9.1 / Semua)" class="border rounded-lg px-3 py-2 text-sm" />
+            <input id="newExamTitle" type="text" placeholder="Judul Ujian (misal: PAS IPA Kelas 9)" class="md:col-span-2 border rounded-lg px-3 py-2 text-sm" />
+
+            <!-- Kelas: Pilihan Kelas 7, 8, 9 atau Semua Kelas -->
+            <select id="newExamClass" class="border rounded-lg px-3 py-2 text-sm bg-white">
+              <option value="Kelas 7">Kelas 7</option>
+              <option value="Kelas 8">Kelas 8</option>
+              <option value="Kelas 9" selected>Kelas 9</option>
+              <option value="Semua Kelas">Semua Kelas</option>
+            </select>
+
+            <!-- Mapel -->
+            <div>
+              <input id="newExamSubject" list="subjectPresetList" type="text" placeholder="Mapel (misal: IPA)" class="w-full border rounded-lg px-3 py-2 text-sm" />
+              <datalist id="subjectPresetList">
+                <option value="IPA"></option>
+                <option value="Matematika"></option>
+                <option value="Bahasa Indonesia"></option>
+                <option value="Bahasa Inggris"></option>
+                <option value="IPS"></option>
+                <option value="PKN"></option>
+                <option value="PAI"></option>
+                <option value="Informatika"></option>
+                <option value="PJOK"></option>
+                <option value="Seni Budaya"></option>
+              </datalist>
+            </div>
+
             <input id="newExamDuration" type="number" value="90" min="5" placeholder="Durasi (menit)" class="border rounded-lg px-3 py-2 text-sm" />
             <input id="newExamMaxViol" type="number" value="3" min="1" placeholder="Maks Pelanggaran" class="border rounded-lg px-3 py-2 text-sm" />
           </div>
@@ -360,7 +391,7 @@
                   <th class="py-2 px-3">Kelas</th>
                   <th class="py-2 px-3">Jadwal & Durasi</th>
                   <th class="py-2 px-3">Pengacakan</th>
-                  <th class="py-2 px-3">Status</th>
+                  <th class="py-2 px-3">Status Siswa</th>
                   <th class="py-2 px-3">Aksi</th>
                 </tr>
               </thead>
@@ -390,7 +421,11 @@
               <input id="manualStudentUser" type="text" placeholder="NIS / Username" class="border rounded-lg px-3 py-2 text-sm" />
               <input id="manualStudentPass" type="text" placeholder="Password" class="border rounded-lg px-3 py-2 text-sm" />
               <input id="manualStudentName" type="text" placeholder="Nama Lengkap" class="border rounded-lg px-3 py-2 text-sm" />
-              <input id="manualStudentClass" type="text" placeholder="Kelas (misal: 9.1)" class="border rounded-lg px-3 py-2 text-sm" />
+              <select id="manualStudentClass" class="border rounded-lg px-3 py-2 text-sm bg-white">
+                <option value="Kelas 7">Kelas 7</option>
+                <option value="Kelas 8">Kelas 8</option>
+                <option value="Kelas 9" selected>Kelas 9</option>
+              </select>
             </div>
             <button type="button" onclick="addManualStudent()" class="mt-3 bg-blue-600 hover:bg-blue-500 text-white px-4 py-2 rounded-lg text-sm font-semibold">Simpan Peserta</button>
           </div>
@@ -436,6 +471,15 @@
         .replace(/</g, "&lt;")
         .replace(/>/g, "&gt;")
         .replace(/"/g, "&quot;");
+    }
+
+    function normalizeGradeLevel(val) {
+      const s = String(val || "").trim().toLowerCase();
+      if (!s) return "";
+      if (s.includes("semua")) return "Semua Kelas";
+      const match = s.match(/\b(7|8|9)\b/) || s.match(/(7|8|9)/);
+      if (match) return `Kelas ${match[1]}`;
+      return String(val || "").trim();
     }
 
     function togglePasswordVisibility(inputId, iconId) {
@@ -564,7 +608,12 @@
       examListCache = exRes.data || [];
       studentListCache = stRes.data || [];
       sessionsCache = sessRes.data || [];
-      activeAdminExam = examListCache.find(e => e.is_active) || examListCache[0] || null;
+
+      if (!activeAdminExam || !examListCache.some(e => String(e.id) === String(activeAdminExam.id))) {
+        activeAdminExam = examListCache.find(e => e.is_active) || examListCache[0] || null;
+      } else {
+        activeAdminExam = examListCache.find(e => String(e.id) === String(activeAdminExam.id)) || null;
+      }
 
       if (activeAdminExam) {
         const qRes = await sbClient.from("questions").select("*").eq("exam_id", activeAdminExam.id).order("question_number");
@@ -573,9 +622,10 @@
         adminQuestionsCache = [];
       }
 
-      document.getElementById("adminActiveExamLabel").textContent = activeAdminExam?.title || "Belum ada paket aktif";
+      document.getElementById("adminActiveExamLabel").textContent = activeAdminExam?.title || "Belum ada paket";
+      const clsLabel = normalizeGradeLevel(activeAdminExam?.target_class) || "Semua Kelas";
       const metaText = activeAdminExam
-        ? `${activeAdminExam.subject || "Umum"} • Kelas ${activeAdminExam.target_class || "Semua"} • ${activeAdminExam.schedule_day || "Fleksibel"} ${activeAdminExam.start_time || ""}–${activeAdminExam.end_time || ""} (${activeAdminExam.duration_minutes || 60} mnt)`
+        ? `${activeAdminExam.subject || "Umum"} • ${clsLabel} • ${activeAdminExam.schedule_day || "Fleksibel"} ${activeAdminExam.start_time || ""}–${activeAdminExam.end_time || ""} (${activeAdminExam.duration_minutes || 60} mnt)`
         : "-";
       document.getElementById("adminActiveMetaLabel").textContent = metaText;
 
@@ -601,7 +651,7 @@
           ...sess,
           username: st.username || sess.student_id,
           full_name: st.full_name || "-",
-          class_name: st.class_name || "-"
+          class_name: normalizeGradeLevel(st.class_name) || st.class_name || "-"
         };
       });
     }
@@ -723,7 +773,7 @@
         : sessionsCache;
 
       if (!adminQuestionsCache.length) {
-        tbody.innerHTML = `<tr><td colspan="7" class="py-4 px-3 text-center text-slate-500 text-xs">Belum ada soal pada paket aktif.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="7" class="py-4 px-3 text-center text-slate-500 text-xs">Belum ada soal pada paket fokus.</td></tr>`;
         return;
       }
 
@@ -757,10 +807,11 @@
 
     function renderParticipantCards() {
       const grid = document.getElementById("participantCardsGrid");
-      const filter = (document.getElementById("kartuFilterKelas")?.value || "").trim().toLowerCase();
-      const filtered = studentListCache.filter(s =>
-        !filter || String(s.class_name || "").toLowerCase().includes(filter)
-      );
+      const filterGrade = (document.getElementById("kartuFilterKelas")?.value || "").trim();
+      const filtered = studentListCache.filter(s => {
+        if (!filterGrade) return true;
+        return normalizeGradeLevel(s.class_name) === `Kelas ${filterGrade}`;
+      });
 
       grid.innerHTML = filtered.length ? filtered.map(s => `
         <div class="border rounded-xl p-4 bg-slate-50 print-break">
@@ -772,7 +823,7 @@
           <div class="text-xs text-slate-600 mt-1 space-y-0.5">
             <div>NIS / Username: <strong class="font-mono">${escapeHtmlText(s.username)}</strong></div>
             <div>Password: <strong class="font-mono">${escapeHtmlText(s.password)}</strong></div>
-            <div>Kelas: <strong>${escapeHtmlText(s.class_name || "-")}</strong></div>
+            <div>Kelas: <strong>${escapeHtmlText(normalizeGradeLevel(s.class_name) || s.class_name || "-")}</strong></div>
             <div>Ujian: <strong>${escapeHtmlText(activeAdminExam?.title || "-")}</strong></div>
           </div>
         </div>
@@ -795,7 +846,7 @@
           <td class="py-2 px-3 font-mono text-xs">${escapeHtmlText(s.username)}</td>
           <td class="py-2 px-3 font-mono text-xs">${escapeHtmlText(s.password)}</td>
           <td class="py-2 px-3">${escapeHtmlText(s.full_name)}</td>
-          <td class="py-2 px-3">${escapeHtmlText(s.class_name || "-")}</td>
+          <td class="py-2 px-3">${escapeHtmlText(normalizeGradeLevel(s.class_name) || s.class_name || "-")}</td>
         </tr>
       `).join("") : `<tr><td colspan="5" class="py-4 px-3 text-center text-slate-500 text-xs">Tidak ada akun siswa ditemukan.</td></tr>`;
     }
@@ -814,12 +865,12 @@
           </div>
           <div class="question-content text-sm text-slate-800">${q.question_html || ""}</div>
         </div>
-      `).join("") : `<p class="text-xs text-slate-500">Belum ada soal pada paket ujian aktif.</p>`;
+      `).join("") : `<p class="text-xs text-slate-500">Belum ada soal pada paket ujian fokus.</p>`;
     }
 
     async function importDocxQuestions() {
       if (!sbClient) return alert("Koneksi Supabase belum siap.");
-      if (!activeAdminExam) return alert("Pilih atau buat paket ujian aktif terlebih dahulu.");
+      if (!activeAdminExam) return alert("Pilih atau buat paket ujian fokus terlebih dahulu.");
       const fileInput = document.getElementById("docxFileInput");
       const file = fileInput.files?.[0];
       if (!file) return alert("Pilih file .docx terlebih dahulu.");
@@ -929,8 +980,8 @@
     async function createExamPackage() {
       if (!sbClient) return alert("Koneksi Supabase belum siap.");
       const title = document.getElementById("newExamTitle").value.trim();
+      const targetClass = normalizeGradeLevel(document.getElementById("newExamClass").value.trim());
       const subject = document.getElementById("newExamSubject").value.trim();
-      const targetClass = document.getElementById("newExamClass").value.trim();
       const duration = Number(document.getElementById("newExamDuration").value || 90);
       const maxViol = Number(document.getElementById("newExamMaxViol").value || 3);
       const scheduleDay = document.getElementById("newExamDay").value.trim();
@@ -948,7 +999,7 @@
       const payload = {
         title,
         subject: subject || "Umum",
-        target_class: targetClass || "",
+        target_class: targetClass,
         token,
         duration_minutes: duration,
         max_violations: maxViol,
@@ -960,19 +1011,19 @@
         is_active: true
       };
 
-      const { error } = await sbClient.from("exams").insert(payload);
+      const { data: inserted, error } = await sbClient.from("exams").insert(payload).select().single();
       if (error) {
         statusEl.textContent = "Gagal menyimpan paket ujian: " + error.message;
         return;
       }
 
+      if (inserted) activeAdminExam = inserted;
       document.getElementById("newExamTitle").value = "";
       document.getElementById("newExamSubject").value = "";
-      document.getElementById("newExamClass").value = "";
       document.getElementById("newExamToken").value = "";
       document.getElementById("newExamShuffleQ").checked = false;
       document.getElementById("newExamShuffleOpt").checked = false;
-      statusEl.textContent = `Paket "${title}" (${subject || "Umum"} • ${scheduleDay || "Bebas"} ${startTime || ""}–${endTime || ""}) berhasil disimpan.`;
+      statusEl.textContent = `Paket "${title}" (${targetClass} • ${subject || "Umum"}) berhasil disimpan & aktif untuk siswa.`;
       refreshAdminAll();
     }
 
@@ -980,18 +1031,20 @@
       const tbody = document.getElementById("examPackagesBody");
       tbody.innerHTML = examListCache.length ? examListCache.map(ex => {
         const isAct = Boolean(ex.is_active);
+        const isFocus = activeAdminExam && String(activeAdminExam.id) === String(ex.id);
         const shufQ = Boolean(ex.shuffle_questions);
         const shufO = Boolean(ex.shuffle_options);
+        const clsLabel = normalizeGradeLevel(ex.target_class) || "Semua Kelas";
         const schedText = ex.schedule_day
           ? `${ex.schedule_day} (${ex.start_time || "00:00"}–${ex.end_time || "23:59"})`
           : "Tanpa batas hari/jam";
         return `
-          <tr>
+          <tr class="${isFocus ? 'bg-blue-50/50' : ''}">
             <td class="py-2 px-3">
               <div class="font-semibold text-slate-900">${escapeHtmlText(ex.title)}</div>
               <div class="text-xs text-slate-500">Mapel: <strong>${escapeHtmlText(ex.subject || "Umum")}</strong></div>
             </td>
-            <td class="py-2 px-3 text-xs font-semibold">${escapeHtmlText(ex.target_class || "Semua Kelas")}</td>
+            <td class="py-2 px-3 text-xs font-semibold">${escapeHtmlText(clsLabel)}</td>
             <td class="py-2 px-3 text-xs">
               <div>${escapeHtmlText(schedText)}</div>
               <div class="text-slate-500">Durasi: <strong>${ex.duration_minutes || 60} mnt</strong> • Pelanggaran: ${ex.max_violations || 3}x</div>
@@ -1009,13 +1062,14 @@
               </div>
             </td>
             <td class="py-2 px-3">
-              <span class="px-2 py-0.5 rounded text-xs font-semibold ${isAct ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-600'}">
-                ${isAct ? 'Aktif' : 'Nonaktif'}
-              </span>
+              <button type="button" onclick="toggleExamActiveStatus('${ex.id}', ${!isAct})"
+                class="px-2.5 py-0.5 rounded text-xs font-semibold cursor-pointer ${isAct ? 'bg-emerald-100 text-emerald-700 hover:bg-emerald-200' : 'bg-slate-200 text-slate-600 hover:bg-slate-300'}">
+                ${isAct ? 'Aktif (Tampil)' : 'Nonaktif'}
+              </button>
             </td>
             <td class="py-2 px-3">
-              <button type="button" onclick="setActiveExam('${ex.id}')" class="px-2.5 py-1 rounded bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold">
-                Set Fokus Admin
+              <button type="button" onclick="focusAdminExam('${ex.id}')" class="px-2.5 py-1 rounded ${isFocus ? 'bg-slate-900 text-white' : 'bg-blue-600 hover:bg-blue-500 text-white'} text-xs font-semibold">
+                ${isFocus ? 'Sedang Dipilih' : 'Kelola Soal/Rekap'}
               </button>
             </td>
           </tr>
@@ -1023,11 +1077,17 @@
       }).join("") : `<tr><td colspan="6" class="py-4 px-3 text-center text-slate-500 text-xs">Belum ada paket ujian.</td></tr>`;
     }
 
-    async function setActiveExam(examId) {
+    async function toggleExamActiveStatus(examId, nextActive) {
       if (!sbClient) return;
-      await sbClient.from("exams").update({ is_active: false }).neq("id", examId);
-      const { error } = await sbClient.from("exams").update({ is_active: true }).eq("id", examId);
-      if (error) return alert("Gagal mengaktifkan paket: " + error.message);
+      const { error } = await sbClient.from("exams").update({ is_active: nextActive }).eq("id", examId);
+      if (error) return alert("Gagal mengubah status paket: " + error.message);
+      refreshAdminAll();
+    }
+
+    function focusAdminExam(examId) {
+      const found = examListCache.find(e => String(e.id) === String(examId));
+      if (!found) return;
+      activeAdminExam = found;
       refreshAdminAll();
     }
 
@@ -1053,12 +1113,15 @@
         const sheetName = wb.SheetNames[0];
         const rows = XLSX.utils.sheet_to_json(wb.Sheets[sheetName], { defval: "" });
 
-        const formatted = rows.map(r => ({
-          username: String(r.username || r.nis || r.NIS || "").trim(),
-          password: String(r.password || r.Password || "").trim(),
-          full_name: String(r.full_name || r.nama || r.Nama || "").trim(),
-          class_name: String(r.class_name || r.kelas || r.Kelas || "").trim()
-        })).filter(x => x.username && x.password && x.full_name);
+        const formatted = rows.map(r => {
+          const rawCls = String(r.class_name || r.kelas || r.Kelas || "").trim();
+          return {
+            username: String(r.username || r.nis || r.NIS || "").trim(),
+            password: String(r.password || r.Password || "").trim(),
+            full_name: String(r.full_name || r.nama || r.Nama || "").trim(),
+            class_name: normalizeGradeLevel(rawCls) || rawCls
+          };
+        }).filter(x => x.username && x.password && x.full_name);
 
         if (!formatted.length) {
           statusEl.textContent = "Tidak ada baris valid (wajib ada username, password, full_name).";
@@ -1081,7 +1144,7 @@
       const username = document.getElementById("manualStudentUser").value.trim();
       const password = document.getElementById("manualStudentPass").value.trim();
       const fullName = document.getElementById("manualStudentName").value.trim();
-      const className = document.getElementById("manualStudentClass").value.trim();
+      const className = normalizeGradeLevel(document.getElementById("manualStudentClass").value.trim());
 
       if (!username || !password || !fullName) {
         return alert("NIS/Username, Password, dan Nama Lengkap wajib diisi.");
@@ -1096,7 +1159,6 @@
       document.getElementById("manualStudentUser").value = "";
       document.getElementById("manualStudentPass").value = "";
       document.getElementById("manualStudentName").value = "";
-      document.getElementById("manualStudentClass").value = "";
       refreshAdminAll();
     }
 
@@ -1108,7 +1170,7 @@
         <tr>
           <td class="py-2 px-3 font-mono text-xs">${escapeHtmlText(s.username)}</td>
           <td class="py-2 px-3">${escapeHtmlText(s.full_name)}</td>
-          <td class="py-2 px-3">${escapeHtmlText(s.class_name || "-")}</td>
+          <td class="py-2 px-3">${escapeHtmlText(normalizeGradeLevel(s.class_name) || s.class_name || "-")}</td>
           <td class="py-2 px-3 font-mono text-xs">${escapeHtmlText(s.password)}</td>
           <td class="py-2 px-3">
             <button type="button" onclick="deleteStudentRecord('${escapeHtmlText(s.username)}')" class="px-2.5 py-1 rounded bg-red-600 hover:bg-red-500 text-white text-xs font-semibold">
