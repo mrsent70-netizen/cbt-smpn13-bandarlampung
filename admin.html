@@ -284,6 +284,7 @@
           <input id="docxFileInput" type="file" accept=".docx" class="block w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-slate-900 file:text-white hover:file:bg-slate-800 mb-3" />
           <div class="flex flex-wrap gap-2">
             <button type="button" onclick="importDocxQuestions()" class="bg-blue-600 hover:bg-blue-500 text-white px-4 py-2 rounded-lg text-sm font-semibold">Proses & Tambahkan Soal</button>
+            <button type="button" onclick="deduplicateExamQuestions()" class="bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 px-3 py-2 rounded-lg text-xs font-semibold">Hapus Soal Dobel</button>
             <button type="button" onclick="clearActiveExamQuestions()" class="bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 px-3 py-2 rounded-lg text-xs font-semibold">Kosongkan Soal Paket Fokus</button>
           </div>
           <p id="docxStatus" class="text-xs text-emerald-700 mt-2"></p>
@@ -627,7 +628,7 @@
       }
 
       if (activeAdminExam) {
-        const qRes = await sbClient.from("questions").select("*").eq("exam_id", activeAdminExam.id).order("question_number");
+        const qRes = await sbClient.from("questions").select("*").eq("exam_id", activeAdminExam.id).order("question_number").order("id");
         adminQuestionsCache = qRes.data || [];
       } else {
         adminQuestionsCache = [];
@@ -871,15 +872,99 @@
 
       listEl.innerHTML = adminQuestionsCache.length ? adminQuestionsCache.map((q, idx) => `
         <div class="border rounded-xl p-4 bg-slate-50/60">
-          <div class="flex items-center justify-between mb-2">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
             <span class="text-xs font-bold bg-blue-100 text-blue-800 px-2.5 py-0.5 rounded">
-              Soal ${q.question_number || (idx + 1)} • ${(q.question_type || "pg").toUpperCase()} • Poin ${q.weight || 2}
+              Soal ${idx + 1} • ${(q.question_type || "pg").toUpperCase()} • Poin ${q.weight || 2}
             </span>
-            <span class="text-xs font-semibold text-emerald-700">Kunci: ${escapeHtmlText(q.correct_answer || "-")}</span>
+            <div class="flex items-center gap-3">
+              <span class="text-xs font-semibold text-emerald-700">Kunci: ${escapeHtmlText(q.correct_answer || "-")}</span>
+              <button type="button" onclick="deleteSingleQuestion('${q.id}', ${idx + 1})" class="px-2.5 py-1 rounded bg-red-600 hover:bg-red-500 text-white text-xs font-semibold">
+                Hapus Soal
+              </button>
+            </div>
           </div>
           <div class="question-content text-sm text-slate-800">${q.question_html || ""}</div>
         </div>
       `).join("") : `<p class="text-xs text-slate-500">Belum ada soal pada paket ujian fokus.</p>`;
+    }
+
+    async function renumberQuestionsInExam(examId) {
+      if (!sbClient || !examId) return;
+      const { data: remaining } = await sbClient
+        .from("questions")
+        .select("id")
+        .eq("exam_id", examId)
+        .order("question_number")
+        .order("id");
+
+      if (!remaining || !remaining.length) return;
+      for (let i = 0; i < remaining.length; i++) {
+        await sbClient
+          .from("questions")
+          .update({ question_number: i + 1 })
+          .eq("id", remaining[i].id);
+      }
+    }
+
+    async function deleteSingleQuestion(questionId, nomorTampil) {
+      if (!sbClient || !questionId) return;
+      if (!confirm(`Yakin ingin menghapus Soal ${nomorTampil}?`)) return;
+
+      const statusEl = document.getElementById("docxStatus");
+      const { error } = await sbClient.from("questions").delete().eq("id", questionId);
+      if (error) {
+        statusEl.textContent = "Gagal menghapus soal: " + error.message;
+        return alert("Gagal menghapus soal: " + error.message);
+      }
+
+      if (activeAdminExam) {
+        await renumberQuestionsInExam(activeAdminExam.id);
+      }
+      statusEl.textContent = `Soal ${nomorTampil} berhasil dihapus.`;
+      refreshAdminAll();
+    }
+
+    function normalizeQuestionSignature(q) {
+      const stemText = String(q.question_html || "")
+        .replace(/<[^>]+>/g, " ")
+        .replace(/\s+/g, " ")
+        .trim()
+        .toLowerCase();
+      const optsText = JSON.stringify(q.options || []);
+      return `${stemText}||${optsText}||${String(q.correct_answer || "").trim().toLowerCase()}`;
+    }
+
+    async function deduplicateExamQuestions() {
+      if (!sbClient || !activeAdminExam) return alert("Pilih paket ujian fokus terlebih dahulu.");
+      const statusEl = document.getElementById("docxStatus");
+
+      const seen = new Set();
+      const duplicateIds = [];
+      adminQuestionsCache.forEach(q => {
+        const sig = normalizeQuestionSignature(q);
+        if (seen.has(sig)) {
+          duplicateIds.push(q.id);
+        } else {
+          seen.add(sig);
+        }
+      });
+
+      if (!duplicateIds.length) {
+        statusEl.textContent = "Tidak ditemukan soal dobel pada paket fokus.";
+        return alert("Tidak ada soal dobel pada paket ini.");
+      }
+
+      if (!confirm(`Ditemukan ${duplicateIds.length} soal dobel. Hapus soal dobel tersebut?`)) return;
+
+      const { error } = await sbClient.from("questions").delete().in("id", duplicateIds);
+      if (error) {
+        statusEl.textContent = "Gagal menghapus soal dobel: " + error.message;
+        return alert("Gagal menghapus soal dobel: " + error.message);
+      }
+
+      await renumberQuestionsInExam(activeAdminExam.id);
+      statusEl.textContent = `Berhasil menghapus ${duplicateIds.length} soal dobel.`;
+      refreshAdminAll();
     }
 
     async function importDocxQuestions() {
@@ -911,7 +996,10 @@
         });
         if (currentBlock.length) blocks.push(currentBlock);
 
+        const existingSignatures = new Set(adminQuestionsCache.map(normalizeQuestionSignature));
         const parsedQuestions = [];
+        let skippedDuplicates = 0;
+
         blocks.forEach((els) => {
           const options = [];
           let correctAnswer = "";
@@ -955,7 +1043,7 @@
           }
 
           if (stemEls.length) {
-            parsedQuestions.push({
+            const candidate = {
               exam_id: activeAdminExam.id,
               question_number: adminQuestionsCache.length + parsedQuestions.length + 1,
               question_type: questionType,
@@ -963,20 +1051,31 @@
               options: options.length ? options : null,
               correct_answer: correctAnswer || null,
               weight
-            });
+            };
+            const sig = normalizeQuestionSignature(candidate);
+            if (existingSignatures.has(sig)) {
+              skippedDuplicates++;
+            } else {
+              existingSignatures.add(sig);
+              parsedQuestions.push(candidate);
+            }
           }
         });
 
         if (!parsedQuestions.length) {
-          statusEl.textContent = "Tidak ada soal valid yang terdeteksi di file .docx.";
+          statusEl.textContent = skippedDuplicates
+            ? `Semua ${skippedDuplicates} soal di file sudah ada di paket fokus (tidak ditambahkan ulang).`
+            : "Tidak ada soal valid yang terdeteksi di file .docx.";
           return;
         }
 
         const { error } = await sbClient.from("questions").insert(parsedQuestions);
         if (error) throw error;
 
+        await renumberQuestionsInExam(activeAdminExam.id);
         fileInput.value = "";
-        statusEl.textContent = `Berhasil mengimpor ${parsedQuestions.length} soal ke paket "${activeAdminExam.title}".`;
+        statusEl.textContent = `Berhasil mengimpor ${parsedQuestions.length} soal baru` +
+          (skippedDuplicates ? ` (${skippedDuplicates} soal dobel dilewati).` : ".");
         refreshAdminAll();
       } catch (err) {
         statusEl.textContent = "Gagal impor soal: " + (err?.message || String(err));
@@ -986,8 +1085,14 @@
     async function clearActiveExamQuestions() {
       if (!sbClient || !activeAdminExam) return;
       if (!confirm(`Hapus semua soal pada paket "${activeAdminExam.title}"?`)) return;
+
+      const statusEl = document.getElementById("docxStatus");
       const { error } = await sbClient.from("questions").delete().eq("exam_id", activeAdminExam.id);
-      if (error) return alert("Gagal menghapus soal: " + error.message);
+      if (error) {
+        statusEl.textContent = "Gagal mengosongkan soal: " + error.message;
+        return alert("Gagal mengosongkan soal: " + error.message);
+      }
+      statusEl.textContent = `Semua soal pada paket "${activeAdminExam.title}" telah dihapus.`;
       refreshAdminAll();
     }
 
