@@ -377,8 +377,8 @@
               <input id="newExamEndTime" type="time" value="15:00" class="w-full border rounded-lg px-3 py-2 text-sm" />
             </div>
             <div>
-              <label class="block text-[11px] font-semibold text-slate-600 mb-1">Kode / Token Opsional</label>
-              <input id="newExamToken" type="text" placeholder="Opsional (misal: PAS9A)" class="w-full border rounded-lg px-3 py-2 text-sm uppercase" />
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1">Kode / Token (Opsional)</label>
+              <input id="newExamToken" type="text" placeholder="Kosongkan bila tanpa token" class="w-full border rounded-lg px-3 py-2 text-sm uppercase" />
             </div>
           </div>
 
@@ -1210,7 +1210,7 @@
       const startTime = document.getElementById("newExamStartTime").value.trim();
       const endTime = document.getElementById("newExamEndTime").value.trim();
       const rawToken = document.getElementById("newExamToken").value.trim().toUpperCase();
-      const token = rawToken || ("UJI" + Math.random().toString(36).substring(2, 6).toUpperCase());
+      const token = rawToken || null;
 
       const shuffleQ = Boolean(document.getElementById("newExamShuffleQ")?.checked);
       const shuffleOpt = Boolean(document.getElementById("newExamShuffleOpt")?.checked);
@@ -1250,7 +1250,8 @@
       document.getElementById("newExamShuffleQ").checked = false;
       document.getElementById("newExamShuffleOpt").checked = false;
       const ptPreview = questionLimit ? ` (${formatPointValue(AUTO_TOTAL_POINTS / questionLimit)} poin/soal)` : "";
-      statusEl.textContent = `Paket "${title}" (Kelas ${targetClass} • ${questionLimit ? questionLimit + " soal" : "semua soal"}${ptPreview}) berhasil disimpan & aktif.`;
+      const tokenInfo = token ? ` • Token: ${token}` : " • Tanpa token";
+      statusEl.textContent = `Paket "${title}" (Kelas ${targetClass} • ${questionLimit ? questionLimit + " soal" : "semua soal"}${ptPreview}${tokenInfo}) berhasil disimpan & aktif.`;
       refreshAdminAll();
     }
 
@@ -1269,6 +1270,7 @@
         const schedText = ex.schedule_day
           ? `${ex.schedule_day} (${ex.start_time || "00:00"}–${ex.end_time || "23:59"})`
           : "Tanpa batas hari/jam";
+        const tokenBadge = String(ex.token || "").trim() ? ` • Token: ${String(ex.token).trim()}` : " • Tanpa token";
         return `
           <tr class="${isFocus ? 'bg-blue-50/50' : ''}">
             <td class="py-2 px-3">
@@ -1278,7 +1280,7 @@
             <td class="py-2 px-3 text-xs font-semibold">${escapeHtmlText(clsLabel)}</td>
             <td class="py-2 px-3 text-xs">
               <div>${escapeHtmlText(schedText)}</div>
-              <div class="text-slate-500">Durasi: <strong>${ex.duration_minutes || 60} mnt</strong> • <strong>${escapeHtmlText(limitLabel)}</strong></div>
+              <div class="text-slate-500">Durasi: <strong>${ex.duration_minutes || 60} mnt</strong> • <strong>${escapeHtmlText(limitLabel)}</strong>${escapeHtmlText(tokenBadge)}</div>
             </td>
             <td class="py-2 px-3">
               <div class="flex flex-wrap gap-1">
