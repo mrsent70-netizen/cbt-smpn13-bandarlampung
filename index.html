@@ -234,25 +234,22 @@
       const n = Array.isArray(questionList) ? questionList.length : 0;
       if (!n) return map;
 
-      const baseRaw = Number((AUTO_TOTAL_POINTS / n).toFixed(2));
-      let runningSum = 0;
-
-      questionList.forEach((q, idx) => {
-        if (idx < n - 1) {
-          map.set(String(q.id), baseRaw);
-          runningSum = Number((runningSum + baseRaw).toFixed(2));
-        } else {
-          const remainder = Number((AUTO_TOTAL_POINTS - runningSum).toFixed(2));
-          map.set(String(q.id), remainder > 0 ? remainder : baseRaw);
-        }
+      const baseRaw = AUTO_TOTAL_POINTS / n;
+      questionList.forEach((q) => {
+        map.set(String(q.id), baseRaw);
       });
 
       return map;
     }
 
-    function formatScoreValue(val) {
+    function roundOneDecimal(val) {
       const num = Number(val) || 0;
-      return Number.isInteger(num) ? String(num) : String(Number(num.toFixed(2)));
+      return Number(num.toFixed(1));
+    }
+
+    function formatScoreValue(val) {
+      const rounded = roundOneDecimal(val);
+      return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1);
     }
 
     function isQuestionAnswered(questionId) {
@@ -881,7 +878,7 @@
         }
       });
 
-      return Number(Math.min(AUTO_TOTAL_POINTS, totalScore).toFixed(2));
+      return roundOneDecimal(Math.min(AUTO_TOTAL_POINTS, totalScore));
     }
 
     async function finalizeExam(finalStatus, descriptionText) {
