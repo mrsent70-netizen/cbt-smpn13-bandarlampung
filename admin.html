@@ -261,29 +261,40 @@
         </div>
       </div>
 
-      <!-- TAB 6: BANK SOAL -->
+      <!-- TAB 6: BANK SOAL (TERPADU SEMUA PAKET) -->
       <div id="tab-banksoal" class="admin-panel hidden space-y-5">
         <div class="bg-white rounded-xl shadow p-6 border border-slate-200">
-          <h3 class="font-bold text-base text-slate-900 mb-1">Bank Soal — Import Word (.docx) + Gambar</h3>
+          <h3 class="font-bold text-base text-slate-900 mb-1">Bank Soal Terpadu — Import Word (.docx) + Gambar</h3>
           <p class="text-xs text-slate-500 mb-3">
-            Pisahkan soal dengan <code>---SOAL---</code>, <code>===</code>, atau nomor urut (<code>1.</code>, <code>2.</code>). Tulis opsi <code>A. ...</code> s.d. <code>E. ...</code> dan kunci <code>KUNCI: A</code>. Poin dihitung otomatis dari jumlah soal yang diujikan (total 100). Gambar di Word otomatis terbaca.
+            Seluruh soal dari semua paket ditampilkan menyatu di bawah. Pisahkan soal dengan <code>---SOAL---</code>, <code>===</code>, atau nomor urut (<code>1.</code>, <code>2.</code>). Tulis opsi <code>A. ...</code> s.d. <code>E. ...</code> dan kunci <code>KUNCI: A</code>. Gambar di Word otomatis terbaca.
           </p>
+
+          <div class="mb-3">
+            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Paket Tujuan Impor / Kelola</label>
+            <select id="importTargetExamSelect" onchange="onImportTargetExamChange(this.value)" class="border rounded-lg px-3 py-2 text-sm bg-white w-full md:w-96"></select>
+          </div>
+
           <input id="docxFileInput" type="file" accept=".docx" class="block w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-slate-900 file:text-white hover:file:bg-slate-800 mb-3" />
           <div class="flex flex-wrap gap-2">
             <button type="button" onclick="importDocxQuestions()" class="bg-blue-600 hover:bg-blue-500 text-white px-4 py-2 rounded-lg text-sm font-semibold">Proses & Tambahkan Soal</button>
-            <button type="button" onclick="deduplicateExamQuestions()" class="bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 px-3 py-2 rounded-lg text-xs font-semibold">Hapus Soal Dobel</button>
-            <button type="button" onclick="clearActiveExamQuestions()" class="bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 px-3 py-2 rounded-lg text-xs font-semibold">Kosongkan Soal Paket Fokus</button>
+            <button type="button" onclick="deduplicateExamQuestions()" class="bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 px-3 py-2 rounded-lg text-xs font-semibold">Hapus Soal Dobel (Paket Terpilih)</button>
+            <button type="button" onclick="clearActiveExamQuestions()" class="bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 px-3 py-2 rounded-lg text-xs font-semibold">Kosongkan Soal Paket Terpilih</button>
           </div>
           <p id="docxStatus" class="text-xs text-emerald-700 mt-2"></p>
         </div>
 
         <div class="bg-white rounded-xl shadow p-6 border border-slate-200">
-          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
             <div>
-              <h3 class="font-bold text-base text-slate-900">Daftar Soal di Paket Fokus (<span id="bankSoalCount">0</span>)</h3>
-              <p id="bankSoalLimitInfo" class="text-xs text-slate-500">Poin otomatis dihitung dari 100 dibagi jumlah soal diujikan.</p>
+              <h3 class="font-bold text-base text-slate-900">Semua Soal di Bank Soal (<span id="bankSoalCount">0</span>)</h3>
+              <p id="bankSoalLimitInfo" class="text-xs text-slate-500">Menampilkan seluruh soal dari semua paket ujian dalam satu bank soal terpadu.</p>
             </div>
-            <button type="button" onclick="renderQuestionBank()" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold">Muat Ulang Soal</button>
+            <div class="flex flex-wrap items-center gap-2">
+              <select id="bankSoalFilterExam" onchange="renderQuestionBank()" class="border rounded-lg px-3 py-1.5 text-xs bg-white">
+                <option value="">Semua Paket (Menyatu)</option>
+              </select>
+              <button type="button" onclick="refreshAdminAll()" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold">Muat Ulang Soal</button>
+            </div>
           </div>
           <div id="questionBankList" class="space-y-3"></div>
         </div>
@@ -482,6 +493,7 @@
     let examListCache = [];
     let studentListCache = [];
     let adminQuestionsCache = [];
+    let allQuestionsCache = [];
     let sessionsCache = [];
     let autoRefreshInterval = null;
     let isFetchingMonitoring = false;
@@ -546,6 +558,57 @@
         ).join("");
         if (prevK && classes.includes(prevK)) kartuSel.value = prevK;
       }
+    }
+
+    function syncBankSoalDropdowns() {
+      const targetSel = document.getElementById("importTargetExamSelect");
+      if (targetSel) {
+        const desiredId = activeAdminExam ? String(activeAdminExam.id) : targetSel.value;
+        targetSel.innerHTML = examListCache.length
+          ? examListCache.map(ex => `<option value="${escapeHtmlText(ex.id)}">${escapeHtmlText(ex.title)} (${escapeHtmlText(ex.subject || "Umum")} • Kelas ${escapeHtmlText(normalizeGradeLevel(ex.target_class) || "Semua")})</option>`).join("")
+          : `<option value="">Belum ada paket ujian</option>`;
+        if (desiredId && examListCache.some(ex => String(ex.id) === desiredId)) {
+          targetSel.value = desiredId;
+        }
+      }
+
+      const filterSel = document.getElementById("bankSoalFilterExam");
+      if (filterSel) {
+        const prevFilter = filterSel.value;
+        filterSel.innerHTML = `<option value="">Semua Paket (Menyatu)</option>` + examListCache.map(ex =>
+          `<option value="${escapeHtmlText(ex.id)}">${escapeHtmlText(ex.title)} (${escapeHtmlText(ex.subject || "Umum")})</option>`
+        ).join("");
+        if (prevFilter && examListCache.some(ex => String(ex.id) === prevFilter)) {
+          filterSel.value = prevFilter;
+        } else {
+          filterSel.value = "";
+        }
+      }
+    }
+
+    function onImportTargetExamChange(examId) {
+      if (!examId) return;
+      const found = examListCache.find(ex => String(ex.id) === String(examId));
+      if (found) {
+        activeAdminExam = found;
+        adminQuestionsCache = allQuestionsCache.filter(q => String(q.exam_id) === String(found.id));
+        updateActiveExamHeader();
+        renderQuestionBank();
+      }
+    }
+
+    function updateActiveExamHeader() {
+      document.getElementById("adminActiveExamLabel").textContent = activeAdminExam?.title || "Belum ada paket";
+      const clsLabel = normalizeGradeLevel(activeAdminExam?.target_class) || "Semua";
+      const lim = getExamQuestionLimit(activeAdminExam);
+      const effectiveCount = lim && lim < adminQuestionsCache.length ? lim : adminQuestionsCache.length;
+      const ptInfo = effectiveCount > 0 ? ` • ${formatPointValue(AUTO_TOTAL_POINTS / effectiveCount)} poin/soal (total 100)` : "";
+      const countText = lim ? `Diujikan ${lim} dari ${adminQuestionsCache.length} soal` : `${adminQuestionsCache.length} soal`;
+      const catText = activeAdminExam?.question_categories ? ` • ${activeAdminExam.question_categories}` : "";
+      const metaText = activeAdminExam
+        ? `${activeAdminExam.subject || "Umum"} • Kelas ${clsLabel} • ${countText}${ptInfo}${catText} • ${activeAdminExam.duration_minutes || 60} mnt`
+        : "-";
+      document.getElementById("adminActiveMetaLabel").textContent = metaText;
     }
 
     function compareParticipantNumber(a, b) {
@@ -712,15 +775,17 @@
 
     async function refreshAdminAll() {
       if (!sbClient) return;
-      const [exRes, stRes, sessRes] = await Promise.all([
+      const [exRes, stRes, sessRes, allQRes] = await Promise.all([
         sbClient.from("exams").select("*").order("id"),
         sbClient.from("students").select("*"),
-        sbClient.from("exam_sessions").select("*").order("started_at", { ascending: false })
+        sbClient.from("exam_sessions").select("*").order("started_at", { ascending: false }),
+        sbClient.from("questions").select("*").order("exam_id").order("question_number").order("id")
       ]);
 
       examListCache = exRes.data || [];
       studentListCache = (stRes.data || []).sort(compareParticipantNumber);
       sessionsCache = sessRes.data || [];
+      allQuestionsCache = allQRes.data || [];
 
       syncClassFilterDropdowns();
 
@@ -734,23 +799,13 @@
       }
 
       if (activeAdminExam) {
-        const qRes = await sbClient.from("questions").select("*").eq("exam_id", activeAdminExam.id).order("question_number").order("id");
-        adminQuestionsCache = qRes.data || [];
+        adminQuestionsCache = allQuestionsCache.filter(q => String(q.exam_id) === String(activeAdminExam.id));
       } else {
         adminQuestionsCache = [];
       }
 
-      document.getElementById("adminActiveExamLabel").textContent = activeAdminExam?.title || "Belum ada paket";
-      const clsLabel = normalizeGradeLevel(activeAdminExam?.target_class) || "Semua";
-      const lim = getExamQuestionLimit(activeAdminExam);
-      const effectiveCount = lim && lim < adminQuestionsCache.length ? lim : adminQuestionsCache.length;
-      const ptInfo = effectiveCount > 0 ? ` • ${formatPointValue(AUTO_TOTAL_POINTS / effectiveCount)} poin/soal (total 100)` : "";
-      const countText = lim ? `Diujikan ${lim} dari ${adminQuestionsCache.length} soal` : `${adminQuestionsCache.length} soal`;
-      const catText = activeAdminExam?.question_categories ? ` • ${activeAdminExam.question_categories}` : "";
-      const metaText = activeAdminExam
-        ? `${activeAdminExam.subject || "Umum"} • Kelas ${clsLabel} • ${countText}${ptInfo}${catText} • ${activeAdminExam.duration_minutes || 60} mnt`
-        : "-";
-      document.getElementById("adminActiveMetaLabel").textContent = metaText;
+      syncBankSoalDropdowns();
+      updateActiveExamHeader();
 
       renderMonitoringTable();
       renderRekapTable();
@@ -827,7 +882,6 @@
           let hasCompleted = false;
           let hasLocked = false;
           let primarySessionId = null;
-          let primarySessionName = entry.full_name;
 
           entry.allSessions.forEach(s => {
             totalViolations += Number(s.violation_count || 0);
@@ -867,8 +921,7 @@
             avgScore,
             violation_count: totalViolations,
             status: statusLabel,
-            primarySessionId,
-            primarySessionName
+            primarySessionId
           };
         })
         .sort(compareParticipantNumber);
@@ -1183,39 +1236,76 @@
       `).join("") : `<tr><td colspan="6" class="py-4 px-3 text-center text-slate-500 text-xs">Tidak ada akun siswa ditemukan.</td></tr>`;
     }
 
+    function getTargetImportExam() {
+      const selId = document.getElementById("importTargetExamSelect")?.value;
+      if (selId) {
+        const found = examListCache.find(ex => String(ex.id) === String(selId));
+        if (found) return found;
+      }
+      return activeAdminExam;
+    }
+
     function renderQuestionBank() {
       const listEl = document.getElementById("questionBankList");
       const limitInfoEl = document.getElementById("bankSoalLimitInfo");
-      const totalBank = adminQuestionsCache.length;
-      const limit = getExamQuestionLimit(activeAdminExam);
-      const effectiveCount = limit && limit < totalBank ? limit : totalBank;
-      const autoPointsMap = computeAutoPointsMap(adminQuestionsCache, activeAdminExam);
+      const filterExamId = (document.getElementById("bankSoalFilterExam")?.value || "").trim();
 
-      document.getElementById("bankSoalCount").textContent = `${effectiveCount} / ${totalBank}`;
+      const examMap = new Map(examListCache.map(ex => [String(ex.id), ex]));
+      const perExamQuestions = new Map();
+      allQuestionsCache.forEach(q => {
+        const key = String(q.exam_id);
+        if (!perExamQuestions.has(key)) perExamQuestions.set(key, []);
+        perExamQuestions.get(key).push(q);
+      });
+
+      const pointsByQuestionId = new Map();
+      const indexInExamByQuestionId = new Map();
+      perExamQuestions.forEach((qList, exKey) => {
+        const exObj = examMap.get(exKey);
+        const ptsMap = computeAutoPointsMap(qList, exObj);
+        qList.forEach((item, idx) => {
+          indexInExamByQuestionId.set(String(item.id), idx);
+          pointsByQuestionId.set(String(item.id), ptsMap.get(String(item.id)) ?? 0);
+        });
+      });
+
+      const visibleQuestions = filterExamId
+        ? allQuestionsCache.filter(q => String(q.exam_id) === filterExamId)
+        : allQuestionsCache;
+
+      document.getElementById("bankSoalCount").textContent = `${visibleQuestions.length} / ${allQuestionsCache.length}`;
       if (limitInfoEl) {
-        const ptLabel = effectiveCount > 0 ? ` • Poin otomatis: ${formatPointValue(AUTO_TOTAL_POINTS / effectiveCount)}/soal (total 100)` : "";
-        limitInfoEl.textContent = limit
-          ? `Membatasi ${limit} soal diujikan dari ${totalBank} soal di bank paket ini${ptLabel}.`
-          : `Menampilkan seluruh ${totalBank} soal pada paket fokus${ptLabel}.`;
+        const packageCount = examListCache.length;
+        limitInfoEl.textContent = filterExamId
+          ? `Menampilkan ${visibleQuestions.length} soal pada paket terpilih (total bank: ${allQuestionsCache.length} soal di ${packageCount} paket).`
+          : `Menampilkan seluruh ${allQuestionsCache.length} soal menyatu dari ${packageCount} paket ujian.`;
       }
 
-      listEl.innerHTML = adminQuestionsCache.length ? adminQuestionsCache.map((q, idx) => {
-        const isIncluded = !limit || idx < limit;
-        const ptVal = isIncluded ? (autoPointsMap.get(String(q.id)) ?? 0) : 0;
+      listEl.innerHTML = visibleQuestions.length ? visibleQuestions.map((q, globalIdx) => {
+        const exObj = examMap.get(String(q.exam_id));
+        const examLabel = exObj ? `${exObj.title} (${exObj.subject || "Umum"})` : `Paket #${q.exam_id}`;
+        const localIdx = indexInExamByQuestionId.get(String(q.id)) ?? globalIdx;
+        const limit = getExamQuestionLimit(exObj);
+        const isIncluded = !limit || localIdx < limit;
+        const ptVal = isIncluded ? (pointsByQuestionId.get(String(q.id)) ?? 0) : 0;
+
         return `
           <div class="border rounded-xl p-4 ${isIncluded ? 'bg-slate-50/60' : 'bg-slate-100/80 opacity-65'}">
             <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
               <div class="flex flex-wrap items-center gap-1.5">
+                <span class="text-xs font-bold bg-indigo-100 text-indigo-800 px-2.5 py-0.5 rounded">
+                  Paket: ${escapeHtmlText(examLabel)}
+                </span>
                 <span class="text-xs font-bold bg-blue-100 text-blue-800 px-2.5 py-0.5 rounded">
-                  Soal ${idx + 1} • ${(q.question_type || "pg").toUpperCase()}${isIncluded ? ` • ${formatPointValue(ptVal)} Poin (Otomatis)` : ""}
+                  No. ${globalIdx + 1} (Paket #${localIdx + 1}) • ${(q.question_type || "pg").toUpperCase()}${isIncluded ? ` • ${formatPointValue(ptVal)} Poin` : ""}
                 </span>
                 ${limit
-                  ? `<span class="text-[11px] font-semibold px-2 py-0.5 rounded ${isIncluded ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-600'}">${isIncluded ? 'Diujikan' : 'Cadangan Bank'}</span>`
+                  ? `<span class="text-[11px] font-semibold px-2 py-0.5 rounded ${isIncluded ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-600'}">${isIncluded ? 'Diujikan' : 'Cadangan'}</span>`
                   : ""}
               </div>
               <div class="flex items-center gap-3">
                 <span class="text-xs font-semibold text-emerald-700">Kunci: ${escapeHtmlText(q.correct_answer || "-")}</span>
-                <button type="button" onclick="deleteSingleQuestion('${q.id}', ${idx + 1})" class="px-2.5 py-1 rounded bg-red-600 hover:bg-red-500 text-white text-xs font-semibold">
+                <button type="button" onclick="deleteSingleQuestion('${q.id}', ${globalIdx + 1}, '${q.exam_id}')" class="px-2.5 py-1 rounded bg-red-600 hover:bg-red-500 text-white text-xs font-semibold">
                   Hapus Soal
                 </button>
               </div>
@@ -1223,7 +1313,7 @@
             <div class="question-content text-sm text-slate-800">${q.question_html || ""}</div>
           </div>
         `;
-      }).join("") : `<p class="text-xs text-slate-500">Belum ada soal pada paket ujian fokus.</p>`;
+      }).join("") : `<p class="text-xs text-slate-500">Belum ada soal di bank soal.</p>`;
     }
 
     async function renumberQuestionsInExam(examId) {
@@ -1244,7 +1334,7 @@
       }
     }
 
-    async function deleteSingleQuestion(questionId, nomorTampil) {
+    async function deleteSingleQuestion(questionId, nomorTampil, examId = null) {
       if (!sbClient || !questionId) return;
       if (!confirm(`Yakin ingin menghapus Soal ${nomorTampil}?`)) return;
 
@@ -1255,8 +1345,9 @@
         return alert("Gagal menghapus soal: " + error.message);
       }
 
-      if (activeAdminExam) {
-        await renumberQuestionsInExam(activeAdminExam.id);
+      const targetExamId = examId || activeAdminExam?.id;
+      if (targetExamId) {
+        await renumberQuestionsInExam(targetExamId);
       }
       statusEl.textContent = `Soal ${nomorTampil} berhasil dihapus.`;
       refreshAdminAll();
@@ -1273,12 +1364,14 @@
     }
 
     async function deduplicateExamQuestions() {
-      if (!sbClient || !activeAdminExam) return alert("Pilih paket ujian fokus terlebih dahulu.");
+      const targetExam = getTargetImportExam();
+      if (!sbClient || !targetExam) return alert("Pilih paket ujian terlebih dahulu.");
       const statusEl = document.getElementById("docxStatus");
 
+      const targetQuestions = allQuestionsCache.filter(q => String(q.exam_id) === String(targetExam.id));
       const seen = new Set();
       const duplicateIds = [];
-      adminQuestionsCache.forEach(q => {
+      targetQuestions.forEach(q => {
         const sig = normalizeQuestionSignature(q);
         if (seen.has(sig)) {
           duplicateIds.push(q.id);
@@ -1288,11 +1381,11 @@
       });
 
       if (!duplicateIds.length) {
-        statusEl.textContent = "Tidak ditemukan soal dobel pada paket fokus.";
+        statusEl.textContent = `Tidak ditemukan soal dobel pada paket "${targetExam.title}".`;
         return alert("Tidak ada soal dobel pada paket ini.");
       }
 
-      if (!confirm(`Ditemukan ${duplicateIds.length} soal dobel. Hapus soal dobel tersebut?`)) return;
+      if (!confirm(`Ditemukan ${duplicateIds.length} soal dobel pada "${targetExam.title}". Hapus soal dobel tersebut?`)) return;
 
       const { error } = await sbClient.from("questions").delete().in("id", duplicateIds);
       if (error) {
@@ -1300,20 +1393,21 @@
         return alert("Gagal menghapus soal dobel: " + error.message);
       }
 
-      await renumberQuestionsInExam(activeAdminExam.id);
-      statusEl.textContent = `Berhasil menghapus ${duplicateIds.length} soal dobel.`;
+      await renumberQuestionsInExam(targetExam.id);
+      statusEl.textContent = `Berhasil menghapus ${duplicateIds.length} soal dobel pada "${targetExam.title}".`;
       refreshAdminAll();
     }
 
     async function importDocxQuestions() {
+      const targetExam = getTargetImportExam();
       if (!sbClient) return alert("Koneksi Supabase belum siap.");
-      if (!activeAdminExam) return alert("Pilih atau buat paket ujian fokus terlebih dahulu.");
+      if (!targetExam) return alert("Pilih atau buat paket ujian terlebih dahulu.");
       const fileInput = document.getElementById("docxFileInput");
       const file = fileInput.files?.[0];
       if (!file) return alert("Pilih file .docx terlebih dahulu.");
 
       const statusEl = document.getElementById("docxStatus");
-      statusEl.textContent = "Membaca dokumen Word...";
+      statusEl.textContent = `Membaca dokumen Word untuk paket "${targetExam.title}"...`;
 
       try {
         const arrayBuffer = await file.arrayBuffer();
@@ -1350,7 +1444,8 @@
         });
         if (currentBlock.length) blocks.push(currentBlock);
 
-        const existingSignatures = new Set(adminQuestionsCache.map(normalizeQuestionSignature));
+        const targetExistingQuestions = allQuestionsCache.filter(q => String(q.exam_id) === String(targetExam.id));
+        const existingSignatures = new Set(targetExistingQuestions.map(normalizeQuestionSignature));
         const parsedQuestions = [];
         let skippedDuplicates = 0;
 
@@ -1396,8 +1491,8 @@
 
           if (stemEls.length) {
             const candidate = {
-              exam_id: activeAdminExam.id,
-              question_number: adminQuestionsCache.length + parsedQuestions.length + 1,
+              exam_id: targetExam.id,
+              question_number: targetExistingQuestions.length + parsedQuestions.length + 1,
               question_type: questionType,
               question_html: stemEls.join(""),
               options: options.length ? options : null,
@@ -1415,7 +1510,7 @@
 
         if (!parsedQuestions.length) {
           statusEl.textContent = skippedDuplicates
-            ? `Semua ${skippedDuplicates} soal di file sudah ada di paket fokus (tidak ditambahkan ulang).`
+            ? `Semua ${skippedDuplicates} soal di file sudah ada pada paket "${targetExam.title}" (tidak ditambahkan ulang).`
             : "Tidak ada soal valid yang terdeteksi di file .docx.";
           return;
         }
@@ -1423,9 +1518,9 @@
         const { error } = await sbClient.from("questions").insert(parsedQuestions);
         if (error) throw error;
 
-        await renumberQuestionsInExam(activeAdminExam.id);
+        await renumberQuestionsInExam(targetExam.id);
         fileInput.value = "";
-        statusEl.textContent = `Berhasil mengimpor ${parsedQuestions.length} soal baru (poin otomatis menyesuaikan jumlah soal)` +
+        statusEl.textContent = `Berhasil mengimpor ${parsedQuestions.length} soal baru ke "${targetExam.title}"` +
           (skippedDuplicates ? ` • ${skippedDuplicates} soal dobel dilewati.` : ".");
         refreshAdminAll();
       } catch (err) {
@@ -1434,16 +1529,17 @@
     }
 
     async function clearActiveExamQuestions() {
-      if (!sbClient || !activeAdminExam) return;
-      if (!confirm(`Hapus semua soal pada paket "${activeAdminExam.title}"?`)) return;
+      const targetExam = getTargetImportExam();
+      if (!sbClient || !targetExam) return;
+      if (!confirm(`Hapus semua soal pada paket "${targetExam.title}"?`)) return;
 
       const statusEl = document.getElementById("docxStatus");
-      const { error } = await sbClient.from("questions").delete().eq("exam_id", activeAdminExam.id);
+      const { error } = await sbClient.from("questions").delete().eq("exam_id", targetExam.id);
       if (error) {
         statusEl.textContent = "Gagal mengosongkan soal: " + error.message;
         return alert("Gagal mengosongkan soal: " + error.message);
       }
-      statusEl.textContent = `Semua soal pada paket "${activeAdminExam.title}" telah dihapus.`;
+      statusEl.textContent = `Semua soal pada paket "${targetExam.title}" telah dihapus.`;
       refreshAdminAll();
     }
 
