@@ -503,10 +503,11 @@
         return;
       }
 
-      if (exam.token) {
+      const requiredToken = String(exam.token || "").trim().toUpperCase();
+      if (requiredToken) {
         const inputToken = prompt("Masukkan Kode / Token Ujian:");
         if (inputToken === null) return;
-        if (inputToken.trim().toUpperCase() !== String(exam.token).trim().toUpperCase()) {
+        if (inputToken.trim().toUpperCase() !== requiredToken) {
           return alert("Kode / Token ujian tidak sesuai.");
         }
       }
