@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Portal Ujian — SMPN 13 Bandar Lampung</title>
+  <title>Portal Ujian — SMP Negeri 13 Bandar Lampung</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
@@ -28,7 +28,7 @@
       <div class="flex items-center gap-3">
         <span class="bg-emerald-500 text-slate-950 font-bold text-xs px-2.5 py-1 rounded">CBT SISWA</span>
         <div>
-          <h1 class="font-semibold text-sm sm:text-base leading-tight">Portal Ujian — SMPN 13 Bandar Lampung</h1>
+          <h1 class="font-semibold text-sm sm:text-base leading-tight">Portal Ujian — SMP Negeri 13 Bandar Lampung</h1>
           <p id="connStatus" class="text-xs text-amber-300">Menghubungkan ke Supabase...</p>
         </div>
       </div>
@@ -48,41 +48,14 @@
   </header>
 
   <main class="max-w-6xl mx-auto p-4 sm:p-6">
-    <!-- Panel Pengaturan Supabase (Opsional) -->
-    <section id="configPanel" class="hidden bg-white rounded-xl shadow p-5 mb-6 border border-slate-200">
-      <div class="flex items-center justify-between mb-3">
-        <h2 class="font-bold text-base text-slate-800">Konfigurasi Koneksi Supabase</h2>
-        <button type="button" onclick="toggleConfigPanel()" class="text-xs text-slate-500 hover:text-slate-800">Tutup</button>
-      </div>
-      <p class="text-xs text-slate-500 mb-3">
-        Koneksi database sudah terpasang otomatis. Ubah hanya jika ingin mengarahkan ke proyek Supabase lain.
-      </p>
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
-        <input id="sbUrlInput" type="text" placeholder="https://xxxx.supabase.co" class="border rounded-lg px-3 py-2 text-sm" />
-        <input id="sbKeyInput" type="password" placeholder="Supabase Anon Public Key" class="border rounded-lg px-3 py-2 text-sm" />
-        <div class="flex gap-2">
-          <button type="button" onclick="saveSupabaseConfig()" class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg px-3 py-2 text-sm font-semibold">
-            Simpan
-          </button>
-          <button type="button" onclick="clearSupabaseConfig()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-lg px-3 py-2 text-xs font-medium">
-            Reset
-          </button>
-        </div>
-      </div>
-    </section>
-
     <!-- Halaman Login Siswa -->
     <section id="loginView" class="max-w-md mx-auto bg-white rounded-xl shadow p-6 border border-slate-200 mt-4">
-      <div class="flex items-center justify-between mb-4">
-        <div>
-          <span class="inline-block text-[11px] font-bold uppercase tracking-wider bg-emerald-100 text-emerald-800 px-2.5 py-0.5 rounded mb-1">
-            Login Peserta Ujian
-          </span>
-          <h2 class="text-xl font-bold text-slate-900">Masuk Portal CBT</h2>
-        </div>
-        <button type="button" onclick="toggleConfigPanel()" class="text-xs text-slate-500 hover:text-slate-800 underline">
-          Pengaturan DB
-        </button>
+      <div class="mb-4">
+        <span class="inline-block text-[11px] font-bold uppercase tracking-wider bg-emerald-100 text-emerald-800 px-2.5 py-0.5 rounded mb-1">
+          Login Peserta Ujian
+        </span>
+        <h2 class="text-xl font-bold text-slate-900">SMP Negeri 13 Bandar Lampung</h2>
+        <p class="text-xs text-slate-500 mt-0.5">Masuk Portal Ujian Berbasis Komputer (CBT)</p>
       </div>
 
       <div class="space-y-3">
@@ -113,7 +86,7 @@
     <section id="examListView" class="hidden space-y-4">
       <div class="bg-white rounded-xl shadow p-5 border border-slate-200 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 class="text-lg font-bold text-slate-900">Daftar Paket Ujian Tersedia</h2>
+          <h2 class="text-lg font-bold text-slate-900">Daftar Paket Ujian Tersedia — SMP Negeri 13 Bandar Lampung</h2>
           <p id="studentWelcomeSub" class="text-xs text-slate-500"></p>
         </div>
         <button type="button" onclick="loadAvailableExams()" class="text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold px-3 py-2 rounded-lg">
@@ -321,40 +294,14 @@
       const url = savedUrl || DEFAULT_SB_URL;
       const key = savedKey || DEFAULT_SB_KEY;
 
-      document.getElementById("sbUrlInput").value = url;
-      document.getElementById("sbKeyInput").value = key;
-
       if (url && key && window.supabase) {
         sbClient = window.supabase.createClient(url, key);
-        document.getElementById("connStatus").textContent = savedUrl
-          ? "Terhubung ke Supabase Pro (Kustom)"
-          : "Terhubung ke Supabase Pro";
+        document.getElementById("connStatus").textContent = "Terhubung ke Supabase Pro";
         document.getElementById("connStatus").className = "text-xs text-emerald-400";
       } else {
         document.getElementById("connStatus").textContent = "Belum terhubung ke Supabase";
         document.getElementById("connStatus").className = "text-xs text-red-300";
       }
-    }
-
-    function toggleConfigPanel() {
-      document.getElementById("configPanel").classList.toggle("hidden");
-    }
-
-    function saveSupabaseConfig() {
-      const url = document.getElementById("sbUrlInput").value.trim();
-      const key = document.getElementById("sbKeyInput").value.trim();
-      if (!url || !key) return alert("Isi Project URL dan Anon Key terlebih dahulu.");
-      localStorage.setItem("CBT_SB_URL", url);
-      localStorage.setItem("CBT_SB_KEY", key);
-      initSupabaseFromStorage();
-      alert("Konfigurasi Supabase tersimpan.");
-    }
-
-    function clearSupabaseConfig() {
-      localStorage.removeItem("CBT_SB_URL");
-      localStorage.removeItem("CBT_SB_KEY");
-      initSupabaseFromStorage();
-      alert("Kembali menggunakan konfigurasi Supabase bawaan.");
     }
 
     function showView(viewId) {
