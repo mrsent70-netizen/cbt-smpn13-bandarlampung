@@ -267,6 +267,7 @@
                 <th class="py-2 px-3">Password</th>
                 <th class="py-2 px-3">Nama Lengkap</th>
                 <th class="py-2 px-3">Kelas</th>
+                <th class="py-2 px-3">Aksi</th>
               </tr>
             </thead>
             <tbody id="accountsBody" class="divide-y"></tbody>
@@ -491,6 +492,10 @@
         .replace(/"/g, "&quot;");
     }
 
+    function escapeJsAttr(str) {
+      return escapeHtmlText(str).replace(/'/g, "&#39;");
+    }
+
     function normalizeGradeLevel(val) {
       const s = String(val || "").trim().toLowerCase();
       if (!s) return "";
@@ -528,7 +533,6 @@
       return Number.isInteger(num) ? String(num) : String(Number(num.toFixed(2)));
     }
 
-    // Menghitung poin otomatis berdasarkan jumlah soal yang diujikan (total poin = 100)
     function computeAutoPointsMap(allQuestions, exam) {
       const map = new Map();
       const selected = getSelectedQuestionsForExam(allQuestions, exam);
@@ -741,6 +745,15 @@
       refreshAdminAll();
     }
 
+    async function deleteRekapSession(sessionId, studentName) {
+      if (!sbClient || !sessionId) return;
+      if (!confirm(`Hapus permanen data rekap/nilai untuk "${studentName}" pada paket ini?`)) return;
+
+      const { error } = await sbClient.from("exam_sessions").delete().eq("id", sessionId);
+      if (error) return alert("Gagal menghapus rekap nilai: " + error.message);
+      refreshAdminAll();
+    }
+
     async function renderMonitoringTable() {
       if (sbClient) {
         const { data } = await sbClient.from("exam_sessions").select("*").order("started_at", { ascending: false });
@@ -767,7 +780,7 @@
               ${s.status === "locked_cheating"
                 ? `<button type="button" onclick="unlockStudentSession('${s.id}')" class="px-2.5 py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold">Buka Kunci</button>`
                 : ""}
-              <button type="button" onclick="resetStudentSession('${s.id}', '${escapeHtmlText(s.full_name)}')" class="px-2.5 py-1 rounded bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 text-xs font-semibold">
+              <button type="button" onclick="resetStudentSession('${s.id}', '${escapeJsAttr(s.full_name)}')" class="px-2.5 py-1 rounded bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 text-xs font-semibold">
                 Reset Sesi
               </button>
             </td>
@@ -810,9 +823,14 @@
           <td class="py-2 px-3">${r.violation_count || 0}</td>
           <td class="py-2 px-3 font-bold">${r.score ?? 0}</td>
           <td class="py-2 px-3">
-            <button type="button" onclick="resetStudentSession('${r.id}', '${escapeHtmlText(r.full_name)}')" class="px-2 py-0.5 rounded bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 text-xs font-semibold">
-              Reset
-            </button>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button type="button" onclick="resetStudentSession('${r.id}', '${escapeJsAttr(r.full_name)}')" class="px-2 py-0.5 rounded bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 text-xs font-semibold">
+                Reset
+              </button>
+              <button type="button" onclick="deleteRekapSession('${r.id}', '${escapeJsAttr(r.full_name)}')" class="px-2 py-0.5 rounded bg-red-600 hover:bg-red-500 text-white text-xs font-semibold">
+                Hapus
+              </button>
+            </div>
           </td>
         </tr>
       `).join("") : `<tr><td colspan="8" class="py-4 px-3 text-center text-slate-500 text-xs">Belum ada data rekap.</td></tr>`;
@@ -927,8 +945,13 @@
           <td class="py-2 px-3 font-mono text-xs">${escapeHtmlText(s.password)}</td>
           <td class="py-2 px-3">${escapeHtmlText(s.full_name)}</td>
           <td class="py-2 px-3">${escapeHtmlText(normalizeGradeLevel(s.class_name) || s.class_name || "-")}</td>
+          <td class="py-2 px-3">
+            <button type="button" onclick="deleteStudentRecord('${s.id ?? ""}', '${escapeJsAttr(s.username)}', '${escapeJsAttr(s.full_name)}')" class="px-2.5 py-1 rounded bg-red-600 hover:bg-red-500 text-white text-xs font-semibold">
+              Hapus
+            </button>
+          </td>
         </tr>
-      `).join("") : `<tr><td colspan="5" class="py-4 px-3 text-center text-slate-500 text-xs">Tidak ada akun siswa ditemukan.</td></tr>`;
+      `).join("") : `<tr><td colspan="6" class="py-4 px-3 text-center text-slate-500 text-xs">Tidak ada akun siswa ditemukan.</td></tr>`;
     }
 
     function renderQuestionBank() {
@@ -1305,7 +1328,7 @@
                 <button type="button" onclick="focusAdminExam('${ex.id}')" class="px-2.5 py-1 rounded ${isFocus ? 'bg-slate-900 text-white' : 'bg-blue-600 hover:bg-blue-500 text-white'} text-xs font-semibold">
                   ${isFocus ? 'Sedang Dipilih' : 'Kelola Soal/Rekap'}
                 </button>
-                <button type="button" onclick="deleteExamPackage('${ex.id}', '${escapeHtmlText(ex.title)}')" class="px-2.5 py-1 rounded bg-red-600 hover:bg-red-500 text-white text-xs font-semibold">
+                <button type="button" onclick="deleteExamPackage('${ex.id}', '${escapeJsAttr(ex.title)}')" class="px-2.5 py-1 rounded bg-red-600 hover:bg-red-500 text-white text-xs font-semibold">
                   Hapus
                 </button>
               </div>
@@ -1441,7 +1464,7 @@
           <td class="py-2 px-3">${escapeHtmlText(normalizeGradeLevel(s.class_name) || s.class_name || "-")}</td>
           <td class="py-2 px-3 font-mono text-xs">${escapeHtmlText(s.password)}</td>
           <td class="py-2 px-3">
-            <button type="button" onclick="deleteStudentRecord('${escapeHtmlText(s.username)}')" class="px-2.5 py-1 rounded bg-red-600 hover:bg-red-500 text-white text-xs font-semibold">
+            <button type="button" onclick="deleteStudentRecord('${s.id ?? ""}', '${escapeJsAttr(s.username)}', '${escapeJsAttr(s.full_name)}')" class="px-2.5 py-1 rounded bg-red-600 hover:bg-red-500 text-white text-xs font-semibold">
               Hapus
             </button>
           </td>
@@ -1449,13 +1472,34 @@
       `).join("") : `<tr><td colspan="5" class="py-4 px-3 text-center text-slate-500 text-xs">Belum ada peserta terdaftar.</td></tr>`;
     }
 
-    async function deleteStudentRecord(username) {
-      if (!sbClient || !username) return;
-      if (!confirm(`Yakin ingin menghapus peserta dengan No. Peserta/NIS "${username}"?`)) return;
+    async function deleteStudentRecord(studentId, username, fullName = "") {
+      if (!sbClient || (!studentId && !username)) return;
+      const label = fullName ? `${fullName} (${username})` : username;
+      if (!confirm(`Yakin ingin menghapus akun siswa "${label}" beserta riwayat sesi ujiannya?`)) return;
 
-      const { error } = await sbClient.from("students").delete().eq("username", username);
-      if (error) return alert("Gagal menghapus peserta: " + error.message);
-      refreshAdminAll();
+      try {
+        let resolvedId = studentId;
+        if (!resolvedId && username) {
+          const { data: stRow } = await sbClient.from("students").select("id").eq("username", username).maybeSingle();
+          resolvedId = stRow?.id || "";
+        }
+
+        if (resolvedId) {
+          const { error: sessErr } = await sbClient.from("exam_sessions").delete().eq("student_id", resolvedId);
+          if (sessErr) throw sessErr;
+        }
+
+        const query = resolvedId
+          ? sbClient.from("students").delete().eq("id", resolvedId)
+          : sbClient.from("students").delete().eq("username", username);
+
+        const { error } = await query;
+        if (error) throw error;
+
+        refreshAdminAll();
+      } catch (err) {
+        alert("Gagal menghapus siswa: " + (err?.message || String(err)));
+      }
     }
 
     initSupabaseFromStorage();
