@@ -234,7 +234,7 @@
         <div class="flex flex-wrap items-center justify-between gap-3 mb-4 no-print">
           <div>
             <h3 class="font-bold text-base text-slate-900">Kartu Peserta</h3>
-            <p class="text-xs text-slate-500">Kartu login peserta lengkap dengan kelas & mapel fokus, siap cetak.</p>
+            <p class="text-xs text-slate-500">Kartu login peserta berlaku selama ujian berlangsung, siap cetak.</p>
           </div>
           <div class="flex gap-2">
             <select id="kartuFilterKelas" onchange="renderParticipantCards()" class="border rounded-lg px-3 py-1.5 text-xs bg-white">
@@ -913,14 +913,13 @@
         <div class="border rounded-xl p-4 bg-slate-50 print-break">
           <div class="flex items-center justify-between border-b pb-2 mb-2">
             <span class="text-[11px] font-bold uppercase text-blue-700">Kartu Peserta CBT</span>
-            <span class="text-[11px] font-semibold bg-slate-900 text-white px-2 py-0.5 rounded">${escapeHtmlText(activeAdminExam?.subject || "Ujian")}</span>
+            <span class="text-[11px] font-semibold text-slate-500">SMPN 13 Bandar Lampung</span>
           </div>
           <div class="text-sm font-bold text-slate-900">${escapeHtmlText(s.full_name)}</div>
           <div class="text-xs text-slate-600 mt-1 space-y-0.5">
             <div>No. Peserta / NIS: <strong class="font-mono">${escapeHtmlText(s.username)}</strong></div>
             <div>Password: <strong class="font-mono">${escapeHtmlText(s.password)}</strong></div>
             <div>Kelas: <strong>${escapeHtmlText(normalizeGradeLevel(s.class_name) || s.class_name || "-")}</strong></div>
-            <div>Ujian: <strong>${escapeHtmlText(activeAdminExam?.title || "-")}</strong></div>
           </div>
         </div>
       `).join("") : `<p class="text-xs text-slate-500 col-span-3">Tidak ada data peserta.</p>`;
