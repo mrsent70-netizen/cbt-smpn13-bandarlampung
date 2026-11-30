@@ -161,7 +161,7 @@
             <p class="text-xs text-slate-500">Rekapitulasi nilai seluruh peserta pada paket ujian fokus (pembulatan 1 angka di belakang koma).</p>
           </div>
           <div class="flex gap-2">
-            <button type="button" onclick="exportRekapCsv()" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold">Unduh CSV</button>
+            <button type="button" onclick="exportRekapCsv()" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold">Unduh XLSX</button>
             <button type="button" onclick="window.print()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold">Cetak Rekap</button>
           </div>
         </div>
@@ -898,27 +898,34 @@
     }
 
     function exportRekapCsv() {
+      if (!window.XLSX) return alert("Pustaka Excel (XLSX) belum termuat.");
       const rows = getMergedSessionRows();
-      const header = ["No", "No. Peserta/NIS", "Nama Peserta", "Kelas", "Status", "Pelanggaran", "Skor"];
-      const lines = [header.join(",")];
-      rows.forEach((r, i) => {
-        lines.push([
-          i + 1,
-          `"${String(r.username).replace(/"/g, '""')}"`,
-          `"${String(r.full_name).replace(/"/g, '""')}"`,
-          `"${String(r.class_name).replace(/"/g, '""')}"`,
-          `"${String(r.status || "").replace(/"/g, '""')}"`,
-          r.violation_count || 0,
-          formatPointValue(r.score ?? 0)
-        ].join(","));
-      });
-      const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `rekap_cbt_${activeAdminExam?.subject || "ujian"}.csv`;
-      a.click();
-      URL.revokeObjectURL(url);
+      const sheetData = rows.map((r, i) => ({
+        "No": i + 1,
+        "No. Peserta / NIS": String(r.username ?? ""),
+        "Nama Peserta": String(r.full_name ?? ""),
+        "Kelas": String(r.class_name ?? ""),
+        "Status": String(r.status ?? ""),
+        "Pelanggaran": Number(r.violation_count || 0),
+        "Skor": roundOneDecimal(r.score ?? 0)
+      }));
+
+      const headers = ["No", "No. Peserta / NIS", "Nama Peserta", "Kelas", "Status", "Pelanggaran", "Skor"];
+      const ws = XLSX.utils.json_to_sheet(sheetData, { header: headers });
+      ws["!cols"] = [
+        { wch: 6 },
+        { wch: 18 },
+        { wch: 30 },
+        { wch: 10 },
+        { wch: 16 },
+        { wch: 14 },
+        { wch: 10 }
+      ];
+
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "Rekap Nilai");
+      const safeSubject = String(activeAdminExam?.subject || "ujian").replace(/[^a-zA-Z0-9_-]+/g, "_");
+      XLSX.writeFile(wb, `rekap_cbt_${safeSubject}.xlsx`);
     }
 
     function renderItemAnalysis() {
