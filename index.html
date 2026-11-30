@@ -156,6 +156,18 @@
 
       <aside class="bg-white rounded-xl shadow p-5 border border-slate-200 h-fit">
         <h3 class="font-bold text-sm text-slate-800 mb-3">Navigasi Nomor Soal</h3>
+
+        <div class="grid grid-cols-2 gap-2 mb-3">
+          <div class="rounded-lg bg-emerald-50 border border-emerald-200 p-2.5 text-center">
+            <div class="text-[11px] font-semibold text-emerald-700">Sudah Dikerjakan</div>
+            <div id="answeredCountText" class="text-lg font-extrabold text-emerald-800 leading-tight mt-0.5">0</div>
+          </div>
+          <div class="rounded-lg bg-slate-100 border border-slate-200 p-2.5 text-center">
+            <div class="text-[11px] font-semibold text-slate-600">Belum Dikerjakan</div>
+            <div id="unansweredCountText" class="text-lg font-extrabold text-slate-800 leading-tight mt-0.5">0</div>
+          </div>
+        </div>
+
         <div id="questionNavGrid" class="grid grid-cols-5 gap-2 mb-4"></div>
         <div class="text-[11px] text-slate-500 space-y-1 border-t pt-3">
           <div class="flex items-center gap-2"><span class="w-3 h-3 rounded bg-blue-600 inline-block"></span> Soal aktif</div>
@@ -268,6 +280,26 @@
     function formatScoreValue(val) {
       const num = Number(val) || 0;
       return Number.isInteger(num) ? String(num) : String(Number(num.toFixed(2)));
+    }
+
+    function isQuestionAnswered(questionId) {
+      const val = answers[questionId];
+      return val !== undefined && val !== null && String(val).trim() !== "";
+    }
+
+    function getCompletionSummary() {
+      const total = questions.length;
+      const answered = questions.filter(q => isQuestionAnswered(q.id)).length;
+      const unanswered = Math.max(0, total - answered);
+      return { total, answered, unanswered };
+    }
+
+    function updateCompletionSummaryUI() {
+      const { answered, unanswered } = getCompletionSummary();
+      const ansEl = document.getElementById("answeredCountText");
+      const unansEl = document.getElementById("unansweredCountText");
+      if (ansEl) ansEl.textContent = String(answered);
+      if (unansEl) unansEl.textContent = String(unanswered);
     }
 
     function togglePasswordVisibility(inputId, iconId) {
@@ -581,7 +613,6 @@
       const { data: exam, error } = await sbClient.from("exams").select("*").eq("id", examId).single();
       if (error || !exam) return alert("Paket ujian tidak ditemukan.");
 
-      // Cek sesi terbaru secara langsung dari Supabase agar tidak bisa diulang jika sudah completed / locked_cheating
       const latestSession = await fetchLatestStudentSession(currentStudent.id, exam.id);
       if (latestSession) {
         studentSessionsMap.set(String(exam.id), latestSession);
@@ -798,9 +829,10 @@
     }
 
     function renderQuestionNav() {
+      updateCompletionSummaryUI();
       const nav = document.getElementById("questionNavGrid");
       nav.innerHTML = questions.map((q, idx) => {
-        const hasAns = answers[q.id] !== undefined && String(answers[q.id]).trim() !== "";
+        const hasAns = isQuestionAnswered(q.id);
         let cls = "bg-slate-200 text-slate-700 hover:bg-slate-300";
         if (idx === currentIndex) cls = "bg-blue-600 text-white";
         else if (hasAns) cls = "bg-emerald-500 text-white";
@@ -880,7 +912,9 @@
     });
 
     function confirmSubmitExam() {
-      if (confirm("Yakin ingin mengakhiri dan mengirim jawaban ujian? Setelah dikirim, paket ujian tidak dapat dikerjakan ulang.")) {
+      const { total, answered, unanswered } = getCompletionSummary();
+      const msg = `Sudah dikerjakan: ${answered} dari ${total} soal\nBelum dikerjakan: ${unanswered} soal\n\nYakin ingin mengakhiri dan mengirim jawaban ujian? Setelah dikirim, paket ujian tidak dapat dikerjakan ulang.`;
+      if (confirm(msg)) {
         finalizeExam("completed", "Jawaban Anda telah berhasil dikirim dan dikunci (1x pengerjaan).");
       }
     }
