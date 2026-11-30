@@ -199,6 +199,7 @@
     let isSubmitting = false;
     let pendingExamForToken = null;
     let studentSessionsMap = new Map();
+    let saveAnswerDebounceTimer = null;
 
     function normalizeGradeLevel(val) {
       const s = String(val || "").trim().toLowerCase();
@@ -419,6 +420,7 @@
     }
 
     function logoutStudent() {
+      clearTimeout(saveAnswerDebounceTimer);
       currentStudent = null;
       currentExam = null;
       currentSession = null;
@@ -745,7 +747,7 @@
         optContainer.innerHTML = `
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">Jawaban Anda:</label>
-            <input type="text" value="${escapeHtmlText(savedAns)}" oninput="saveAnswer('${q.id}', this.value)" placeholder="Ketik jawaban singkat..." class="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            <input type="text" value="${escapeHtmlText(savedAns)}" oninput="saveAnswer('${q.id}', this.value, true)" placeholder="Ketik jawaban singkat..." class="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
           </div>
         `;
       } else {
@@ -757,7 +759,7 @@
           const checked = String(savedAns) === String(optVal);
           return `
             <label class="flex items-start gap-3 p-3 rounded-xl border cursor-pointer transition ${checked ? 'bg-blue-50 border-blue-500' : 'bg-white border-slate-200 hover:bg-slate-50'}">
-              <input type="radio" name="opt_${q.id}" value="${escapeHtmlText(optVal)}" ${checked ? "checked" : ""} onchange="saveAnswer('${q.id}', this.value)" class="mt-1" />
+              <input type="radio" name="opt_${q.id}" value="${escapeHtmlText(optVal)}" ${checked ? "checked" : ""} onchange="saveAnswer('${q.id}', this.value, false)" class="mt-1" />
               <div class="option-content text-sm text-slate-800 flex-1">
                 <span class="font-bold mr-1.5">${letters[idx] || (idx + 1)}.</span>
                 <span>${escapeHtmlText(optVal)}</span>
@@ -788,7 +790,23 @@
       }).join("");
     }
 
+    async function flushPendingAnswerSync() {
+      if (saveAnswerDebounceTimer) {
+        clearTimeout(saveAnswerDebounceTimer);
+        saveAnswerDebounceTimer = null;
+      }
+      if (!sbClient || !currentSession) return;
+      const ind = document.getElementById("saveIndicator");
+      if (ind) ind.textContent = "Menyimpan...";
+      const { error } = await sbClient
+        .from("exam_sessions")
+        .update({ answers })
+        .eq("id", currentSession.id);
+      if (ind) ind.textContent = error ? "Gagal simpan ke server" : "Tersimpan otomatis";
+    }
+
     function goToQuestion(idx) {
+      flushPendingAnswerSync();
       currentIndex = idx;
       renderQuestion();
       renderQuestionNav();
@@ -802,18 +820,25 @@
       if (currentIndex < questions.length - 1) goToQuestion(currentIndex + 1);
     }
 
-    async function saveAnswer(questionId, value) {
+    async function saveAnswer(questionId, value, isTyping = false) {
       answers[questionId] = value;
       renderQuestionNav();
       const ind = document.getElementById("saveIndicator");
-      ind.textContent = "Menyimpan...";
-      if (sbClient && currentSession) {
-        const { error } = await sbClient
-          .from("exam_sessions")
-          .update({ answers })
-          .eq("id", currentSession.id);
-        ind.textContent = error ? "Gagal simpan ke server" : "Tersimpan otomatis";
+
+      if (saveAnswerDebounceTimer) {
+        clearTimeout(saveAnswerDebounceTimer);
+        saveAnswerDebounceTimer = null;
       }
+
+      if (isTyping) {
+        if (ind) ind.textContent = "Mengetik...";
+        saveAnswerDebounceTimer = setTimeout(() => {
+          flushPendingAnswerSync();
+        }, 500);
+        return;
+      }
+
+      await flushPendingAnswerSync();
     }
 
     function updateViolationLabel() {
@@ -885,6 +910,10 @@
       if (isSubmitting) return;
       isSubmitting = true;
       clearInterval(timerInterval);
+      if (saveAnswerDebounceTimer) {
+        clearTimeout(saveAnswerDebounceTimer);
+        saveAnswerDebounceTimer = null;
+      }
 
       const finalScore = calculateAutoScore();
       if (sbClient && currentSession) {
