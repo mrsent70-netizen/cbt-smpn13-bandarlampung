@@ -239,9 +239,6 @@
           <div class="flex gap-2">
             <select id="kartuFilterKelas" onchange="renderParticipantCards()" class="border rounded-lg px-3 py-1.5 text-xs bg-white">
               <option value="">Semua Kelas</option>
-              <option value="7">7</option>
-              <option value="8">8</option>
-              <option value="9">9</option>
             </select>
             <button type="button" onclick="window.print()" class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold">Cetak Kartu</button>
           </div>
@@ -425,7 +422,7 @@
           <div class="bg-white rounded-xl shadow p-6 border border-slate-200">
             <h3 class="font-bold text-base text-slate-900 mb-1">Import Peserta Massal (Excel / CSV)</h3>
             <p class="text-xs text-slate-500 mb-3">
-              Kolom didukung: <code>username</code> (No. Peserta/NIS), <code>password</code>, <code>full_name</code>, <code>class_name</code> (<code>7</code>, <code>8</code>, atau <code>9</code>).
+              Kolom didukung: <code>username</code> (No. Peserta/NIS), <code>password</code>, <code>full_name</code>, <code>class_name</code> (sesuai impor, misal <code>9.1</code> atau <code>9</code>).
             </p>
             <input id="studentFileInput" type="file" accept=".xlsx,.xls,.csv" class="block w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-slate-900 file:text-white hover:file:bg-slate-800 mb-3" />
             <button type="button" onclick="importStudentsExcel()" class="bg-emerald-600 hover:bg-emerald-500 text-white px-4 py-2 rounded-lg text-sm font-semibold">Import Peserta</button>
@@ -439,11 +436,7 @@
               <input id="manualStudentUser" type="text" placeholder="No. Peserta / NIS" class="border rounded-lg px-3 py-2 text-sm" />
               <input id="manualStudentPass" type="text" placeholder="Password" class="border rounded-lg px-3 py-2 text-sm" />
               <input id="manualStudentName" type="text" placeholder="Nama Lengkap" class="border rounded-lg px-3 py-2 text-sm" />
-              <select id="manualStudentClass" class="border rounded-lg px-3 py-2 text-sm bg-white">
-                <option value="7">7</option>
-                <option value="8">8</option>
-                <option value="9" selected>9</option>
-              </select>
+              <input id="manualStudentClass" type="text" value="9.1" placeholder="Kelas (misal: 9.1)" class="border rounded-lg px-3 py-2 text-sm" />
             </div>
             <button type="button" onclick="addManualStudent()" class="mt-3 bg-blue-600 hover:bg-blue-500 text-white px-4 py-2 rounded-lg text-sm font-semibold">Simpan Peserta</button>
           </div>
@@ -458,9 +451,6 @@
             <div class="flex flex-wrap items-center gap-2">
               <select id="bulkDeleteClassFilter" onchange="renderManageStudents()" class="border rounded-lg px-2.5 py-1.5 text-xs bg-white">
                 <option value="">Semua Kelas</option>
-                <option value="7">Kelas 7</option>
-                <option value="8">Kelas 8</option>
-                <option value="9">Kelas 9</option>
               </select>
               <button type="button" onclick="deleteSelectedStudents()" class="px-3 py-1.5 rounded-lg bg-red-600 hover:bg-red-500 text-white text-xs font-semibold">
                 Hapus Terpilih (<span id="selectedStudentCount">0</span>)
@@ -520,6 +510,16 @@
       return escapeHtmlText(str).replace(/'/g, "&#39;");
     }
 
+    function formatImportedClass(val) {
+      if (val === null || val === undefined) return "";
+      const raw = String(val).trim();
+      if (!raw) return "";
+      if (/^\d+\.0$/.test(raw)) {
+        return String(parseInt(raw, 10));
+      }
+      return raw;
+    }
+
     function normalizeGradeLevel(val) {
       const s = String(val || "").trim().toLowerCase();
       if (!s) return "";
@@ -527,6 +527,36 @@
       const match = s.match(/\b(7|8|9)\b/) || s.match(/(7|8|9)/);
       if (match) return match[1];
       return String(val || "").trim();
+    }
+
+    function getUniqueStudentClasses() {
+      const set = new Set();
+      studentListCache.forEach(s => {
+        const cls = formatImportedClass(s.class_name);
+        if (cls) set.add(cls);
+      });
+      return Array.from(set).sort((a, b) => a.localeCompare(b, "id", { numeric: true, sensitivity: "base" }));
+    }
+
+    function syncClassFilterDropdowns() {
+      const classes = getUniqueStudentClasses();
+      const bulkSel = document.getElementById("bulkDeleteClassFilter");
+      if (bulkSel) {
+        const prev = bulkSel.value;
+        bulkSel.innerHTML = `<option value="">Semua Kelas</option>` + classes.map(c =>
+          `<option value="${escapeHtmlText(c)}">${escapeHtmlText(c)}</option>`
+        ).join("");
+        if (prev && classes.includes(prev)) bulkSel.value = prev;
+      }
+
+      const kartuSel = document.getElementById("kartuFilterKelas");
+      if (kartuSel) {
+        const prevK = kartuSel.value;
+        kartuSel.innerHTML = `<option value="">Semua Kelas</option>` + classes.map(c =>
+          `<option value="${escapeHtmlText(c)}">${escapeHtmlText(c)}</option>`
+        ).join("");
+        if (prevK && classes.includes(prevK)) kartuSel.value = prevK;
+      }
     }
 
     function compareParticipantNumber(a, b) {
@@ -703,6 +733,8 @@
       studentListCache = (stRes.data || []).sort(compareParticipantNumber);
       sessionsCache = sessRes.data || [];
 
+      syncClassFilterDropdowns();
+
       const validIds = new Set(studentListCache.map(s => String(s.id)));
       selectedStudentIds = new Set(Array.from(selectedStudentIds).filter(id => validIds.has(id)));
 
@@ -754,7 +786,7 @@
             ...sess,
             username: st.username || sess.student_id,
             full_name: st.full_name || "-",
-            class_name: normalizeGradeLevel(st.class_name) || st.class_name || "-"
+            class_name: formatImportedClass(st.class_name) || "-"
           };
         })
         .sort(compareParticipantNumber);
@@ -935,7 +967,7 @@
       const grid = document.getElementById("participantCardsGrid");
       const filterGrade = (document.getElementById("kartuFilterKelas")?.value || "").trim();
       const filtered = studentListCache
-        .filter(s => !filterGrade || normalizeGradeLevel(s.class_name) === filterGrade)
+        .filter(s => !filterGrade || formatImportedClass(s.class_name) === filterGrade)
         .sort(compareParticipantNumber);
 
       grid.innerHTML = filtered.length ? filtered.map(s => `
@@ -948,7 +980,7 @@
           <div class="text-xs text-slate-600 mt-1 space-y-0.5">
             <div>No. Peserta / NIS: <strong class="font-mono">${escapeHtmlText(s.username)}</strong></div>
             <div>Password: <strong class="font-mono">${escapeHtmlText(s.password)}</strong></div>
-            <div>Kelas: <strong>${escapeHtmlText(normalizeGradeLevel(s.class_name) || s.class_name || "-")}</strong></div>
+            <div>Kelas: <strong>${escapeHtmlText(formatImportedClass(s.class_name) || "-")}</strong></div>
           </div>
         </div>
       `).join("") : `<p class="text-xs text-slate-500 col-span-3">Tidak ada data peserta.</p>`;
@@ -972,7 +1004,7 @@
           <td class="py-2 px-3 font-mono text-xs">${escapeHtmlText(s.username)}</td>
           <td class="py-2 px-3 font-mono text-xs">${escapeHtmlText(s.password)}</td>
           <td class="py-2 px-3">${escapeHtmlText(s.full_name)}</td>
-          <td class="py-2 px-3">${escapeHtmlText(normalizeGradeLevel(s.class_name) || s.class_name || "-")}</td>
+          <td class="py-2 px-3">${escapeHtmlText(formatImportedClass(s.class_name) || "-")}</td>
           <td class="py-2 px-3">
             <button type="button" onclick="deleteStudentRecord('${s.id ?? ""}', '${escapeJsAttr(s.username)}', '${escapeJsAttr(s.full_name)}')" class="px-2.5 py-1 rounded bg-red-600 hover:bg-red-500 text-white text-xs font-semibold">
               Hapus
@@ -1427,17 +1459,17 @@
 
       try {
         const buffer = await file.arrayBuffer();
-        const wb = XLSX.read(buffer, { type: "array" });
+        const wb = XLSX.read(buffer, { type: "array", raw: false });
         const sheetName = wb.SheetNames[0];
-        const rows = XLSX.utils.sheet_to_json(wb.Sheets[sheetName], { defval: "" });
+        const rows = XLSX.utils.sheet_to_json(wb.Sheets[sheetName], { defval: "", raw: false });
 
         const formatted = rows.map(r => {
-          const rawCls = String(r.class_name || r.kelas || r.Kelas || "").trim();
+          const rawCls = r.class_name ?? r.kelas ?? r.Kelas ?? "";
           return {
-            username: String(r.username || r.nis || r.NIS || "").trim(),
-            password: String(r.password || r.Password || "").trim(),
-            full_name: String(r.full_name || r.nama || r.Nama || "").trim(),
-            class_name: normalizeGradeLevel(rawCls) || rawCls
+            username: String(r.username ?? r.nis ?? r.NIS ?? "").trim(),
+            password: String(r.password ?? r.Password ?? "").trim(),
+            full_name: String(r.full_name ?? r.nama ?? r.Nama ?? "").trim(),
+            class_name: formatImportedClass(rawCls)
           };
         }).filter(x => x.username && x.password && x.full_name);
 
@@ -1450,7 +1482,7 @@
         if (error) throw error;
 
         fileInput.value = "";
-        statusEl.textContent = `Berhasil mengimpor ${formatted.length} peserta.`;
+        statusEl.textContent = `Berhasil mengimpor ${formatted.length} peserta (kelas sesuai data impor).`;
         refreshAdminAll();
       } catch (err) {
         statusEl.textContent = "Gagal impor peserta: " + (err?.message || String(err));
@@ -1462,7 +1494,7 @@
       const username = document.getElementById("manualStudentUser").value.trim();
       const password = document.getElementById("manualStudentPass").value.trim();
       const fullName = document.getElementById("manualStudentName").value.trim();
-      const className = normalizeGradeLevel(document.getElementById("manualStudentClass").value.trim());
+      const className = formatImportedClass(document.getElementById("manualStudentClass").value.trim());
 
       if (!username || !password || !fullName) {
         return alert("No. Peserta/NIS, Password, dan Nama Lengkap wajib diisi.");
@@ -1483,7 +1515,7 @@
     function getFilteredManageStudents() {
       const clsFilter = (document.getElementById("bulkDeleteClassFilter")?.value || "").trim();
       return [...studentListCache]
-        .filter(s => !clsFilter || normalizeGradeLevel(s.class_name) === clsFilter)
+        .filter(s => !clsFilter || formatImportedClass(s.class_name) === clsFilter)
         .sort(compareParticipantNumber);
     }
 
@@ -1529,7 +1561,7 @@
             </td>
             <td class="py-2 px-3 font-mono text-xs">${escapeHtmlText(s.username)}</td>
             <td class="py-2 px-3">${escapeHtmlText(s.full_name)}</td>
-            <td class="py-2 px-3">${escapeHtmlText(normalizeGradeLevel(s.class_name) || s.class_name || "-")}</td>
+            <td class="py-2 px-3">${escapeHtmlText(formatImportedClass(s.class_name) || "-")}</td>
             <td class="py-2 px-3 font-mono text-xs">${escapeHtmlText(s.password)}</td>
             <td class="py-2 px-3">
               <button type="button" onclick="deleteStudentRecord('${s.id ?? ""}', '${escapeJsAttr(s.username)}', '${escapeJsAttr(s.full_name)}')" class="px-2.5 py-1 rounded bg-red-600 hover:bg-red-500 text-white text-xs font-semibold">
