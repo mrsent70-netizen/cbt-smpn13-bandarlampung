@@ -158,7 +158,7 @@
         <div class="flex flex-wrap items-center justify-between gap-3 mb-4 no-print">
           <div>
             <h3 class="font-bold text-base text-slate-900">Rekap Online</h3>
-            <p class="text-xs text-slate-500">Rekapitulasi nilai seluruh peserta pada paket ujian fokus (pembulatan 1 angka di belakang koma).</p>
+            <p class="text-xs text-slate-500">Rekapitulasi nilai seluruh paket ujian (Literasi, Numerasi, dan paket lainnya) per peserta (pembulatan 1 angka di belakang koma).</p>
           </div>
           <div class="flex gap-2">
             <button type="button" onclick="exportRekapCsv()" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold">Unduh XLSX</button>
@@ -185,18 +185,7 @@
         </div>
         <div class="overflow-x-auto">
           <table class="w-full text-left border-collapse text-sm">
-            <thead>
-              <tr class="border-b bg-slate-50 text-xs uppercase text-slate-500">
-                <th class="py-2 px-3">No</th>
-                <th class="py-2 px-3">No. Peserta / NIS</th>
-                <th class="py-2 px-3">Nama Peserta</th>
-                <th class="py-2 px-3">Kelas</th>
-                <th class="py-2 px-3">Status</th>
-                <th class="py-2 px-3">Pelanggaran</th>
-                <th class="py-2 px-3">Skor</th>
-                <th class="py-2 px-3">Aksi</th>
-              </tr>
-            </thead>
+            <thead id="rekapThead"></thead>
             <tbody id="rekapBody" class="divide-y"></tbody>
           </table>
         </div>
@@ -792,6 +781,101 @@
         .sort(compareParticipantNumber);
     }
 
+    function getExamColumnLabel(exam, idx) {
+      const raw = String(exam?.subject || exam?.title || `Paket ${idx + 1}`).trim();
+      return raw || `Paket ${idx + 1}`;
+    }
+
+    function getAllExamsRekapMatrix() {
+      const exams = [...examListCache].sort((a, b) => Number(a.id) - Number(b.id));
+      const examCols = exams.map((ex, idx) => ({
+        exam: ex,
+        label: getExamColumnLabel(ex, idx),
+        key: `exam_${String(ex.id)}`
+      }));
+
+      const studentMap = new Map(studentListCache.map(s => [String(s.id), s]));
+      const groupedByStudent = new Map();
+
+      sessionsCache.forEach(sess => {
+        const sid = String(sess.student_id);
+        const st = studentMap.get(sid) || {};
+        if (!groupedByStudent.has(sid)) {
+          groupedByStudent.set(sid, {
+            student_id: sess.student_id,
+            username: st.username || sid,
+            full_name: st.full_name || "-",
+            class_name: formatImportedClass(st.class_name) || "-",
+            sessionsByExam: new Map(),
+            allSessions: []
+          });
+        }
+        const entry = groupedByStudent.get(sid);
+        entry.allSessions.push(sess);
+        const exKey = String(sess.exam_id);
+        const prevSess = entry.sessionsByExam.get(exKey);
+        if (!prevSess || (prevSess.status !== "completed" && sess.status === "completed") || Number(sess.score ?? 0) > Number(prevSess.score ?? 0)) {
+          entry.sessionsByExam.set(exKey, sess);
+        }
+      });
+
+      const rows = Array.from(groupedByStudent.values())
+        .map(entry => {
+          const scoresByExam = {};
+          const numericScores = [];
+          let totalViolations = 0;
+          let hasCompleted = false;
+          let hasLocked = false;
+          let primarySessionId = null;
+          let primarySessionName = entry.full_name;
+
+          entry.allSessions.forEach(s => {
+            totalViolations += Number(s.violation_count || 0);
+            if (s.status === "completed") hasCompleted = true;
+            if (s.status === "locked_cheating") hasLocked = true;
+          });
+
+          examCols.forEach(col => {
+            const matchedSess = entry.sessionsByExam.get(String(col.exam.id));
+            if (matchedSess && matchedSess.score !== null && matchedSess.score !== undefined && String(matchedSess.score).trim() !== "") {
+              const numScore = roundOneDecimal(matchedSess.score);
+              scoresByExam[col.key] = numScore;
+              numericScores.push(numScore);
+            } else {
+              scoresByExam[col.key] = null;
+            }
+            if (matchedSess && !primarySessionId && (activeAdminExam ? String(matchedSess.exam_id) === String(activeAdminExam.id) : true)) {
+              primarySessionId = matchedSess.id;
+            }
+          });
+
+          if (!primarySessionId && entry.allSessions.length > 0) {
+            primarySessionId = entry.allSessions[0].id;
+          }
+
+          const avgScore = numericScores.length
+            ? roundOneDecimal(numericScores.reduce((a, b) => a + b, 0) / numericScores.length)
+            : null;
+
+          const statusLabel = hasLocked
+            ? "locked_cheating"
+            : (hasCompleted ? "completed" : (entry.allSessions[0]?.status || "-"));
+
+          return {
+            ...entry,
+            scoresByExam,
+            avgScore,
+            violation_count: totalViolations,
+            status: statusLabel,
+            primarySessionId,
+            primarySessionName
+          };
+        })
+        .sort(compareParticipantNumber);
+
+      return { examCols, rows };
+    }
+
     async function resetStudentSession(sessionId, studentName) {
       if (!sbClient || !sessionId) return;
       if (!confirm(`Reset sesi ujian untuk "${studentName}"? Peserta akan dapat mengerjakan kembali (1x) dari awal.`)) return;
@@ -801,12 +885,30 @@
       refreshAdminAll();
     }
 
+    async function resetAllStudentSessions(studentId, studentName) {
+      if (!sbClient || !studentId) return;
+      if (!confirm(`Reset seluruh sesi ujian (semua paket) untuk "${studentName}"?`)) return;
+
+      const { error } = await sbClient.from("exam_sessions").delete().eq("student_id", studentId);
+      if (error) return alert("Gagal mereset sesi peserta: " + error.message);
+      refreshAdminAll();
+    }
+
     async function deleteRekapSession(sessionId, studentName) {
       if (!sbClient || !sessionId) return;
       if (!confirm(`Hapus permanen data rekap/nilai untuk "${studentName}" pada paket ini?`)) return;
 
       const { error } = await sbClient.from("exam_sessions").delete().eq("id", sessionId);
       if (error) return alert("Gagal menghapus rekap nilai: " + error.message);
+      refreshAdminAll();
+    }
+
+    async function deleteAllRekapSessionsForStudent(studentId, studentName) {
+      if (!sbClient || !studentId) return;
+      if (!confirm(`Hapus permanen seluruh data rekap/nilai (semua paket) untuk "${studentName}"?`)) return;
+
+      const { error } = await sbClient.from("exam_sessions").delete().eq("student_id", studentId);
+      if (error) return alert("Gagal menghapus rekap nilai peserta: " + error.message);
       refreshAdminAll();
     }
 
@@ -861,12 +963,35 @@
     }
 
     function renderRekapTable() {
-      const rows = getMergedSessionRows();
+      const thead = document.getElementById("rekapThead");
       const tbody = document.getElementById("rekapBody");
+      const { examCols, rows } = getAllExamsRekapMatrix();
+
+      if (thead) {
+        const dynamicHeaders = examCols.map(c =>
+          `<th class="py-2 px-3">${escapeHtmlText(c.label)}</th>`
+        ).join("");
+        thead.innerHTML = `
+          <tr class="border-b bg-slate-50 text-xs uppercase text-slate-500">
+            <th class="py-2 px-3">No</th>
+            <th class="py-2 px-3">No. Peserta / NIS</th>
+            <th class="py-2 px-3">Nama Peserta</th>
+            <th class="py-2 px-3">Kelas</th>
+            ${dynamicHeaders}
+            <th class="py-2 px-3">Rata-rata</th>
+            <th class="py-2 px-3">Status</th>
+            <th class="py-2 px-3">Pelanggaran</th>
+            <th class="py-2 px-3">Aksi</th>
+          </tr>
+        `;
+      }
+
+      const colSpanCount = 7 + examCols.length;
       const selesai = rows.filter(r => r.status === "completed").length;
       const terkunci = rows.filter(r => r.status === "locked_cheating").length;
-      const avgScore = rows.length
-        ? formatPointValue(rows.reduce((acc, r) => acc + Number(r.score || 0), 0) / rows.length)
+      const avgRows = rows.filter(r => r.avgScore !== null && r.avgScore !== undefined);
+      const avgScore = avgRows.length
+        ? formatPointValue(avgRows.reduce((acc, r) => acc + Number(r.avgScore || 0), 0) / avgRows.length)
         : "0";
 
       document.getElementById("rekapTotalPeserta").textContent = rows.length;
@@ -874,58 +999,95 @@
       document.getElementById("rekapTerkunci").textContent = terkunci;
       document.getElementById("rekapRataRata").textContent = avgScore;
 
-      tbody.innerHTML = rows.length ? rows.map((r, idx) => `
-        <tr>
-          <td class="py-2 px-3">${idx + 1}</td>
-          <td class="py-2 px-3 font-mono text-xs">${escapeHtmlText(r.username)}</td>
-          <td class="py-2 px-3">${escapeHtmlText(r.full_name)}</td>
-          <td class="py-2 px-3">${escapeHtmlText(r.class_name)}</td>
-          <td class="py-2 px-3 text-xs font-semibold">${escapeHtmlText(r.status || "-")}</td>
-          <td class="py-2 px-3">${r.violation_count || 0}</td>
-          <td class="py-2 px-3 font-bold">${formatPointValue(r.score ?? 0)}</td>
-          <td class="py-2 px-3">
-            <div class="flex flex-wrap items-center gap-1.5">
-              <button type="button" onclick="resetStudentSession('${r.id}', '${escapeJsAttr(r.full_name)}')" class="px-2 py-0.5 rounded bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 text-xs font-semibold">
-                Reset
-              </button>
-              <button type="button" onclick="deleteRekapSession('${r.id}', '${escapeJsAttr(r.full_name)}')" class="px-2 py-0.5 rounded bg-red-600 hover:bg-red-500 text-white text-xs font-semibold">
-                Hapus
-              </button>
-            </div>
-          </td>
-        </tr>
-      `).join("") : `<tr><td colspan="8" class="py-4 px-3 text-center text-slate-500 text-xs">Belum ada data rekap.</td></tr>`;
+      tbody.innerHTML = rows.length ? rows.map((r, idx) => {
+        const scoreCells = examCols.map(c => {
+          const val = r.scoresByExam[c.key];
+          return `<td class="py-2 px-3 font-semibold">${val !== null && val !== undefined ? formatPointValue(val) : "-"}</td>`;
+        }).join("");
+
+        const avgText = r.avgScore !== null && r.avgScore !== undefined ? formatPointValue(r.avgScore) : "-";
+        const resetAction = r.allSessions.length > 1
+          ? `resetAllStudentSessions('${r.student_id}', '${escapeJsAttr(r.full_name)}')`
+          : `resetStudentSession('${r.primarySessionId}', '${escapeJsAttr(r.full_name)}')`;
+        const deleteAction = r.allSessions.length > 1
+          ? `deleteAllRekapSessionsForStudent('${r.student_id}', '${escapeJsAttr(r.full_name)}')`
+          : `deleteRekapSession('${r.primarySessionId}', '${escapeJsAttr(r.full_name)}')`;
+
+        return `
+          <tr>
+            <td class="py-2 px-3">${idx + 1}</td>
+            <td class="py-2 px-3 font-mono text-xs">${escapeHtmlText(r.username)}</td>
+            <td class="py-2 px-3">${escapeHtmlText(r.full_name)}</td>
+            <td class="py-2 px-3">${escapeHtmlText(r.class_name)}</td>
+            ${scoreCells}
+            <td class="py-2 px-3 font-bold text-blue-700">${avgText}</td>
+            <td class="py-2 px-3 text-xs font-semibold">${escapeHtmlText(r.status || "-")}</td>
+            <td class="py-2 px-3">${r.violation_count || 0}</td>
+            <td class="py-2 px-3">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <button type="button" onclick="${resetAction}" class="px-2 py-0.5 rounded bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 text-xs font-semibold">
+                  Reset
+                </button>
+                <button type="button" onclick="${deleteAction}" class="px-2 py-0.5 rounded bg-red-600 hover:bg-red-500 text-white text-xs font-semibold">
+                  Hapus
+                </button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join("") : `<tr><td colspan="${colSpanCount}" class="py-4 px-3 text-center text-slate-500 text-xs">Belum ada data rekap.</td></tr>`;
     }
 
     function exportRekapCsv() {
       if (!window.XLSX) return alert("Pustaka Excel (XLSX) belum termuat.");
-      const rows = getMergedSessionRows();
-      const sheetData = rows.map((r, i) => ({
-        "No": i + 1,
-        "No. Peserta / NIS": String(r.username ?? ""),
-        "Nama Peserta": String(r.full_name ?? ""),
-        "Kelas": String(r.class_name ?? ""),
-        "Status": String(r.status ?? ""),
-        "Pelanggaran": Number(r.violation_count || 0),
-        "Skor": roundOneDecimal(r.score ?? 0)
-      }));
+      const { examCols, rows } = getAllExamsRekapMatrix();
 
-      const headers = ["No", "No. Peserta / NIS", "Nama Peserta", "Kelas", "Status", "Pelanggaran", "Skor"];
+      const sheetData = rows.map((r, i) => {
+        const rowObj = {
+          "No": i + 1,
+          "No. Peserta / NIS": String(r.username ?? ""),
+          "Nama Peserta": String(r.full_name ?? ""),
+          "Kelas": String(r.class_name ?? "")
+        };
+        examCols.forEach(c => {
+          const val = r.scoresByExam[c.key];
+          rowObj[c.label] = val !== null && val !== undefined ? val : "";
+        });
+        rowObj["Rata-rata"] = r.avgScore !== null && r.avgScore !== undefined ? r.avgScore : "";
+        rowObj["Status"] = String(r.status ?? "");
+        rowObj["Pelanggaran"] = Number(r.violation_count || 0);
+        return rowObj;
+      });
+
+      const headers = [
+        "No",
+        "No. Peserta / NIS",
+        "Nama Peserta",
+        "Kelas",
+        ...examCols.map(c => c.label),
+        "Rata-rata",
+        "Status",
+        "Pelanggaran"
+      ];
+
       const ws = XLSX.utils.json_to_sheet(sheetData, { header: headers });
       ws["!cols"] = [
         { wch: 6 },
         { wch: 18 },
         { wch: 30 },
         { wch: 10 },
+        ...examCols.map(c => ({ wch: Math.max(14, c.label.length + 4) })),
+        { wch: 12 },
         { wch: 16 },
-        { wch: 14 },
-        { wch: 10 }
+        { wch: 14 }
       ];
 
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, "Rekap Nilai");
-      const safeSubject = String(activeAdminExam?.subject || "ujian").replace(/[^a-zA-Z0-9_-]+/g, "_");
-      XLSX.writeFile(wb, `rekap_cbt_${safeSubject}.xlsx`);
+      const fileLabel = examCols.length > 1
+        ? "Semua_Paket"
+        : String(examCols[0]?.label || activeAdminExam?.subject || "ujian").replace(/[^a-zA-Z0-9_-]+/g, "_");
+      XLSX.writeFile(wb, `rekap_cbt_${fileLabel}.xlsx`);
     }
 
     function renderItemAnalysis() {
