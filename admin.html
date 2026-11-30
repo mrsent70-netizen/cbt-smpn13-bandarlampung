@@ -483,6 +483,7 @@
     let adminQuestionsCache = [];
     let sessionsCache = [];
     let autoRefreshInterval = null;
+    let isFetchingMonitoring = false;
 
     function escapeHtmlText(str) {
       return String(str ?? "")
@@ -752,9 +753,14 @@
     }
 
     async function renderMonitoringTable() {
-      if (sbClient) {
-        const { data } = await sbClient.from("exam_sessions").select("*").order("started_at", { ascending: false });
-        if (data) sessionsCache = data;
+      if (sbClient && !isFetchingMonitoring) {
+        isFetchingMonitoring = true;
+        try {
+          const { data } = await sbClient.from("exam_sessions").select("*").order("started_at", { ascending: false });
+          if (data) sessionsCache = data;
+        } finally {
+          isFetchingMonitoring = false;
+        }
       }
       const tbody = document.getElementById("monitoringBody");
       const rows = getMergedSessionRows();
