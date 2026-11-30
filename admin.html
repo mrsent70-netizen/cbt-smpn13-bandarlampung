@@ -450,11 +450,33 @@
         </div>
 
         <div class="bg-white rounded-xl shadow p-6 border border-slate-200">
-          <h3 class="font-bold text-base text-slate-900 mb-3">Kelola Data Peserta Terdaftar (<span id="kelolaPesertaCount">0</span>)</h3>
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+            <div>
+              <h3 class="font-bold text-base text-slate-900">Kelola Data Peserta Terdaftar (<span id="kelolaPesertaCount">0</span>)</h3>
+              <p id="bulkDeleteStatus" class="text-xs text-slate-500 mt-0.5">Bisa centang peserta tertentu atau hapus sekaligus per kelas / semua peserta.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <select id="bulkDeleteClassFilter" onchange="renderManageStudents()" class="border rounded-lg px-2.5 py-1.5 text-xs bg-white">
+                <option value="">Semua Kelas</option>
+                <option value="7">Kelas 7</option>
+                <option value="8">Kelas 8</option>
+                <option value="9">Kelas 9</option>
+              </select>
+              <button type="button" onclick="deleteSelectedStudents()" class="px-3 py-1.5 rounded-lg bg-red-600 hover:bg-red-500 text-white text-xs font-semibold">
+                Hapus Terpilih (<span id="selectedStudentCount">0</span>)
+              </button>
+              <button type="button" onclick="deleteFilteredOrAllStudents()" class="px-3 py-1.5 rounded-lg bg-red-100 hover:bg-red-200 text-red-800 border border-red-300 text-xs font-semibold">
+                Hapus Semua Tampil
+              </button>
+            </div>
+          </div>
           <div class="overflow-x-auto">
             <table class="w-full text-left border-collapse text-sm">
               <thead>
                 <tr class="border-b bg-slate-50 text-xs uppercase text-slate-500">
+                  <th class="py-2 px-3 w-10">
+                    <input id="selectAllStudentsCheckbox" type="checkbox" onchange="toggleSelectAllStudents(this.checked)" aria-label="Pilih semua peserta tampil" />
+                  </th>
                   <th class="py-2 px-3">No. Peserta / NIS</th>
                   <th class="py-2 px-3">Nama Lengkap</th>
                   <th class="py-2 px-3">Kelas</th>
@@ -484,6 +506,7 @@
     let sessionsCache = [];
     let autoRefreshInterval = null;
     let isFetchingMonitoring = false;
+    let selectedStudentIds = new Set();
 
     function escapeHtmlText(str) {
       return String(str ?? "")
@@ -679,6 +702,9 @@
       examListCache = exRes.data || [];
       studentListCache = (stRes.data || []).sort(compareParticipantNumber);
       sessionsCache = sessRes.data || [];
+
+      const validIds = new Set(studentListCache.map(s => String(s.id)));
+      selectedStudentIds = new Set(Array.from(selectedStudentIds).filter(id => validIds.has(id)));
 
       if (!activeAdminExam || !examListCache.some(e => String(e.id) === String(activeAdminExam.id))) {
         activeAdminExam = examListCache.find(e => e.is_active) || examListCache[0] || null;
@@ -1454,24 +1480,138 @@
       refreshAdminAll();
     }
 
+    function getFilteredManageStudents() {
+      const clsFilter = (document.getElementById("bulkDeleteClassFilter")?.value || "").trim();
+      return [...studentListCache]
+        .filter(s => !clsFilter || normalizeGradeLevel(s.class_name) === clsFilter)
+        .sort(compareParticipantNumber);
+    }
+
+    function updateSelectedStudentCounter() {
+      const selEl = document.getElementById("selectedStudentCount");
+      if (selEl) selEl.textContent = String(selectedStudentIds.size);
+
+      const visibleList = getFilteredManageStudents();
+      const selectAllEl = document.getElementById("selectAllStudentsCheckbox");
+      if (selectAllEl) {
+        selectAllEl.checked = visibleList.length > 0 && visibleList.every(s => selectedStudentIds.has(String(s.id)));
+      }
+    }
+
+    function toggleSelectStudent(studentId, checked) {
+      const key = String(studentId);
+      if (checked) selectedStudentIds.add(key);
+      else selectedStudentIds.delete(key);
+      updateSelectedStudentCounter();
+    }
+
+    function toggleSelectAllStudents(checked) {
+      const visibleList = getFilteredManageStudents();
+      visibleList.forEach(s => {
+        const key = String(s.id);
+        if (checked) selectedStudentIds.add(key);
+        else selectedStudentIds.delete(key);
+      });
+      renderManageStudents();
+    }
+
     function renderManageStudents() {
       const tbody = document.getElementById("manageStudentsBody");
-      const sorted = [...studentListCache].sort(compareParticipantNumber);
+      const sorted = getFilteredManageStudents();
       document.getElementById("kelolaPesertaCount").textContent = sorted.length;
 
-      tbody.innerHTML = sorted.length ? sorted.map(s => `
-        <tr>
-          <td class="py-2 px-3 font-mono text-xs">${escapeHtmlText(s.username)}</td>
-          <td class="py-2 px-3">${escapeHtmlText(s.full_name)}</td>
-          <td class="py-2 px-3">${escapeHtmlText(normalizeGradeLevel(s.class_name) || s.class_name || "-")}</td>
-          <td class="py-2 px-3 font-mono text-xs">${escapeHtmlText(s.password)}</td>
-          <td class="py-2 px-3">
-            <button type="button" onclick="deleteStudentRecord('${s.id ?? ""}', '${escapeJsAttr(s.username)}', '${escapeJsAttr(s.full_name)}')" class="px-2.5 py-1 rounded bg-red-600 hover:bg-red-500 text-white text-xs font-semibold">
-              Hapus
-            </button>
-          </td>
-        </tr>
-      `).join("") : `<tr><td colspan="5" class="py-4 px-3 text-center text-slate-500 text-xs">Belum ada peserta terdaftar.</td></tr>`;
+      tbody.innerHTML = sorted.length ? sorted.map(s => {
+        const isChecked = selectedStudentIds.has(String(s.id));
+        return `
+          <tr>
+            <td class="py-2 px-3">
+              <input type="checkbox" ${isChecked ? "checked" : ""} onchange="toggleSelectStudent('${s.id}', this.checked)" aria-label="Pilih ${escapeJsAttr(s.full_name)}" />
+            </td>
+            <td class="py-2 px-3 font-mono text-xs">${escapeHtmlText(s.username)}</td>
+            <td class="py-2 px-3">${escapeHtmlText(s.full_name)}</td>
+            <td class="py-2 px-3">${escapeHtmlText(normalizeGradeLevel(s.class_name) || s.class_name || "-")}</td>
+            <td class="py-2 px-3 font-mono text-xs">${escapeHtmlText(s.password)}</td>
+            <td class="py-2 px-3">
+              <button type="button" onclick="deleteStudentRecord('${s.id ?? ""}', '${escapeJsAttr(s.username)}', '${escapeJsAttr(s.full_name)}')" class="px-2.5 py-1 rounded bg-red-600 hover:bg-red-500 text-white text-xs font-semibold">
+                Hapus
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join("") : `<tr><td colspan="6" class="py-4 px-3 text-center text-slate-500 text-xs">Belum ada peserta terdaftar.</td></tr>`;
+
+      updateSelectedStudentCounter();
+    }
+
+    async function deleteStudentsBatch(targets) {
+      if (!sbClient || !Array.isArray(targets) || !targets.length) return;
+      const statusEl = document.getElementById("bulkDeleteStatus");
+      const batchSize = 100;
+
+      const ids = targets.map(t => t.id).filter(Boolean);
+      const usernames = targets.filter(t => !t.id && t.username).map(t => t.username);
+
+      for (let i = 0; i < ids.length; i += batchSize) {
+        const chunk = ids.slice(i, i + batchSize);
+        if (statusEl) statusEl.textContent = `Menghapus sesi & peserta (${Math.min(i + batchSize, ids.length)}/${ids.length})...`;
+
+        const { error: sessErr } = await sbClient.from("exam_sessions").delete().in("student_id", chunk);
+        if (sessErr) throw sessErr;
+
+        const { error: stErr } = await sbClient.from("students").delete().in("id", chunk);
+        if (stErr) throw stErr;
+      }
+
+      for (let i = 0; i < usernames.length; i += batchSize) {
+        const chunk = usernames.slice(i, i + batchSize);
+        const { error: stErr } = await sbClient.from("students").delete().in("username", chunk);
+        if (stErr) throw stErr;
+      }
+
+      ids.forEach(id => selectedStudentIds.delete(String(id)));
+    }
+
+    async function deleteSelectedStudents() {
+      if (!sbClient) return alert("Koneksi Supabase belum siap.");
+      const targets = studentListCache.filter(s => selectedStudentIds.has(String(s.id)));
+      if (!targets.length) {
+        return alert("Centang minimal satu peserta terlebih dahulu.");
+      }
+      if (!confirm(`Yakin ingin menghapus ${targets.length} peserta terpilih beserta riwayat sesi ujiannya?`)) return;
+
+      const statusEl = document.getElementById("bulkDeleteStatus");
+      try {
+        await deleteStudentsBatch(targets);
+        if (statusEl) statusEl.textContent = `Berhasil menghapus ${targets.length} peserta terpilih.`;
+        refreshAdminAll();
+      } catch (err) {
+        const msg = "Gagal menghapus peserta terpilih: " + (err?.message || String(err));
+        if (statusEl) statusEl.textContent = msg;
+        alert(msg);
+      }
+    }
+
+    async function deleteFilteredOrAllStudents() {
+      if (!sbClient) return alert("Koneksi Supabase belum siap.");
+      const clsFilter = (document.getElementById("bulkDeleteClassFilter")?.value || "").trim();
+      const targets = getFilteredManageStudents();
+      if (!targets.length) {
+        return alert("Tidak ada peserta yang ditampilkan untuk dihapus.");
+      }
+
+      const scopeLabel = clsFilter ? `Kelas ${clsFilter} (${targets.length} peserta)` : `SEMUA peserta (${targets.length} peserta)`;
+      if (!confirm(`PERINGATAN: Yakin ingin menghapus ${scopeLabel} beserta seluruh riwayat sesi/nilai ujiannya?`)) return;
+
+      const statusEl = document.getElementById("bulkDeleteStatus");
+      try {
+        await deleteStudentsBatch(targets);
+        if (statusEl) statusEl.textContent = `Berhasil menghapus ${scopeLabel}.`;
+        refreshAdminAll();
+      } catch (err) {
+        const msg = "Gagal menghapus peserta sekaligus: " + (err?.message || String(err));
+        if (statusEl) statusEl.textContent = msg;
+        alert(msg);
+      }
     }
 
     async function deleteStudentRecord(studentId, username, fullName = "") {
@@ -1498,6 +1638,7 @@
         const { error } = await query;
         if (error) throw error;
 
+        selectedStudentIds.delete(String(resolvedId));
         refreshAdminAll();
       } catch (err) {
         alert("Gagal menghapus siswa: " + (err?.message || String(err)));
