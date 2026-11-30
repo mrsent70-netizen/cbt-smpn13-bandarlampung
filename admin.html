@@ -207,7 +207,7 @@
         <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
           <div>
             <h3 class="font-bold text-base text-slate-900">Analisis Butir Soal</h3>
-            <p class="text-xs text-slate-500">Persentase jawaban benar per nomor soal berdasarkan sesi peserta.</p>
+            <p class="text-xs text-slate-500">Persentase jawaban benar per nomor soal dengan poin otomatis (total 100 dibagi jumlah soal diujikan).</p>
           </div>
           <button type="button" onclick="renderItemAnalysis()" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold">Hitung Ulang Analisis</button>
         </div>
@@ -218,7 +218,7 @@
                 <th class="py-2 px-3">No. Soal</th>
                 <th class="py-2 px-3">Tipe</th>
                 <th class="py-2 px-3">Kunci</th>
-                <th class="py-2 px-3">Poin</th>
+                <th class="py-2 px-3">Poin Otomatis</th>
                 <th class="py-2 px-3">Menjawab</th>
                 <th class="py-2 px-3">Benar</th>
                 <th class="py-2 px-3">% Ketepatan</th>
@@ -279,7 +279,7 @@
         <div class="bg-white rounded-xl shadow p-6 border border-slate-200">
           <h3 class="font-bold text-base text-slate-900 mb-1">Bank Soal — Import Word (.docx) + Gambar</h3>
           <p class="text-xs text-slate-500 mb-3">
-            Pisahkan soal dengan <code>---SOAL---</code>, <code>===</code>, atau nomor urut (<code>1.</code>, <code>2.</code>). Tulis opsi <code>A. ...</code> s.d. <code>E. ...</code>, kunci <code>KUNCI: A</code>, dan opsional <code>POIN: 5</code>. Gambar di Word otomatis terbaca.
+            Pisahkan soal dengan <code>---SOAL---</code>, <code>===</code>, atau nomor urut (<code>1.</code>, <code>2.</code>). Tulis opsi <code>A. ...</code> s.d. <code>E. ...</code> dan kunci <code>KUNCI: A</code>. Poin dihitung otomatis dari jumlah soal yang diujikan (total 100). Gambar di Word otomatis terbaca.
           </p>
           <input id="docxFileInput" type="file" accept=".docx" class="block w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-slate-900 file:text-white hover:file:bg-slate-800 mb-3" />
           <div class="flex flex-wrap gap-2">
@@ -291,8 +291,11 @@
         </div>
 
         <div class="bg-white rounded-xl shadow p-6 border border-slate-200">
-          <div class="flex items-center justify-between mb-3">
-            <h3 class="font-bold text-base text-slate-900">Daftar Soal di Paket Fokus (<span id="bankSoalCount">0</span>)</h3>
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <h3 class="font-bold text-base text-slate-900">Daftar Soal di Paket Fokus (<span id="bankSoalCount">0</span>)</h3>
+              <p id="bankSoalLimitInfo" class="text-xs text-slate-500">Poin otomatis dihitung dari 100 dibagi jumlah soal diujikan.</p>
+            </div>
             <button type="button" onclick="renderQuestionBank()" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold">Muat Ulang Soal</button>
           </div>
           <div id="questionBankList" class="space-y-3"></div>
@@ -303,10 +306,10 @@
       <div id="tab-paket" class="admin-panel hidden space-y-5">
         <div class="bg-white rounded-xl shadow p-6 border border-slate-200">
           <h3 class="font-bold text-base text-slate-900 mb-1">Buat / Tambah Paket Ujian atau Ulangan Semester</h3>
-          <p class="text-xs text-slate-500 mb-4">Pilih kelas (<strong>7</strong>, <strong>8</strong>, atau <strong>9</strong>), mata pelajaran, dan jadwal pengerjaan.</p>
+          <p class="text-xs text-slate-500 mb-4">Pilih kelas (<strong>7</strong>, <strong>8</strong>, atau <strong>9</strong>), mata pelajaran, jumlah soal yang diujikan, dan jenis/model soal. Poin tiap soal otomatis menyesuaikan jumlah soal yang diujikan (total poin 100).</p>
 
           <div class="grid grid-cols-1 md:grid-cols-6 gap-3">
-            <input id="newExamTitle" type="text" placeholder="Judul Ujian (misal: PAS IPA Kelas 9)" class="md:col-span-2 border rounded-lg px-3 py-2 text-sm" />
+            <input id="newExamTitle" type="text" placeholder="Judul Ujian (misal: Literasi, Numerasi & IPA Kelas 9)" class="md:col-span-2 border rounded-lg px-3 py-2 text-sm" />
 
             <!-- Kelas: 7, 8, 9 atau Semua -->
             <select id="newExamClass" class="border rounded-lg px-3 py-2 text-sm bg-white">
@@ -318,23 +321,36 @@
 
             <!-- Mapel -->
             <div>
-              <input id="newExamSubject" list="subjectPresetList" type="text" placeholder="Mapel (misal: IPA)" class="w-full border rounded-lg px-3 py-2 text-sm" />
+              <input id="newExamSubject" list="subjectPresetList" type="text" placeholder="Mapel / Jenis (misal: Literasi & Numerasi)" class="w-full border rounded-lg px-3 py-2 text-sm" />
               <datalist id="subjectPresetList">
                 <option value="IPA"></option>
+                <option value="IPS"></option>
+                <option value="Literasi & Numerasi"></option>
+                <option value="Literasi"></option>
+                <option value="Numerasi"></option>
                 <option value="Matematika"></option>
                 <option value="Bahasa Indonesia"></option>
                 <option value="Bahasa Inggris"></option>
-                <option value="IPS"></option>
                 <option value="PKN"></option>
                 <option value="PAI"></option>
                 <option value="Informatika"></option>
-                <option value="PJOK"></option>
-                <option value="Seni Budaya"></option>
               </datalist>
             </div>
 
             <input id="newExamDuration" type="number" value="90" min="5" placeholder="Durasi (menit)" class="border rounded-lg px-3 py-2 text-sm" />
             <input id="newExamMaxViol" type="number" value="3" min="1" placeholder="Maks Pelanggaran" class="border rounded-lg px-3 py-2 text-sm" />
+          </div>
+
+          <!-- Jumlah Soal Diujikan & Jenis/Model Soal -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mt-3 pt-3 border-t">
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1">Jumlah Soal Diujikan (Kosongkan = Semua Soal di Bank Paket)</label>
+              <input id="newExamQuestionLimit" type="number" min="1" placeholder="Contoh: 20 -> otomatis 5 poin/soal (total 100)" class="w-full border rounded-lg px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1">Jenis / Model Soal (Catatan Seleksi Judul)</label>
+              <input id="newExamCategories" type="text" placeholder="Contoh: Literasi, Numerasi, IPA, IPS • PG & Isian" class="w-full border rounded-lg px-3 py-2 text-sm" />
+            </div>
           </div>
 
           <!-- Pengaturan Jadwal Hari & Jam Pengerjaan -->
@@ -388,9 +404,9 @@
             <table class="w-full text-left border-collapse text-sm">
               <thead>
                 <tr class="border-b bg-slate-50 text-xs uppercase text-slate-500">
-                  <th class="py-2 px-3">Judul & Mapel</th>
+                  <th class="py-2 px-3">Judul, Mapel & Jenis Soal</th>
                   <th class="py-2 px-3">Kelas</th>
-                  <th class="py-2 px-3">Jadwal & Durasi</th>
+                  <th class="py-2 px-3">Jadwal, Durasi & Jumlah Soal</th>
                   <th class="py-2 px-3">Pengacakan</th>
                   <th class="py-2 px-3">Status Siswa</th>
                   <th class="py-2 px-3">Aksi</th>
@@ -457,6 +473,7 @@
     const DEFAULT_SB_URL = "https://wnrwmguaybmpvujkrkwk.supabase.co";
     const DEFAULT_SB_KEY = "sb_publishable_2mSgNAL6xtmjUv9wIN6pFA_qqQTUCJR";
     const ADMIN_ACCESS_PIN = "SMPN13ADMIN";
+    const AUTO_TOTAL_POINTS = 100;
 
     let sbClient = null;
     let activeAdminExam = null;
@@ -492,6 +509,46 @@
         return na - nb;
       }
       return sa.localeCompare(sb, "id", { numeric: true, sensitivity: "base" });
+    }
+
+    function getExamQuestionLimit(exam) {
+      const lim = Number(exam?.question_limit);
+      return Number.isFinite(lim) && lim > 0 ? Math.floor(lim) : null;
+    }
+
+    function getSelectedQuestionsForExam(questions, exam) {
+      const list = Array.isArray(questions) ? [...questions] : [];
+      const limit = getExamQuestionLimit(exam);
+      if (!limit || limit >= list.length) return list;
+      return list.slice(0, limit);
+    }
+
+    function formatPointValue(val) {
+      const num = Number(val) || 0;
+      return Number.isInteger(num) ? String(num) : String(Number(num.toFixed(2)));
+    }
+
+    // Menghitung poin otomatis berdasarkan jumlah soal yang diujikan (total poin = 100)
+    function computeAutoPointsMap(allQuestions, exam) {
+      const map = new Map();
+      const selected = getSelectedQuestionsForExam(allQuestions, exam);
+      const n = selected.length;
+      if (!n) return map;
+
+      const baseRaw = Number((AUTO_TOTAL_POINTS / n).toFixed(2));
+      let runningSum = 0;
+
+      selected.forEach((q, idx) => {
+        if (idx < n - 1) {
+          map.set(String(q.id), baseRaw);
+          runningSum = Number((runningSum + baseRaw).toFixed(2));
+        } else {
+          const remainder = Number((AUTO_TOTAL_POINTS - runningSum).toFixed(2));
+          map.set(String(q.id), remainder > 0 ? remainder : baseRaw);
+        }
+      });
+
+      return map;
     }
 
     function togglePasswordVisibility(inputId, iconId) {
@@ -636,8 +693,13 @@
 
       document.getElementById("adminActiveExamLabel").textContent = activeAdminExam?.title || "Belum ada paket";
       const clsLabel = normalizeGradeLevel(activeAdminExam?.target_class) || "Semua";
+      const lim = getExamQuestionLimit(activeAdminExam);
+      const effectiveCount = lim && lim < adminQuestionsCache.length ? lim : adminQuestionsCache.length;
+      const ptInfo = effectiveCount > 0 ? ` • ${formatPointValue(AUTO_TOTAL_POINTS / effectiveCount)} poin/soal (total 100)` : "";
+      const countText = lim ? `Diujikan ${lim} dari ${adminQuestionsCache.length} soal` : `${adminQuestionsCache.length} soal`;
+      const catText = activeAdminExam?.question_categories ? ` • ${activeAdminExam.question_categories}` : "";
       const metaText = activeAdminExam
-        ? `${activeAdminExam.subject || "Umum"} • Kelas ${clsLabel} • ${activeAdminExam.schedule_day || "Fleksibel"} ${activeAdminExam.start_time || ""}–${activeAdminExam.end_time || ""} (${activeAdminExam.duration_minutes || 60} mnt)`
+        ? `${activeAdminExam.subject || "Umum"} • Kelas ${clsLabel} • ${countText}${ptInfo}${catText} • ${activeAdminExam.duration_minutes || 60} mnt`
         : "-";
       document.getElementById("adminActiveMetaLabel").textContent = metaText;
 
@@ -785,13 +847,15 @@
       const sessions = activeAdminExam
         ? sessionsCache.filter(s => s.exam_id === activeAdminExam.id)
         : sessionsCache;
+      const activeQuestions = getSelectedQuestionsForExam(adminQuestionsCache, activeAdminExam);
+      const autoPointsMap = computeAutoPointsMap(adminQuestionsCache, activeAdminExam);
 
-      if (!adminQuestionsCache.length) {
+      if (!activeQuestions.length) {
         tbody.innerHTML = `<tr><td colspan="7" class="py-4 px-3 text-center text-slate-500 text-xs">Belum ada soal pada paket fokus.</td></tr>`;
         return;
       }
 
-      tbody.innerHTML = adminQuestionsCache.map((q, i) => {
+      tbody.innerHTML = activeQuestions.map((q, i) => {
         let answered = 0;
         let correct = 0;
         sessions.forEach(s => {
@@ -805,12 +869,13 @@
           }
         });
         const pct = answered > 0 ? ((correct / answered) * 100).toFixed(1) : "0.0";
+        const autoPt = autoPointsMap.get(String(q.id)) ?? 0;
         return `
           <tr>
-            <td class="py-2 px-3 font-semibold">${q.question_number || (i + 1)}</td>
+            <td class="py-2 px-3 font-semibold">${i + 1}</td>
             <td class="py-2 px-3 uppercase text-xs">${escapeHtmlText(q.question_type || "pg")}</td>
             <td class="py-2 px-3 font-semibold">${escapeHtmlText(q.correct_answer || "-")}</td>
-            <td class="py-2 px-3">${q.weight || 2}</td>
+            <td class="py-2 px-3 font-semibold text-blue-700">${formatPointValue(autoPt)}</td>
             <td class="py-2 px-3">${answered}</td>
             <td class="py-2 px-3 text-emerald-700 font-semibold">${correct}</td>
             <td class="py-2 px-3 font-bold">${pct}%</td>
@@ -868,24 +933,45 @@
 
     function renderQuestionBank() {
       const listEl = document.getElementById("questionBankList");
-      document.getElementById("bankSoalCount").textContent = adminQuestionsCache.length;
+      const limitInfoEl = document.getElementById("bankSoalLimitInfo");
+      const totalBank = adminQuestionsCache.length;
+      const limit = getExamQuestionLimit(activeAdminExam);
+      const effectiveCount = limit && limit < totalBank ? limit : totalBank;
+      const autoPointsMap = computeAutoPointsMap(adminQuestionsCache, activeAdminExam);
 
-      listEl.innerHTML = adminQuestionsCache.length ? adminQuestionsCache.map((q, idx) => `
-        <div class="border rounded-xl p-4 bg-slate-50/60">
-          <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
-            <span class="text-xs font-bold bg-blue-100 text-blue-800 px-2.5 py-0.5 rounded">
-              Soal ${idx + 1} • ${(q.question_type || "pg").toUpperCase()} • Poin ${q.weight || 2}
-            </span>
-            <div class="flex items-center gap-3">
-              <span class="text-xs font-semibold text-emerald-700">Kunci: ${escapeHtmlText(q.correct_answer || "-")}</span>
-              <button type="button" onclick="deleteSingleQuestion('${q.id}', ${idx + 1})" class="px-2.5 py-1 rounded bg-red-600 hover:bg-red-500 text-white text-xs font-semibold">
-                Hapus Soal
-              </button>
+      document.getElementById("bankSoalCount").textContent = `${effectiveCount} / ${totalBank}`;
+      if (limitInfoEl) {
+        const ptLabel = effectiveCount > 0 ? ` • Poin otomatis: ${formatPointValue(AUTO_TOTAL_POINTS / effectiveCount)}/soal (total 100)` : "";
+        limitInfoEl.textContent = limit
+          ? `Membatasi ${limit} soal diujikan dari ${totalBank} soal di bank paket ini${ptLabel}.`
+          : `Menampilkan seluruh ${totalBank} soal pada paket fokus${ptLabel}.`;
+      }
+
+      listEl.innerHTML = adminQuestionsCache.length ? adminQuestionsCache.map((q, idx) => {
+        const isIncluded = !limit || idx < limit;
+        const ptVal = isIncluded ? (autoPointsMap.get(String(q.id)) ?? 0) : 0;
+        return `
+          <div class="border rounded-xl p-4 ${isIncluded ? 'bg-slate-50/60' : 'bg-slate-100/80 opacity-65'}">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="text-xs font-bold bg-blue-100 text-blue-800 px-2.5 py-0.5 rounded">
+                  Soal ${idx + 1} • ${(q.question_type || "pg").toUpperCase()}${isIncluded ? ` • ${formatPointValue(ptVal)} Poin (Otomatis)` : ""}
+                </span>
+                ${limit
+                  ? `<span class="text-[11px] font-semibold px-2 py-0.5 rounded ${isIncluded ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-600'}">${isIncluded ? 'Diujikan' : 'Cadangan Bank'}</span>`
+                  : ""}
+              </div>
+              <div class="flex items-center gap-3">
+                <span class="text-xs font-semibold text-emerald-700">Kunci: ${escapeHtmlText(q.correct_answer || "-")}</span>
+                <button type="button" onclick="deleteSingleQuestion('${q.id}', ${idx + 1})" class="px-2.5 py-1 rounded bg-red-600 hover:bg-red-500 text-white text-xs font-semibold">
+                  Hapus Soal
+                </button>
+              </div>
             </div>
+            <div class="question-content text-sm text-slate-800">${q.question_html || ""}</div>
           </div>
-          <div class="question-content text-sm text-slate-800">${q.question_html || ""}</div>
-        </div>
-      `).join("") : `<p class="text-xs text-slate-500">Belum ada soal pada paket ujian fokus.</p>`;
+        `;
+      }).join("") : `<p class="text-xs text-slate-500">Belum ada soal pada paket ujian fokus.</p>`;
     }
 
     async function renumberQuestionsInExam(examId) {
@@ -1019,7 +1105,6 @@
         blocks.forEach((els) => {
           const options = [];
           let correctAnswer = "";
-          let weight = 2;
           let questionType = "pg";
           const stemEls = [];
 
@@ -1027,23 +1112,11 @@
             let rawText = (el.textContent || "").replace(/\u00a0/g, " ").trim();
             if (!rawText && !el.querySelector("img")) return;
 
-            const inlinePoinMatch = rawText.match(/^(KUNCI\s*[:=].+?)\s+(POIN\s*[:=]\s*\d+(?:\.\d+)?)$/i);
-            const linesToCheck = inlinePoinMatch ? [inlinePoinMatch[1].trim(), inlinePoinMatch[2].trim()] : [rawText];
-
-            let consumedAsMeta = false;
-            linesToCheck.forEach(line => {
-              const keyMatch = line.match(/^KUNCI\s*[:=]\s*(.+)$/i);
-              const weightMatch = line.match(/^POIN\s*[:=]\s*(\d+(?:\.\d+)?)$/i);
-              if (keyMatch) {
-                correctAnswer = keyMatch[1].trim();
-                consumedAsMeta = true;
-              } else if (weightMatch) {
-                weight = Number(weightMatch[1]);
-                consumedAsMeta = true;
-              }
-            });
-
-            if (consumedAsMeta) return;
+            const keyMatch = rawText.match(/^KUNCI\s*[:=]\s*(.+)$/i);
+            if (keyMatch) {
+              correctAnswer = keyMatch[1].trim();
+              return;
+            }
 
             const optMatch = rawText.match(/^([A-E])[.)]\s*(.+)$/i);
             if (optMatch) {
@@ -1076,8 +1149,7 @@
               question_type: questionType,
               question_html: stemEls.join(""),
               options: options.length ? options : null,
-              correct_answer: correctAnswer || null,
-              weight
+              correct_answer: correctAnswer || null
             };
             const sig = normalizeQuestionSignature(candidate);
             if (existingSignatures.has(sig)) {
@@ -1101,8 +1173,8 @@
 
         await renumberQuestionsInExam(activeAdminExam.id);
         fileInput.value = "";
-        statusEl.textContent = `Berhasil mengimpor ${parsedQuestions.length} soal baru` +
-          (skippedDuplicates ? ` (${skippedDuplicates} soal dobel dilewati).` : ".");
+        statusEl.textContent = `Berhasil mengimpor ${parsedQuestions.length} soal baru (poin otomatis menyesuaikan jumlah soal)` +
+          (skippedDuplicates ? ` • ${skippedDuplicates} soal dobel dilewati.` : ".");
         refreshAdminAll();
       } catch (err) {
         statusEl.textContent = "Gagal impor soal: " + (err?.message || String(err));
@@ -1130,6 +1202,10 @@
       const subject = document.getElementById("newExamSubject").value.trim();
       const duration = Number(document.getElementById("newExamDuration").value || 90);
       const maxViol = Number(document.getElementById("newExamMaxViol").value || 3);
+      const rawLimit = document.getElementById("newExamQuestionLimit").value.trim();
+      const parsedLimit = rawLimit ? Number(rawLimit) : null;
+      const questionLimit = parsedLimit && parsedLimit > 0 ? Math.floor(parsedLimit) : null;
+      const questionCategories = document.getElementById("newExamCategories").value.trim();
       const scheduleDay = document.getElementById("newExamDay").value.trim();
       const startTime = document.getElementById("newExamStartTime").value.trim();
       const endTime = document.getElementById("newExamEndTime").value.trim();
@@ -1146,6 +1222,8 @@
         title,
         subject: subject || "Umum",
         target_class: targetClass,
+        question_limit: questionLimit,
+        question_categories: questionCategories || null,
         token,
         duration_minutes: duration,
         max_violations: maxViol,
@@ -1166,10 +1244,13 @@
       if (inserted) activeAdminExam = inserted;
       document.getElementById("newExamTitle").value = "";
       document.getElementById("newExamSubject").value = "";
+      document.getElementById("newExamQuestionLimit").value = "";
+      document.getElementById("newExamCategories").value = "";
       document.getElementById("newExamToken").value = "";
       document.getElementById("newExamShuffleQ").checked = false;
       document.getElementById("newExamShuffleOpt").checked = false;
-      statusEl.textContent = `Paket "${title}" (Kelas ${targetClass} • ${subject || "Umum"}) berhasil disimpan & aktif untuk siswa.`;
+      const ptPreview = questionLimit ? ` (${formatPointValue(AUTO_TOTAL_POINTS / questionLimit)} poin/soal)` : "";
+      statusEl.textContent = `Paket "${title}" (Kelas ${targetClass} • ${questionLimit ? questionLimit + " soal" : "semua soal"}${ptPreview}) berhasil disimpan & aktif.`;
       refreshAdminAll();
     }
 
@@ -1181,6 +1262,10 @@
         const shufQ = Boolean(ex.shuffle_questions);
         const shufO = Boolean(ex.shuffle_options);
         const clsLabel = normalizeGradeLevel(ex.target_class) || "Semua";
+        const limit = getExamQuestionLimit(ex);
+        const limitLabel = limit
+          ? `${limit} soal diujikan (${formatPointValue(AUTO_TOTAL_POINTS / limit)} poin/soal)`
+          : "Semua soal di bank (poin otomatis)";
         const schedText = ex.schedule_day
           ? `${ex.schedule_day} (${ex.start_time || "00:00"}–${ex.end_time || "23:59"})`
           : "Tanpa batas hari/jam";
@@ -1188,12 +1273,12 @@
           <tr class="${isFocus ? 'bg-blue-50/50' : ''}">
             <td class="py-2 px-3">
               <div class="font-semibold text-slate-900">${escapeHtmlText(ex.title)}</div>
-              <div class="text-xs text-slate-500">Mapel: <strong>${escapeHtmlText(ex.subject || "Umum")}</strong></div>
+              <div class="text-xs text-slate-500">Mapel: <strong>${escapeHtmlText(ex.subject || "Umum")}</strong>${ex.question_categories ? ` • <span>${escapeHtmlText(ex.question_categories)}</span>` : ""}</div>
             </td>
             <td class="py-2 px-3 text-xs font-semibold">${escapeHtmlText(clsLabel)}</td>
             <td class="py-2 px-3 text-xs">
               <div>${escapeHtmlText(schedText)}</div>
-              <div class="text-slate-500">Durasi: <strong>${ex.duration_minutes || 60} mnt</strong> • Pelanggaran: ${ex.max_violations || 3}x</div>
+              <div class="text-slate-500">Durasi: <strong>${ex.duration_minutes || 60} mnt</strong> • <strong>${escapeHtmlText(limitLabel)}</strong></div>
             </td>
             <td class="py-2 px-3">
               <div class="flex flex-wrap gap-1">
