@@ -488,6 +488,7 @@
     const DEFAULT_SB_KEY = "sb_publishable_2mSgNAL6xtmjUv9wIN6pFA_qqQTUCJR";
     const ADMIN_ACCESS_PIN = "SMPN13ADMIN";
     const AUTO_TOTAL_POINTS = 100;
+    const IMPORT_ORDER_STORAGE_KEY = "cbt_smpn13_student_import_order";
 
     let sbClient = null;
     let activeAdminExam = null;
@@ -528,6 +529,38 @@
       if (s.includes("semua")) return "Semua";
       const match = s.match(/\b(7|8|9)\b/);
       return match ? match[1] : s;
+    }
+
+    function getStudentImportOrderMap() {
+      try {
+        const raw = localStorage.getItem(IMPORT_ORDER_STORAGE_KEY);
+        return raw ? JSON.parse(raw) : {};
+      } catch (e) {
+        return {};
+      }
+    }
+
+    function saveStudentImportOrder(usernamesInExcelOrder) {
+      const map = {};
+      usernamesInExcelOrder.forEach((uname, idx) => {
+        const key = String(uname || "").trim();
+        if (key && !(key in map)) {
+          map[key] = idx + 1;
+        }
+      });
+      localStorage.setItem(IMPORT_ORDER_STORAGE_KEY, JSON.stringify(map));
+    }
+
+    function sortStudentsByExcelImportOrder(list) {
+      const orderMap = getStudentImportOrderMap();
+      return [...list].sort((a, b) => {
+        const keyA = String(a.username || "").trim();
+        const keyB = String(b.username || "").trim();
+        const posA = Object.prototype.hasOwnProperty.call(orderMap, keyA) ? orderMap[keyA] : Number.MAX_SAFE_INTEGER;
+        const posB = Object.prototype.hasOwnProperty.call(orderMap, keyB) ? orderMap[keyB] : Number.MAX_SAFE_INTEGER;
+        if (posA !== posB) return posA - posB;
+        return keyA.localeCompare(keyB, "id", { numeric: true });
+      });
     }
 
     function togglePasswordVisibility(inputId, iconId) {
@@ -670,7 +703,7 @@
         ]);
 
         if (!exRes.error && Array.isArray(exRes.data)) examListCache = exRes.data;
-        if (!stRes.error && Array.isArray(stRes.data)) studentListCache = stRes.data;
+        if (!stRes.error && Array.isArray(stRes.data)) studentListCache = sortStudentsByExcelImportOrder(stRes.data);
         if (!qRes.error && Array.isArray(qRes.data)) allQuestionsCache = qRes.data;
         if (!sesRes.error && Array.isArray(sesRes.data)) sessionsCache = sesRes.data;
 
@@ -1340,6 +1373,8 @@
           statusEl.textContent = "Tidak ada baris peserta valid di file.";
           return;
         }
+
+        saveStudentImportOrder(mapped.map((r) => r.username));
 
         const { error } = await sbClient.from("students").upsert(mapped, { onConflict: "username" });
         if (error) throw error;
