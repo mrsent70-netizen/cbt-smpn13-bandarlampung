@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Dasbor Admin &amp; Guru — SMPN 13 Bandar Lampung</title>
+  <title>CBT SMPN 13 Bandar Lampung — Dasbor Admin &amp; Guru</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js"></script>
@@ -40,354 +40,409 @@
 </head>
 <body class="min-h-screen flex flex-col">
 
-  <!-- Modal Pengaturan Supabase -->
-  <div id="supabaseModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 p-4">
-    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-lg w-full p-6 space-y-4">
-      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-        <div>
-          <h3 class="text-lg font-bold text-slate-900">Pengaturan Koneksi Supabase</h3>
-          <p class="text-xs text-slate-500">Simpan URL &amp; Anon Key proyek Supabase untuk dasbor CBT.</p>
+  <!-- LAYAR DEPAN LOGIN / KUNCI PASSWORD -->
+  <div id="loginGateScreen" class="fixed inset-0 z-50 flex items-center justify-center bg-gradient-to-br from-indigo-950 via-slate-900 to-indigo-900 p-4">
+    <div class="w-full max-w-md rounded-2xl bg-white shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="bg-gradient-to-r from-indigo-900 to-slate-900 px-6 py-6 text-white text-center space-y-2">
+        <div class="mx-auto w-14 h-14 rounded-2xl bg-indigo-500/25 border border-indigo-300/40 flex items-center justify-center text-lg font-extrabold tracking-wider">
+          CBT
         </div>
-        <button type="button" onclick="closeSupabaseModal()" class="text-slate-400 hover:text-slate-700 text-xl font-bold px-2">&times;</button>
+        <div class="text-xs font-bold uppercase tracking-widest text-indigo-200">
+          COMPUTER BASED TEST
+        </div>
+        <h1 class="text-xl font-extrabold tracking-tight">
+          SMPN 13 BANDAR LAMPUNG
+        </h1>
+        <p class="text-xs text-indigo-100/85">
+          Portal Administrasi &amp; Pengelolaan Ujian Guru/Admin
+        </p>
       </div>
-      <div class="space-y-3">
+
+      <form id="loginForm" onsubmit="handleDashboardLogin(event)" class="p-6 space-y-4">
         <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">Supabase URL</label>
-          <input id="cfgSupabaseUrl" type="text" placeholder="https://xxxx.supabase.co"
-            class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          <label for="loginPasswordInput" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+            Password Akses Dasbor
+          </label>
+          <input
+            id="loginPasswordInput"
+            type="password"
+            required
+            autocomplete="current-password"
+            placeholder="Masukkan password admin..."
+            class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-600"
+          />
+          <p id="loginErrorMsg" class="hidden mt-1.5 text-xs font-semibold text-rose-600">
+            Password salah. Silakan coba lagi.
+          </p>
         </div>
-        <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">Supabase Anon Key</label>
-          <input id="cfgSupabaseKey" type="password" placeholder="eyJhbGciOi..."
-            class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-        </div>
-      </div>
-      <div class="flex justify-end gap-2 pt-2">
-        <button type="button" onclick="closeSupabaseModal()" class="px-4 py-2 rounded-lg border border-slate-300 text-sm font-medium text-slate-700 hover:bg-slate-50">
-          Batal
+
+        <button
+          type="submit"
+          class="w-full rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white text-sm font-bold py-2.5 shadow-md transition"
+        >
+          Masuk ke Dasbor
         </button>
-        <button type="button" onclick="saveSupabaseConfig()" class="px-4 py-2 rounded-lg bg-emerald-600 text-white text-sm font-semibold hover:bg-emerald-700">
-          Simpan &amp; Hubungkan
-        </button>
-      </div>
+
+        <div class="pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
+          <span>Identitas: CBT SMPN 13 Bandar Lampung</span>
+          <button type="button" onclick="resetDefaultPasswordPrompt()" class="text-indigo-600 hover:underline font-semibold">
+            Ubah Password
+          </button>
+        </div>
+      </form>
     </div>
   </div>
 
-  <!-- Top Navbar -->
-  <header class="bg-gradient-to-r from-indigo-950 via-indigo-900 to-slate-900 text-white shadow-md">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-4">
-      <div class="flex items-center gap-3.5">
-        <span class="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-extrabold tracking-wider uppercase bg-indigo-500/25 border border-indigo-400/40 text-indigo-100">
-          ADMIN CBT
-        </span>
-        <div>
-          <h1 class="text-lg sm:text-xl font-bold tracking-tight">Dasbor Admin &amp; Guru — SMPN 13 Bandar Lampung</h1>
-          <div class="flex items-center gap-2 mt-1">
-            <span id="supabaseStatusBadge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-500/20 text-amber-200 border border-amber-400/40 transition">
-              <span id="supabaseStatusDot" class="w-2 h-2 rounded-full bg-amber-400"></span>
-              <span id="connectionStatusText">Memeriksa koneksi Supabase...</span>
-            </span>
+  <!-- KONTEN UTAMA DASBOR (TERKUNCI SAMPAI LOGIN) -->
+  <div id="dashboardWrapper" class="hidden min-h-screen flex-col">
+
+    <!-- Modal Pengaturan Supabase -->
+    <div id="supabaseModal" class="fixed inset-0 z-40 hidden items-center justify-center bg-slate-900/60 p-4">
+      <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-lg w-full p-6 space-y-4">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+          <div>
+            <h3 class="text-lg font-bold text-slate-900">Pengaturan Koneksi Supabase</h3>
+            <p class="text-xs text-slate-500">Simpan URL &amp; Anon Key proyek Supabase untuk CBT SMPN 13 Bandar Lampung.</p>
+          </div>
+          <button type="button" onclick="closeSupabaseModal()" class="text-slate-400 hover:text-slate-700 text-xl font-bold px-2">&times;</button>
+        </div>
+        <div class="space-y-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Supabase URL</label>
+            <input id="cfgSupabaseUrl" type="text" placeholder="https://xxxx.supabase.co"
+              class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Supabase Anon Key</label>
+            <input id="cfgSupabaseKey" type="password" placeholder="eyJhbGciOi..."
+              class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
           </div>
         </div>
-      </div>
-      <div class="flex items-center gap-2">
-        <button type="button" onclick="lockDashboard()" class="px-3.5 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition">
-          Kunci Dasbor
-        </button>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeSupabaseModal()" class="px-4 py-2 rounded-lg border border-slate-300 text-sm font-medium text-slate-700 hover:bg-slate-50">
+            Batal
+          </button>
+          <button type="button" onclick="saveSupabaseConfig()" class="px-4 py-2 rounded-lg bg-emerald-600 text-white text-sm font-semibold hover:bg-emerald-700">
+            Simpan &amp; Hubungkan
+          </button>
+        </div>
       </div>
     </div>
-  </header>
 
-  <!-- Main Container -->
-  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
-
-    <!-- Panel Pengelolaan Ujian -->
-    <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6 space-y-5">
-      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-        <div>
-          <h2 class="text-lg font-bold text-slate-900">Panel Pengelolaan Ujian</h2>
-          <p id="examFocusSummary" class="text-xs sm:text-sm text-slate-600 mt-0.5">
-            Paket Fokus: Memuat...
-          </p>
-        </div>
-        <div class="flex flex-wrap items-center gap-2">
-          <button type="button" onclick="refreshAllData()" class="px-3.5 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-semibold transition">
-            Muat Ulang Data
-          </button>
-          <button id="btnPengaturanSupabase" type="button" onclick="openSupabaseModal()" class="px-3.5 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold transition">
-            Pengaturan Supabase
-          </button>
-        </div>
-      </div>
-
-      <!-- 8 Navigation Tabs -->
-      <nav class="flex flex-wrap gap-2 pt-1 border-t border-slate-100" aria-label="Navigasi Admin">
-        <button type="button" data-tab="monitoring" onclick="switchTab('monitoring')" class="admin-tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
-          1. Monitoring Realtime
-        </button>
-        <button type="button" data-tab="rekap" onclick="switchTab('rekap')" class="admin-tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
-          2. Rekap Online
-        </button>
-        <button type="button" data-tab="analisis" onclick="switchTab('analisis')" class="admin-tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-emerald-600 text-white shadow-sm transition">
-          3. Analisis Butir Soal
-        </button>
-        <button type="button" data-tab="kartu" onclick="switchTab('kartu')" class="admin-tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
-          4. Kartu Peserta
-        </button>
-        <button type="button" data-tab="akun" onclick="switchTab('akun')" class="admin-tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
-          5. Daftar Akun Siswa
-        </button>
-        <button type="button" data-tab="banksoal" onclick="switchTab('banksoal')" class="admin-tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
-          6. Bank Soal
-        </button>
-        <button type="button" data-tab="paket" onclick="switchTab('paket')" class="admin-tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
-          7. Paket Ujian
-        </button>
-        <button type="button" data-tab="kelolasiswa" onclick="switchTab('kelolasiswa')" class="admin-tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
-          8. Kelola Siswa/Peserta Ujian
-        </button>
-      </nav>
-    </section>
-
-    <!-- TAB 1: MONITORING REALTIME -->
-    <section id="tab-monitoring" class="tab-panel hidden bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6 space-y-4">
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h3 class="text-base sm:text-lg font-bold text-slate-900">Monitoring Sesi Ujian Realtime</h3>
-          <p class="text-xs text-slate-500">Pantau status pengerjaan peserta berdasarkan paket ujian aktif.</p>
-        </div>
-        <select id="monitoringExamFilter" onchange="renderMonitoringTab()" class="rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white"></select>
-      </div>
-      <div class="overflow-x-auto">
-        <table class="min-w-full text-sm text-left border-collapse">
-          <thead>
-            <tr class="border-b border-slate-200 text-xs font-semibold uppercase tracking-wider text-slate-500 bg-slate-50">
-              <th class="py-3 px-3">NISN / Kode</th>
-              <th class="py-3 px-3">Nama Peserta</th>
-              <th class="py-3 px-3">Kelas</th>
-              <th class="py-3 px-3">Status</th>
-              <th class="py-3 px-3">Skor Saat Ini</th>
-            </tr>
-          </thead>
-          <tbody id="monitoringTableBody" class="divide-y divide-slate-100"></tbody>
-        </table>
-      </div>
-    </section>
-
-    <!-- TAB 2: REKAP ONLINE -->
-    <section id="tab-rekap" class="tab-panel hidden bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6 space-y-4">
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h3 class="text-base sm:text-lg font-bold text-slate-900">Rekap Nilai Online</h3>
-          <p class="text-xs text-slate-500">Rekapitulasi nilai peserta pada paket ujian terpilih.</p>
-        </div>
-        <div class="flex flex-wrap items-center gap-2">
-          <select id="rekapExamFilter" onchange="renderRekapTab()" class="rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white"></select>
-          <button type="button" onclick="downloadRekapCsv()" class="px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold">
-            Download Rekap CSV
-          </button>
-        </div>
-      </div>
-      <div class="overflow-x-auto">
-        <table class="min-w-full text-sm text-left border-collapse">
-          <thead>
-            <tr class="border-b border-slate-200 text-xs font-semibold uppercase tracking-wider text-slate-500 bg-slate-50">
-              <th class="py-3 px-3">No</th>
-              <th class="py-3 px-3">NISN</th>
-              <th class="py-3 px-3">Nama Siswa</th>
-              <th class="py-3 px-3">Kelas</th>
-              <th class="py-3 px-3">Benar</th>
-              <th class="py-3 px-3">Nilai Akhir</th>
-            </tr>
-          </thead>
-          <tbody id="rekapTableBody" class="divide-y divide-slate-100"></tbody>
-        </table>
-      </div>
-    </section>
-
-    <!-- TAB 3: ANALISIS BUTIR SOAL (DEFAULT ACTIVE) -->
-    <section id="tab-analisis" class="tab-panel bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6 space-y-5">
-      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 border-b border-slate-100 pb-4">
-        <div>
-          <h3 class="text-lg font-bold text-slate-900">Analisis Butir Soal</h3>
-          <p class="text-xs sm:text-sm text-slate-500">
-            Persentase jawaban benar per nomor soal dengan poin otomatis (total 100 dibagi jumlah soal diujikan).
-          </p>
-        </div>
-        <div class="flex flex-wrap items-center gap-2.5">
-          <select id="analisisExamFilter" onchange="setFocusedExam(this.value)" class="rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white font-medium text-slate-700"></select>
-          <button type="button" onclick="renderAnalisisButirSoal()" class="px-3.5 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-semibold transition">
-            Hitung Ulang Analisis
-          </button>
-          <button type="button" onclick="downloadAnalisisCsv()" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition inline-flex items-center gap-1.5">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V4"></path>
-            </svg>
-            Download CSV
-          </button>
-        </div>
-      </div>
-
-      <!-- Ringkasan Kualifikasi Opsi A -->
-      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-        <div class="rounded-xl border border-emerald-200 bg-emerald-50/70 px-3.5 py-2.5">
-          <div class="font-bold text-emerald-800">Sangat Baik</div>
-          <div class="text-emerald-700 mt-0.5">Ketepatan 76% – 100%</div>
-        </div>
-        <div class="rounded-xl border border-sky-200 bg-sky-50/70 px-3.5 py-2.5">
-          <div class="font-bold text-sky-800">Baik</div>
-          <div class="text-sky-700 mt-0.5">Ketepatan 51% – 75%</div>
-        </div>
-        <div class="rounded-xl border border-amber-200 bg-amber-50/70 px-3.5 py-2.5">
-          <div class="font-bold text-amber-800">Cukup</div>
-          <div class="text-amber-700 mt-0.5">Ketepatan 26% – 50%</div>
-        </div>
-        <div class="rounded-xl border border-rose-200 bg-rose-50/70 px-3.5 py-2.5">
-          <div class="font-bold text-rose-800">Kurang</div>
-          <div class="text-rose-700 mt-0.5">Ketepatan 0% – 25%</div>
-        </div>
-      </div>
-
-      <!-- Tabel Analisis Butir Soal -->
-      <div class="overflow-x-auto">
-        <table class="min-w-full text-sm text-left border-collapse">
-          <thead>
-            <tr class="border-b border-slate-200 text-xs font-semibold uppercase tracking-wider text-slate-500 bg-slate-50">
-              <th class="py-3 px-3">NO. SOAL</th>
-              <th class="py-3 px-3">TIPE</th>
-              <th class="py-3 px-3">KUNCI</th>
-              <th class="py-3 px-3">POIN OTOMATIS</th>
-              <th class="py-3 px-3">MENJAWAB</th>
-              <th class="py-3 px-3">BENAR</th>
-              <th class="py-3 px-3">% KETEPATAN</th>
-              <th class="py-3 px-3">KUALIFIKASI</th>
-            </tr>
-          </thead>
-          <tbody id="analisisTableBody" class="divide-y divide-slate-100"></tbody>
-        </table>
-      </div>
-    </section>
-
-    <!-- TAB 4: KARTU PESERTA -->
-    <section id="tab-kartu" class="tab-panel hidden bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6 space-y-4">
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h3 class="text-base sm:text-lg font-bold text-slate-900">Kartu Peserta Ujian</h3>
-          <p class="text-xs text-slate-500">Cetak kartu login peserta ujian SMPN 13 Bandar Lampung.</p>
-        </div>
-        <button type="button" onclick="window.print()" class="px-3.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold">
-          Cetak Kartu
-        </button>
-      </div>
-      <div id="kartuGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
-    </section>
-
-    <!-- TAB 5: DAFTAR AKUN SISWA -->
-    <section id="tab-akun" class="tab-panel hidden bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6 space-y-4">
-      <div>
-        <h3 class="text-base sm:text-lg font-bold text-slate-900">Daftar Akun Siswa</h3>
-        <p class="text-xs text-slate-500">Data akun siswa yang terdaftar pada database.</p>
-      </div>
-      <div class="overflow-x-auto">
-        <table class="min-w-full text-sm text-left border-collapse">
-          <thead>
-            <tr class="border-b border-slate-200 text-xs font-semibold uppercase tracking-wider text-slate-500 bg-slate-50">
-              <th class="py-3 px-3">NISN</th>
-              <th class="py-3 px-3">Nama</th>
-              <th class="py-3 px-3">Kelas</th>
-              <th class="py-3 px-3">Password / Kode</th>
-            </tr>
-          </thead>
-          <tbody id="akunTableBody" class="divide-y divide-slate-100"></tbody>
-        </table>
-      </div>
-    </section>
-
-    <!-- TAB 6: BANK SOAL -->
-    <section id="tab-banksoal" class="tab-panel hidden bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6 space-y-6">
-      <div class="space-y-4 border-b border-slate-200 pb-6">
-        <div>
-          <h3 class="text-lg font-bold text-slate-900">Bank Soal Terpadu — Import Word (.docx) + Gambar</h3>
-          <p class="text-xs sm:text-sm text-slate-500">
-            Seluruh soal dari semua paket ditampilkan menyatu di bawah. Pisahkan soal dengan <code class="bg-slate-100 px-1.5 py-0.5 rounded">---SOAL---</code>, <code class="bg-slate-100 px-1.5 py-0.5 rounded">===</code>, atau nomor urut (<code class="bg-slate-100 px-1.5 py-0.5 rounded">1., 2.</code>). Tulis opsi <code class="bg-slate-100 px-1.5 py-0.5 rounded">A. ... s.d. E. ...</code> dan kunci <code class="bg-slate-100 px-1.5 py-0.5 rounded">KUNCI: A</code>. Gambar di Word otomatis terbaca.
-          </p>
-        </div>
-
-        <div class="max-w-md">
-          <label class="block text-xs font-semibold text-slate-700 mb-1.5">Paket Tujuan Impor / Kelola</label>
-          <select id="importTargetExamSelect" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white"></select>
-        </div>
-
-        <div class="flex flex-wrap items-center gap-3">
-          <input id="docxFileInput" type="file" accept=".docx"
-            class="block text-sm text-slate-600 file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-slate-900 file:text-white hover:file:bg-slate-800" />
-        </div>
-
-        <div class="flex flex-wrap items-center gap-2.5">
-          <button id="btnImportDocx" type="button" onclick="handleImportDocx()" class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold">
-            Proses &amp; Tambahkan Soal
-          </button>
-          <button type="button" onclick="removeDuplicateQuestionsInSelectedExam()" class="px-3.5 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-semibold">
-            Hapus Soal Dobel (Paket Terpilih)
-          </button>
-          <button type="button" onclick="clearSelectedExamQuestions()" class="px-3.5 py-2 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs sm:text-sm font-semibold">
-            Kosongkan Soal Paket Terpilih
-          </button>
-        </div>
-
-        <p id="importStatusMessage" class="text-sm font-medium text-emerald-700"></p>
-      </div>
-
-      <!-- Daftar Bank Soal Menyatu -->
-      <div class="space-y-4">
-        <div class="flex flex-wrap items-center justify-between gap-3">
+    <!-- Top Navbar -->
+    <header class="bg-gradient-to-r from-indigo-950 via-indigo-900 to-slate-900 text-white shadow-md">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-4">
+        <div class="flex items-center gap-3.5">
+          <span class="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-extrabold tracking-wider uppercase bg-indigo-500/25 border border-indigo-400/40 text-indigo-100">
+            CBT SMPN 13 BDL
+          </span>
           <div>
-            <h4 id="bankSoalCounterTitle" class="text-lg font-bold text-slate-900">Semua Soal di Bank Soal (0 / 0)</h4>
-            <p id="bankSoalCounterSubtitle" class="text-xs text-slate-500">Menampilkan seluruh soal menyatu dari paket ujian.</p>
+            <h1 class="text-lg sm:text-xl font-bold tracking-tight">Dasbor Admin &amp; Guru — CBT SMPN 13 Bandar Lampung</h1>
+            <div class="flex items-center gap-2 mt-1">
+              <span id="supabaseStatusBadge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-500/20 text-amber-200 border border-amber-400/40 transition">
+                <span id="supabaseStatusDot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+                <span id="connectionStatusText">Memeriksa koneksi Supabase...</span>
+              </span>
+            </div>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="lockDashboard()" class="px-3.5 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition">
+            Kunci Dasbor
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
+
+      <!-- Panel Pengelolaan Ujian -->
+      <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6 space-y-5">
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+          <div>
+            <h2 class="text-lg font-bold text-slate-900">Panel Pengelolaan Ujian</h2>
+            <p id="examFocusSummary" class="text-xs sm:text-sm text-slate-600 mt-0.5">
+              Paket Fokus: Memuat...
+            </p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
-            <select id="bankSoalFilterSelect" onchange="renderBankSoalList()" class="rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white"></select>
-            <button type="button" onclick="refreshAllData()" class="px-3.5 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-semibold">
-              Muat Ulang Soal
+            <button type="button" onclick="refreshAllData()" class="px-3.5 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-semibold transition">
+              Muat Ulang Data
+            </button>
+            <button id="btnPengaturanSupabase" type="button" onclick="openSupabaseModal()" class="px-3.5 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold transition">
+              Pengaturan Supabase
             </button>
           </div>
         </div>
 
-        <div id="bankSoalListContainer" class="space-y-4"></div>
-      </div>
-    </section>
+        <!-- 8 Navigation Tabs -->
+        <nav class="flex flex-wrap gap-2 pt-1 border-t border-slate-100" aria-label="Navigasi Admin">
+          <button type="button" data-tab="monitoring" onclick="switchTab('monitoring')" class="admin-tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+            1. Monitoring Realtime
+          </button>
+          <button type="button" data-tab="rekap" onclick="switchTab('rekap')" class="admin-tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+            2. Rekap Online
+          </button>
+          <button type="button" data-tab="analisis" onclick="switchTab('analisis')" class="admin-tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-emerald-600 text-white shadow-sm transition">
+            3. Analisis Butir Soal
+          </button>
+          <button type="button" data-tab="kartu" onclick="switchTab('kartu')" class="admin-tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+            4. Kartu Peserta
+          </button>
+          <button type="button" data-tab="akun" onclick="switchTab('akun')" class="admin-tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+            5. Daftar Akun Siswa
+          </button>
+          <button type="button" data-tab="banksoal" onclick="switchTab('banksoal')" class="admin-tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+            6. Bank Soal
+          </button>
+          <button type="button" data-tab="paket" onclick="switchTab('paket')" class="admin-tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+            7. Paket Ujian
+          </button>
+          <button type="button" data-tab="kelolasiswa" onclick="switchTab('kelolasiswa')" class="admin-tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+            8. Kelola Siswa/Peserta Ujian
+          </button>
+        </nav>
+      </section>
 
-    <!-- TAB 7: PAKET UJIAN -->
-    <section id="tab-paket" class="tab-panel hidden bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6 space-y-4">
-      <div>
-        <h3 class="text-base sm:text-lg font-bold text-slate-900">Pengaturan Paket Ujian</h3>
-        <p class="text-xs text-slate-500">Atur jumlah soal diujikan, durasi, dan paket fokus.</p>
-      </div>
-      <div id="paketListContainer" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
-    </section>
+      <!-- TAB 1: MONITORING REALTIME -->
+      <section id="tab-monitoring" class="tab-panel hidden bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 class="text-base sm:text-lg font-bold text-slate-900">Monitoring Sesi Ujian Realtime</h3>
+            <p class="text-xs text-slate-500">Pantau status pengerjaan peserta berdasarkan paket ujian aktif.</p>
+          </div>
+          <select id="monitoringExamFilter" onchange="renderMonitoringTab()" class="rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white"></select>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="min-w-full text-sm text-left border-collapse">
+            <thead>
+              <tr class="border-b border-slate-200 text-xs font-semibold uppercase tracking-wider text-slate-500 bg-slate-50">
+                <th class="py-3 px-3">NISN / Kode</th>
+                <th class="py-3 px-3">Nama Peserta</th>
+                <th class="py-3 px-3">Kelas</th>
+                <th class="py-3 px-3">Status</th>
+                <th class="py-3 px-3">Skor Saat Ini</th>
+              </tr>
+            </thead>
+            <tbody id="monitoringTableBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </section>
 
-    <!-- TAB 8: KELOLA SISWA / PESERTA UJIAN -->
-    <section id="tab-kelolasiswa" class="tab-panel hidden bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6 space-y-4">
-      <div>
-        <h3 class="text-base sm:text-lg font-bold text-slate-900">Kelola Siswa / Peserta Ujian</h3>
-        <p class="text-xs text-slate-500">Tambah atau kelola peserta ujian.</p>
-      </div>
-      <form onsubmit="addStudentRecord(event)" class="grid grid-cols-1 sm:grid-cols-4 gap-3 bg-slate-50 p-4 rounded-xl border border-slate-200">
-        <input id="newStudentNisn" type="text" required placeholder="NISN" class="rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white" />
-        <input id="newStudentName" type="text" required placeholder="Nama Lengkap" class="rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white" />
-        <input id="newStudentClass" type="text" required placeholder="Kelas (mis. 9A)" class="rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white" />
-        <button type="submit" class="rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold px-4 py-2">
-          Tambah Peserta
-        </button>
-      </form>
-      <div id="kelolaSiswaInfo" class="text-xs text-slate-600"></div>
-    </section>
+      <!-- TAB 2: REKAP ONLINE -->
+      <section id="tab-rekap" class="tab-panel hidden bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 class="text-base sm:text-lg font-bold text-slate-900">Rekap Nilai Online</h3>
+            <p class="text-xs text-slate-500">Rekapitulasi nilai peserta pada paket ujian terpilih.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="rekapExamFilter" onchange="renderRekapTab()" class="rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white"></select>
+            <button type="button" onclick="downloadRekapCsv()" class="px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold">
+              Download Rekap CSV
+            </button>
+          </div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="min-w-full text-sm text-left border-collapse">
+            <thead>
+              <tr class="border-b border-slate-200 text-xs font-semibold uppercase tracking-wider text-slate-500 bg-slate-50">
+                <th class="py-3 px-3">No</th>
+                <th class="py-3 px-3">NISN</th>
+                <th class="py-3 px-3">Nama Siswa</th>
+                <th class="py-3 px-3">Kelas</th>
+                <th class="py-3 px-3">Benar</th>
+                <th class="py-3 px-3">Nilai Akhir</th>
+              </tr>
+            </thead>
+            <tbody id="rekapTableBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </section>
 
-  </main>
+      <!-- TAB 3: ANALISIS BUTIR SOAL -->
+      <section id="tab-analisis" class="tab-panel bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6 space-y-5">
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 border-b border-slate-100 pb-4">
+          <div>
+            <h3 class="text-lg font-bold text-slate-900">Analisis Butir Soal</h3>
+            <p class="text-xs sm:text-sm text-slate-500">
+              Persentase jawaban benar per nomor soal dengan poin otomatis (total 100 dibagi jumlah soal diujikan).
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2.5">
+            <select id="analisisExamFilter" onchange="setFocusedExam(this.value)" class="rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white font-medium text-slate-700"></select>
+            <button type="button" onclick="renderAnalisisButirSoal()" class="px-3.5 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-semibold transition">
+              Hitung Ulang Analisis
+            </button>
+            <button type="button" onclick="downloadAnalisisCsv()" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition inline-flex items-center gap-1.5">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V4"></path>
+              </svg>
+              Download CSV
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+          <div class="rounded-xl border border-emerald-200 bg-emerald-50/70 px-3.5 py-2.5">
+            <div class="font-bold text-emerald-800">Sangat Baik</div>
+            <div class="text-emerald-700 mt-0.5">Ketepatan 76% – 100%</div>
+          </div>
+          <div class="rounded-xl border border-sky-200 bg-sky-50/70 px-3.5 py-2.5">
+            <div class="font-bold text-sky-800">Baik</div>
+            <div class="text-sky-700 mt-0.5">Ketepatan 51% – 75%</div>
+          </div>
+          <div class="rounded-xl border border-amber-200 bg-amber-50/70 px-3.5 py-2.5">
+            <div class="font-bold text-amber-800">Cukup</div>
+            <div class="text-amber-700 mt-0.5">Ketepatan 26% – 50%</div>
+          </div>
+          <div class="rounded-xl border border-rose-200 bg-rose-50/70 px-3.5 py-2.5">
+            <div class="font-bold text-rose-800">Kurang</div>
+            <div class="text-rose-700 mt-0.5">Ketepatan 0% – 25%</div>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="min-w-full text-sm text-left border-collapse">
+            <thead>
+              <tr class="border-b border-slate-200 text-xs font-semibold uppercase tracking-wider text-slate-500 bg-slate-50">
+                <th class="py-3 px-3">NO. SOAL</th>
+                <th class="py-3 px-3">TIPE</th>
+                <th class="py-3 px-3">KUNCI</th>
+                <th class="py-3 px-3">POIN OTOMATIS</th>
+                <th class="py-3 px-3">MENJAWAB</th>
+                <th class="py-3 px-3">BENAR</th>
+                <th class="py-3 px-3">% KETEPATAN</th>
+                <th class="py-3 px-3">KUALIFIKASI</th>
+              </tr>
+            </thead>
+            <tbody id="analisisTableBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- TAB 4: KARTU PESERTA -->
+      <section id="tab-kartu" class="tab-panel hidden bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 class="text-base sm:text-lg font-bold text-slate-900">Kartu Peserta Ujian</h3>
+            <p class="text-xs text-slate-500">Cetak kartu login peserta ujian CBT SMPN 13 Bandar Lampung.</p>
+          </div>
+          <button type="button" onclick="window.print()" class="px-3.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold">
+            Cetak Kartu
+          </button>
+        </div>
+        <div id="kartuGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+      </section>
+
+      <!-- TAB 5: DAFTAR AKUN SISWA -->
+      <section id="tab-akun" class="tab-panel hidden bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6 space-y-4">
+        <div>
+          <h3 class="text-base sm:text-lg font-bold text-slate-900">Daftar Akun Siswa</h3>
+          <p class="text-xs text-slate-500">Data akun siswa yang terdaftar pada database.</p>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="min-w-full text-sm text-left border-collapse">
+            <thead>
+              <tr class="border-b border-slate-200 text-xs font-semibold uppercase tracking-wider text-slate-500 bg-slate-50">
+                <th class="py-3 px-3">NISN</th>
+                <th class="py-3 px-3">Nama</th>
+                <th class="py-3 px-3">Kelas</th>
+                <th class="py-3 px-3">Password / Kode</th>
+              </tr>
+            </thead>
+            <tbody id="akunTableBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- TAB 6: BANK SOAL -->
+      <section id="tab-banksoal" class="tab-panel hidden bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6 space-y-6">
+        <div class="space-y-4 border-b border-slate-200 pb-6">
+          <div>
+            <h3 class="text-lg font-bold text-slate-900">Bank Soal Terpadu — Import Word (.docx) + Gambar</h3>
+            <p class="text-xs sm:text-sm text-slate-500">
+              Seluruh soal dari semua paket ditampilkan menyatu di bawah. Pisahkan soal dengan <code class="bg-slate-100 px-1.5 py-0.5 rounded">---SOAL---</code>, <code class="bg-slate-100 px-1.5 py-0.5 rounded">===</code>, atau nomor urut (<code class="bg-slate-100 px-1.5 py-0.5 rounded">1., 2.</code>). Tulis opsi <code class="bg-slate-100 px-1.5 py-0.5 rounded">A. ... s.d. E. ...</code> dan kunci <code class="bg-slate-100 px-1.5 py-0.5 rounded">KUNCI: A</code>. Gambar di Word otomatis terbaca.
+            </p>
+          </div>
+
+          <div class="max-w-md">
+            <label class="block text-xs font-semibold text-slate-700 mb-1.5">Paket Tujuan Impor / Kelola</label>
+            <select id="importTargetExamSelect" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white"></select>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-3">
+            <input id="docxFileInput" type="file" accept=".docx"
+              class="block text-sm text-slate-600 file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-slate-900 file:text-white hover:file:bg-slate-800" />
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2.5">
+            <button id="btnImportDocx" type="button" onclick="handleImportDocx()" class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold">
+              Proses &amp; Tambahkan Soal
+            </button>
+            <button type="button" onclick="removeDuplicateQuestionsInSelectedExam()" class="px-3.5 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-semibold">
+              Hapus Soal Dobel (Paket Terpilih)
+            </button>
+            <button type="button" onclick="clearSelectedExamQuestions()" class="px-3.5 py-2 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs sm:text-sm font-semibold">
+              Kosongkan Soal Paket Terpilih
+            </button>
+          </div>
+
+          <p id="importStatusMessage" class="text-sm font-medium text-emerald-700"></p>
+        </div>
+
+        <div class="space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h4 id="bankSoalCounterTitle" class="text-lg font-bold text-slate-900">Semua Soal di Bank Soal (0 / 0)</h4>
+              <p id="bankSoalCounterSubtitle" class="text-xs text-slate-500">Menampilkan seluruh soal menyatu dari paket ujian.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <select id="bankSoalFilterSelect" onchange="renderBankSoalList()" class="rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white"></select>
+              <button type="button" onclick="refreshAllData()" class="px-3.5 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-semibold">
+                Muat Ulang Soal
+              </button>
+            </div>
+          </div>
+
+          <div id="bankSoalListContainer" class="space-y-4"></div>
+        </div>
+      </section>
+
+      <!-- TAB 7: PAKET UJIAN -->
+      <section id="tab-paket" class="tab-panel hidden bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6 space-y-4">
+        <div>
+          <h3 class="text-base sm:text-lg font-bold text-slate-900">Pengaturan Paket Ujian</h3>
+          <p class="text-xs text-slate-500">Atur jumlah soal diujikan, durasi, dan paket fokus.</p>
+        </div>
+        <div id="paketListContainer" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+      </section>
+
+      <!-- TAB 8: KELOLA SISWA / PESERTA UJIAN -->
+      <section id="tab-kelolasiswa" class="tab-panel hidden bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6 space-y-4">
+        <div>
+          <h3 class="text-base sm:text-lg font-bold text-slate-900">Kelola Siswa / Peserta Ujian</h3>
+          <p class="text-xs text-slate-500">Tambah atau kelola peserta ujian.</p>
+        </div>
+        <form onsubmit="addStudentRecord(event)" class="grid grid-cols-1 sm:grid-cols-4 gap-3 bg-slate-50 p-4 rounded-xl border border-slate-200">
+          <input id="newStudentNisn" type="text" required placeholder="NISN" class="rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white" />
+          <input id="newStudentName" type="text" required placeholder="Nama Lengkap" class="rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white" />
+          <input id="newStudentClass" type="text" required placeholder="Kelas (mis. 9A)" class="rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white" />
+          <button type="submit" class="rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold px-4 py-2">
+            Tambah Peserta
+          </button>
+        </form>
+        <div id="kelolaSiswaInfo" class="text-xs text-slate-600"></div>
+      </section>
+
+    </main>
+  </div>
 
   <script>
     var DEFAULT_SUPABASE_URL = 'https://wnrwmguaybmpvujkrkwk.supabase.co';
     var DEFAULT_SUPABASE_ANON_KEY = '';
+    var DEFAULT_ADMIN_PASS = 'cbt13';
 
     var supabaseClient = null;
     var state = {
@@ -398,6 +453,85 @@
       focusedExamId: null,
       connectedToSupabase: false
     };
+
+    function getAdminPassword() {
+      return localStorage.getItem('cbt_smpn13_admin_pass') || DEFAULT_ADMIN_PASS;
+    }
+
+    function showLoginGate(clearInput) {
+      var gate = document.getElementById('loginGateScreen');
+      var wrapper = document.getElementById('dashboardWrapper');
+      var input = document.getElementById('loginPasswordInput');
+      var err = document.getElementById('loginErrorMsg');
+
+      if (wrapper) {
+        wrapper.classList.add('hidden');
+        wrapper.classList.remove('flex');
+      }
+      if (gate) {
+        gate.classList.remove('hidden');
+        gate.classList.add('flex');
+      }
+      if (err) err.classList.add('hidden');
+      if (input) {
+        if (clearInput) input.value = '';
+        setTimeout(function() { input.focus(); }, 50);
+      }
+    }
+
+    function unlockDashboardView() {
+      var gate = document.getElementById('loginGateScreen');
+      var wrapper = document.getElementById('dashboardWrapper');
+      if (gate) {
+        gate.classList.add('hidden');
+        gate.classList.remove('flex');
+      }
+      if (wrapper) {
+        wrapper.classList.remove('hidden');
+        wrapper.classList.add('flex');
+      }
+    }
+
+    function handleDashboardLogin(e) {
+      e.preventDefault();
+      var input = document.getElementById('loginPasswordInput');
+      var err = document.getElementById('loginErrorMsg');
+      var entered = input ? input.value : '';
+
+      if (entered === getAdminPassword()) {
+        sessionStorage.setItem('cbt_smpn13_unlocked', '1');
+        if (err) err.classList.add('hidden');
+        unlockDashboardView();
+        initSupabaseAndLoad();
+      } else {
+        if (err) err.classList.remove('hidden');
+        if (input) {
+          input.select();
+          input.focus();
+        }
+      }
+    }
+
+    function resetDefaultPasswordPrompt() {
+      var currentPass = prompt('Masukkan password saat ini:');
+      if (currentPass === null) return;
+      if (currentPass !== getAdminPassword()) {
+        alert('Password saat ini tidak sesuai.');
+        return;
+      }
+      var nextPass = prompt('Masukkan password baru:');
+      if (!nextPass || !nextPass.trim()) {
+        alert('Password baru tidak boleh kosong.');
+        return;
+      }
+      localStorage.setItem('cbt_smpn13_admin_pass', nextPass.trim());
+      alert('Password akses dasbor berhasil diperbarui.');
+    }
+
+    function lockDashboard() {
+      sessionStorage.removeItem('cbt_smpn13_unlocked');
+      showLoginGate(true);
+    }
 
     function setSupabaseVisualStatus(mode, message) {
       var badge = document.getElementById('supabaseStatusBadge');
@@ -475,18 +609,6 @@
       localStorage.setItem('cbt_supabase_key', key);
       closeSupabaseModal();
       initSupabaseAndLoad();
-    }
-
-    function lockDashboard() {
-      if (confirm('Kunci dasbor admin saat ini?')) {
-        document.body.innerHTML =
-          '<div class="min-h-screen flex items-center justify-center bg-slate-900 p-6 text-center text-white">' +
-          '<div class="max-w-md space-y-4 bg-slate-800 p-8 rounded-2xl border border-slate-700">' +
-          '<h2 class="text-xl font-bold">Dasbor Terkunci</h2>' +
-          '<p class="text-sm text-slate-300">Muat ulang halaman untuk membuka kembali Dasbor Admin &amp; Guru SMPN 13 Bandar Lampung.</p>' +
-          '<button type="button" onclick="location.reload()" class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-sm font-semibold">Buka Kembali</button>' +
-          '</div></div>';
-      }
     }
 
     function switchTab(tabName) {
@@ -801,7 +923,7 @@
 
       var sep = ';';
       var lines = [
-        ['SMPN 13 BANDAR LAMPUNG - ANALISIS BUTIR SOAL'].map(csvCell).join(sep),
+        ['CBT SMPN 13 BANDAR LAMPUNG - ANALISIS BUTIR SOAL'].map(csvCell).join(sep),
         ['Paket Ujian', exam.title || exam.id].map(csvCell).join(sep),
         ['Standar Kualifikasi (Opsi A)', 'Sangat Baik (76-100%); Baik (51-75%); Cukup (26-50%); Kurang (0-25%)'].map(csvCell).join(sep),
         '',
@@ -1382,7 +1504,12 @@
 
     document.addEventListener('DOMContentLoaded', function() {
       switchTab('analisis');
-      initSupabaseAndLoad();
+      if (sessionStorage.getItem('cbt_smpn13_unlocked') === '1') {
+        unlockDashboardView();
+        initSupabaseAndLoad();
+      } else {
+        showLoginGate(true);
+      }
     });
   </script>
 </body>
