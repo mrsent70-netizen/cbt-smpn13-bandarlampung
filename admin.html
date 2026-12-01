@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Dasbor Admin & Guru — SMPN 13 Bandar Lampung</title>
+  <title>Dasbor Admin &amp; Guru — SMPN 13 Bandar Lampung</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js"></script>
@@ -41,14 +41,14 @@
 <body class="min-h-screen flex flex-col">
 
   <!-- Modal Pengaturan Supabase -->
-  <div id="supabaseModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
+  <div id="supabaseModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 p-4">
     <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-lg w-full p-6 space-y-4">
       <div class="flex items-center justify-between border-b border-slate-100 pb-3">
         <div>
           <h3 class="text-lg font-bold text-slate-900">Pengaturan Koneksi Supabase</h3>
-          <p class="text-xs text-slate-500">Simpan URL & Anon Key proyek Supabase untuk dasbor CBT.</p>
+          <p class="text-xs text-slate-500">Simpan URL &amp; Anon Key proyek Supabase untuk dasbor CBT.</p>
         </div>
-        <button onclick="closeSupabaseModal()" class="text-slate-400 hover:text-slate-700 text-xl font-bold px-2">&times;</button>
+        <button type="button" onclick="closeSupabaseModal()" class="text-slate-400 hover:text-slate-700 text-xl font-bold px-2">&times;</button>
       </div>
       <div class="space-y-3">
         <div>
@@ -63,11 +63,11 @@
         </div>
       </div>
       <div class="flex justify-end gap-2 pt-2">
-        <button onclick="closeSupabaseModal()" class="px-4 py-2 rounded-lg border border-slate-300 text-sm font-medium text-slate-700 hover:bg-slate-50">
+        <button type="button" onclick="closeSupabaseModal()" class="px-4 py-2 rounded-lg border border-slate-300 text-sm font-medium text-slate-700 hover:bg-slate-50">
           Batal
         </button>
-        <button onclick="saveSupabaseConfig()" class="px-4 py-2 rounded-lg bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700">
-          Simpan & Hubungkan
+        <button type="button" onclick="saveSupabaseConfig()" class="px-4 py-2 rounded-lg bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700">
+          Simpan &amp; Hubungkan
         </button>
       </div>
     </div>
@@ -86,7 +86,7 @@
         </div>
       </div>
       <div class="flex items-center gap-2">
-        <button onclick="lockDashboard()" class="px-3.5 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-semibold shadow-xs transition">
+        <button type="button" onclick="lockDashboard()" class="px-3.5 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition">
           Kunci Dasbor
         </button>
       </div>
@@ -97,7 +97,7 @@
   <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
 
     <!-- Panel Pengelolaan Ujian -->
-    <section class="bg-white rounded-2xl shadow-xs border border-slate-200 p-5 sm:p-6 space-y-5">
+    <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6 space-y-5">
       <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
         <div>
           <h2 class="text-lg font-bold text-slate-900">Panel Pengelolaan Ujian</h2>
@@ -106,10 +106,10 @@
           </p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
-          <button onclick="refreshAllData()" class="px-3.5 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-semibold transition">
+          <button type="button" onclick="refreshAllData()" class="px-3.5 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-semibold transition">
             Muat Ulang Data
           </button>
-          <button onclick="openSupabaseModal()" class="px-3.5 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold transition">
+          <button type="button" onclick="openSupabaseModal()" class="px-3.5 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold transition">
             Pengaturan Supabase
           </button>
         </div>
@@ -117,35 +117,35 @@
 
       <!-- 8 Navigation Tabs -->
       <nav class="flex flex-wrap gap-2 pt-1 border-t border-slate-100" aria-label="Navigasi Admin">
-        <button data-tab="monitoring" onclick="switchTab('monitoring')" class="admin-tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+        <button type="button" data-tab="monitoring" onclick="switchTab('monitoring')" class="admin-tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
           1. Monitoring Realtime
         </button>
-        <button data-tab="rekap" onclick="switchTab('rekap')" class="admin-tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+        <button type="button" data-tab="rekap" onclick="switchTab('rekap')" class="admin-tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
           2. Rekap Online
         </button>
-        <button data-tab="analisis" onclick="switchTab('analisis')" class="admin-tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-emerald-600 text-white shadow-xs transition">
+        <button type="button" data-tab="analisis" onclick="switchTab('analisis')" class="admin-tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-emerald-600 text-white shadow-sm transition">
           3. Analisis Butir Soal
         </button>
-        <button data-tab="kartu" onclick="switchTab('kartu')" class="admin-tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+        <button type="button" data-tab="kartu" onclick="switchTab('kartu')" class="admin-tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
           4. Kartu Peserta
         </button>
-        <button data-tab="akun" onclick="switchTab('akun')" class="admin-tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+        <button type="button" data-tab="akun" onclick="switchTab('akun')" class="admin-tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
           5. Daftar Akun Siswa
         </button>
-        <button data-tab="banksoal" onclick="switchTab('banksoal')" class="admin-tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+        <button type="button" data-tab="banksoal" onclick="switchTab('banksoal')" class="admin-tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
           6. Bank Soal
         </button>
-        <button data-tab="paket" onclick="switchTab('paket')" class="admin-tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+        <button type="button" data-tab="paket" onclick="switchTab('paket')" class="admin-tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
           7. Paket Ujian
         </button>
-        <button data-tab="kelolasiswa" onclick="switchTab('kelolasiswa')" class="admin-tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+        <button type="button" data-tab="kelolasiswa" onclick="switchTab('kelolasiswa')" class="admin-tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
           8. Kelola Siswa/Peserta Ujian
         </button>
       </nav>
     </section>
 
     <!-- TAB 1: MONITORING REALTIME -->
-    <section id="tab-monitoring" class="tab-panel hidden bg-white rounded-2xl shadow-xs border border-slate-200 p-5 sm:p-6 space-y-4">
+    <section id="tab-monitoring" class="tab-panel hidden bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6 space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h3 class="text-base sm:text-lg font-bold text-slate-900">Monitoring Sesi Ujian Realtime</h3>
@@ -170,7 +170,7 @@
     </section>
 
     <!-- TAB 2: REKAP ONLINE -->
-    <section id="tab-rekap" class="tab-panel hidden bg-white rounded-2xl shadow-xs border border-slate-200 p-5 sm:p-6 space-y-4">
+    <section id="tab-rekap" class="tab-panel hidden bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6 space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h3 class="text-base sm:text-lg font-bold text-slate-900">Rekap Nilai Online</h3>
@@ -178,7 +178,7 @@
         </div>
         <div class="flex flex-wrap items-center gap-2">
           <select id="rekapExamFilter" onchange="renderRekapTab()" class="rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white"></select>
-          <button onclick="downloadRekapCsv()" class="px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold">
+          <button type="button" onclick="downloadRekapCsv()" class="px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold">
             Download Rekap CSV
           </button>
         </div>
@@ -201,7 +201,7 @@
     </section>
 
     <!-- TAB 3: ANALISIS BUTIR SOAL (DEFAULT ACTIVE) -->
-    <section id="tab-analisis" class="tab-panel bg-white rounded-2xl shadow-xs border border-slate-200 p-5 sm:p-6 space-y-5">
+    <section id="tab-analisis" class="tab-panel bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6 space-y-5">
       <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 border-b border-slate-100 pb-4">
         <div>
           <h3 class="text-lg font-bold text-slate-900">Analisis Butir Soal</h3>
@@ -211,10 +211,10 @@
         </div>
         <div class="flex flex-wrap items-center gap-2.5">
           <select id="analisisExamFilter" onchange="setFocusedExam(this.value)" class="rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white font-medium text-slate-700"></select>
-          <button onclick="renderAnalisisButirSoal()" class="px-3.5 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-semibold transition">
+          <button type="button" onclick="renderAnalisisButirSoal()" class="px-3.5 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-semibold transition">
             Hitung Ulang Analisis
           </button>
-          <button onclick="downloadAnalisisCsv()" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold shadow-xs transition inline-flex items-center gap-1.5">
+          <button type="button" onclick="downloadAnalisisCsv()" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition inline-flex items-center gap-1.5">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V4"></path>
             </svg>
@@ -264,13 +264,13 @@
     </section>
 
     <!-- TAB 4: KARTU PESERTA -->
-    <section id="tab-kartu" class="tab-panel hidden bg-white rounded-2xl shadow-xs border border-slate-200 p-5 sm:p-6 space-y-4">
+    <section id="tab-kartu" class="tab-panel hidden bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6 space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h3 class="text-base sm:text-lg font-bold text-slate-900">Kartu Peserta Ujian</h3>
           <p class="text-xs text-slate-500">Cetak kartu login peserta ujian SMPN 13 Bandar Lampung.</p>
         </div>
-        <button onclick="window.print()" class="px-3.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold">
+        <button type="button" onclick="window.print()" class="px-3.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold">
           Cetak Kartu
         </button>
       </div>
@@ -278,7 +278,7 @@
     </section>
 
     <!-- TAB 5: DAFTAR AKUN SISWA -->
-    <section id="tab-akun" class="tab-panel hidden bg-white rounded-2xl shadow-xs border border-slate-200 p-5 sm:p-6 space-y-4">
+    <section id="tab-akun" class="tab-panel hidden bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6 space-y-4">
       <div>
         <h3 class="text-base sm:text-lg font-bold text-slate-900">Daftar Akun Siswa</h3>
         <p class="text-xs text-slate-500">Data akun siswa yang terdaftar pada database.</p>
@@ -299,7 +299,7 @@
     </section>
 
     <!-- TAB 6: BANK SOAL -->
-    <section id="tab-banksoal" class="tab-panel hidden bg-white rounded-2xl shadow-xs border border-slate-200 p-5 sm:p-6 space-y-6">
+    <section id="tab-banksoal" class="tab-panel hidden bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6 space-y-6">
       <div class="space-y-4 border-b border-slate-200 pb-6">
         <div>
           <h3 class="text-lg font-bold text-slate-900">Bank Soal Terpadu — Import Word (.docx) + Gambar</h3>
@@ -319,13 +319,13 @@
         </div>
 
         <div class="flex flex-wrap items-center gap-2.5">
-          <button id="btnImportDocx" onclick="handleImportDocx()" class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold">
+          <button id="btnImportDocx" type="button" onclick="handleImportDocx()" class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold">
             Proses &amp; Tambahkan Soal
           </button>
-          <button onclick="removeDuplicateQuestionsInSelectedExam()" class="px-3.5 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-semibold">
+          <button type="button" onclick="removeDuplicateQuestionsInSelectedExam()" class="px-3.5 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-semibold">
             Hapus Soal Dobel (Paket Terpilih)
           </button>
-          <button onclick="clearSelectedExamQuestions()" class="px-3.5 py-2 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs sm:text-sm font-semibold">
+          <button type="button" onclick="clearSelectedExamQuestions()" class="px-3.5 py-2 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs sm:text-sm font-semibold">
             Kosongkan Soal Paket Terpilih
           </button>
         </div>
@@ -342,7 +342,7 @@
           </div>
           <div class="flex flex-wrap items-center gap-2">
             <select id="bankSoalFilterSelect" onchange="renderBankSoalList()" class="rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white"></select>
-            <button onclick="refreshAllData()" class="px-3.5 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-semibold">
+            <button type="button" onclick="refreshAllData()" class="px-3.5 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-semibold">
               Muat Ulang Soal
             </button>
           </div>
@@ -353,7 +353,7 @@
     </section>
 
     <!-- TAB 7: PAKET UJIAN -->
-    <section id="tab-paket" class="tab-panel hidden bg-white rounded-2xl shadow-xs border border-slate-200 p-5 sm:p-6 space-y-4">
+    <section id="tab-paket" class="tab-panel hidden bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6 space-y-4">
       <div>
         <h3 class="text-base sm:text-lg font-bold text-slate-900">Pengaturan Paket Ujian</h3>
         <p class="text-xs text-slate-500">Atur jumlah soal diujikan, durasi, dan paket fokus.</p>
@@ -362,7 +362,7 @@
     </section>
 
     <!-- TAB 8: KELOLA SISWA / PESERTA UJIAN -->
-    <section id="tab-kelolasiswa" class="tab-panel hidden bg-white rounded-2xl shadow-xs border border-slate-200 p-5 sm:p-6 space-y-4">
+    <section id="tab-kelolasiswa" class="tab-panel hidden bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6 space-y-4">
       <div>
         <h3 class="text-base sm:text-lg font-bold text-slate-900">Kelola Siswa / Peserta Ujian</h3>
         <p class="text-xs text-slate-500">Tambah atau kelola peserta ujian.</p>
@@ -381,14 +381,11 @@
   </main>
 
   <script>
-    // =========================================================================
-    // KONFIGURASI SUPABASE & STATE GLOBAL
-    // =========================================================================
-    const DEFAULT_SUPABASE_URL = 'https://wnrwmguaybmpvujkrkwk.supabase.co';
-    const DEFAULT_SUPABASE_ANON_KEY = '';
+    var DEFAULT_SUPABASE_URL = 'https://wnrwmguaybmpvujkrkwk.supabase.co';
+    var DEFAULT_SUPABASE_ANON_KEY = '';
 
-    let supabaseClient = null;
-    let state = {
+    var supabaseClient = null;
+    var state = {
       exams: [],
       questions: [],
       students: [],
@@ -397,29 +394,29 @@
     };
 
     function getSupabaseConfig() {
-      const url = localStorage.getItem('cbt_supabase_url') || DEFAULT_SUPABASE_URL;
-      const key = localStorage.getItem('cbt_supabase_key') || DEFAULT_SUPABASE_ANON_KEY;
+      var url = localStorage.getItem('cbt_supabase_url') || DEFAULT_SUPABASE_URL;
+      var key = localStorage.getItem('cbt_supabase_key') || DEFAULT_SUPABASE_ANON_KEY;
       return { url: url.trim(), key: key.trim() };
     }
 
     function openSupabaseModal() {
-      const cfg = getSupabaseConfig();
+      var cfg = getSupabaseConfig();
       document.getElementById('cfgSupabaseUrl').value = cfg.url;
       document.getElementById('cfgSupabaseKey').value = cfg.key;
-      const modal = document.getElementById('supabaseModal');
+      var modal = document.getElementById('supabaseModal');
       modal.classList.remove('hidden');
       modal.classList.add('flex');
     }
 
     function closeSupabaseModal() {
-      const modal = document.getElementById('supabaseModal');
+      var modal = document.getElementById('supabaseModal');
       modal.classList.add('hidden');
       modal.classList.remove('flex');
     }
 
     function saveSupabaseConfig() {
-      const url = document.getElementById('cfgSupabaseUrl').value.trim();
-      const key = document.getElementById('cfgSupabaseKey').value.trim();
+      var url = document.getElementById('cfgSupabaseUrl').value.trim();
+      var key = document.getElementById('cfgSupabaseKey').value.trim();
       if (!url || !key) {
         alert('Mohon isi Supabase URL dan Anon Key terlebih dahulu.');
         return;
@@ -432,32 +429,27 @@
 
     function lockDashboard() {
       if (confirm('Kunci dasbor admin saat ini?')) {
-        document.body.innerHTML = `
-          <div class="min-h-screen flex items-center justify-center bg-slate-900 p-6 text-center text-white">
-            <div class="max-w-md space-y-4 bg-slate-800 p-8 rounded-2xl border border-slate-700">
-              <h2 class="text-xl font-bold">Dasbor Terkunci</h2>
-              <p class="text-sm text-slate-300">Muat ulang halaman untuk membuka kembali Dasbor Admin &amp; Guru SMPN 13 Bandar Lampung.</p>
-              <button onclick="location.reload()" class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-sm font-semibold">
-                Buka Kembali
-              </button>
-            </div>
-          </div>
-        `;
+        document.body.innerHTML =
+          '<div class="min-h-screen flex items-center justify-center bg-slate-900 p-6 text-center text-white">' +
+          '<div class="max-w-md space-y-4 bg-slate-800 p-8 rounded-2xl border border-slate-700">' +
+          '<h2 class="text-xl font-bold">Dasbor Terkunci</h2>' +
+          '<p class="text-sm text-slate-300">Muat ulang halaman untuk membuka kembali Dasbor Admin &amp; Guru SMPN 13 Bandar Lampung.</p>' +
+          '<button type="button" onclick="location.reload()" class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-sm font-semibold">Buka Kembali</button>' +
+          '</div></div>';
       }
     }
 
-    // =========================================================================
-    // NAVIGASI TAB
-    // =========================================================================
     function switchTab(tabName) {
-      document.querySelectorAll('.tab-panel').forEach(el => el.classList.add('hidden'));
-      const activePanel = document.getElementById('tab-' + tabName);
+      document.querySelectorAll('.tab-panel').forEach(function(el) {
+        el.classList.add('hidden');
+      });
+      var activePanel = document.getElementById('tab-' + tabName);
       if (activePanel) activePanel.classList.remove('hidden');
 
-      document.querySelectorAll('.admin-tab-btn').forEach(btn => {
-        const isCurrent = btn.getAttribute('data-tab') === tabName;
+      document.querySelectorAll('.admin-tab-btn').forEach(function(btn) {
+        var isCurrent = btn.getAttribute('data-tab') === tabName;
         btn.className = isCurrent
-          ? 'admin-tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-emerald-600 text-white shadow-xs transition'
+          ? 'admin-tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-emerald-600 text-white shadow-sm transition'
           : 'admin-tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition';
       });
 
@@ -471,11 +463,8 @@
       if (tabName === 'kelolasiswa') renderKelolaSiswaTab();
     }
 
-    // =========================================================================
-    // KUALIFIKASI BUTIR SOAL (OPSI A: 76-100%, 51-75%, 26-50%, 0-25%)
-    // =========================================================================
     function getQualificationOpsiA(percentage) {
-      const pct = Number(percentage) || 0;
+      var pct = Number(percentage) || 0;
       if (pct >= 76) {
         return {
           label: 'Sangat Baik',
@@ -500,32 +489,6 @@
       };
     }
 
-    // =========================================================================
-    // MUAT DATA DARI SUPABASE (DENGAN FALLBACK AMAN JIKA BELUM ADA KONEKSI)
-    // =========================================================================
-    async function initSupabaseAndLoad() {
-      const cfg = getSupabaseConfig();
-      const statusEl = document.getElementById('connectionStatusText');
-
-      if (!cfg.url || !cfg.key || !window.supabase) {
-        statusEl.textContent = 'Mode Pratinjau Lokal (Klik "Pengaturan Supabase" untuk menghubungkan database)';
-        seedFallbackDataIfEmpty();
-        renderAllViews();
-        return;
-      }
-
-      try {
-        supabaseClient = window.supabase.createClient(cfg.url, cfg.key);
-        statusEl.textContent = 'Terhubung ke Supabase Pro (Kustom)';
-        await refreshAllData();
-      } catch (err) {
-        console.error(err);
-        statusEl.textContent = 'Gagal terhubung ke Supabase — menampilkan data lokal';
-        seedFallbackDataIfEmpty();
-        renderAllViews();
-      }
-    }
-
     function seedFallbackDataIfEmpty() {
       if (state.exams.length === 0) {
         state.exams = [
@@ -537,39 +500,60 @@
         state.focusedExamId = state.exams[0].id;
       }
       if (state.questions.length === 0) {
-        const sampleKeys = [
-          'Benar – Benar – Salah',
+        var sampleKeys = [
+          'Benar - Benar - Salah',
           '1-Q, 2-R, 3-P, 4-S',
-          'Benar – Salah – Benar',
+          'Benar - Salah - Benar',
           '1-Q, 2-R, 3-P, 4-S',
-          'Benar – Benar – Salah',
+          'Benar - Benar - Salah',
           '1-Q, 2-P, 3-R, 4-S',
-          'Benar – Salah – Benar'
+          'Benar - Salah - Benar'
         ];
-        const generated = [];
-        for (let i = 1; i <= 30; i++) {
+        var generated = [];
+        for (var i = 1; i <= 30; i++) {
           generated.push({
             id: 'num-' + i,
             exam_id: 'numerasi-9',
             question_number: i,
             question_type: 'PG',
             answer_key: sampleKeys[(i - 1) % sampleKeys.length],
-            question_html: `<p><strong>[SOAL NUMERASI NO. ${i}]</strong> Contoh soal paket Numerasi Kelas 9.</p>`,
-            answers_json: {}
+            question_html: '<p><strong>[SOAL NUMERASI NO. ' + i + ']</strong> Contoh soal paket Numerasi Kelas 9.</p>'
           });
         }
-        for (let i = 1; i <= 30; i++) {
+        for (var j = 1; j <= 30; j++) {
           generated.push({
-            id: 'lit-' + i,
+            id: 'lit-' + j,
             exam_id: 'literasi-9',
-            question_number: i,
+            question_number: j,
             question_type: 'PG',
             answer_key: 'A',
-            question_html: `<p><strong>[SOAL LITERASI NO. ${i}]</strong> Contoh soal paket Literasi Kelas 9.</p>`,
-            answers_json: {}
+            question_html: '<p><strong>[SOAL LITERASI NO. ' + j + ']</strong> Contoh soal paket Literasi Kelas 9.</p>'
           });
         }
         state.questions = generated;
+      }
+    }
+
+    async function initSupabaseAndLoad() {
+      var cfg = getSupabaseConfig();
+      var statusEl = document.getElementById('connectionStatusText');
+
+      seedFallbackDataIfEmpty();
+      renderAllViews();
+
+      if (!cfg.url || !cfg.key || !window.supabase) {
+        statusEl.textContent = 'Mode Lokal / Pratinjau (Klik "Pengaturan Supabase" untuk menghubungkan)';
+        return;
+      }
+
+      try {
+        supabaseClient = window.supabase.createClient(cfg.url, cfg.key);
+        statusEl.textContent = 'Terhubung ke Supabase Pro (Kustom)';
+        await refreshAllData();
+      } catch (err) {
+        console.error(err);
+        statusEl.textContent = 'Gagal terhubung ke Supabase — menampilkan data lokal';
+        renderAllViews();
       }
     }
 
@@ -580,17 +564,22 @@
         return;
       }
 
-      const [examsRes, questionsRes, studentsRes, sessionsRes] = await Promise.all([
+      var results = await Promise.all([
         supabaseClient.from('exams').select('*').order('id', { ascending: true }),
         supabaseClient.from('questions').select('*').order('question_number', { ascending: true }),
         supabaseClient.from('students').select('*'),
         supabaseClient.from('exam_sessions').select('*')
       ]);
 
+      var examsRes = results[0];
+      var questionsRes = results[1];
+      var studentsRes = results[2];
+      var sessionsRes = results[3];
+
       if (!examsRes.error && Array.isArray(examsRes.data) && examsRes.data.length > 0) {
         state.exams = examsRes.data;
       }
-      if (!questionsRes.error && Array.isArray(questionsRes.data)) {
+      if (!questionsRes.error && Array.isArray(questionsRes.data) && questionsRes.data.length > 0) {
         state.questions = questionsRes.data;
       }
       if (!studentsRes.error && Array.isArray(studentsRes.data)) {
@@ -613,17 +602,21 @@
       renderAllViews();
     }
 
-    // =========================================================================
-    // KALKULASI & RENDER ANALISIS BUTIR SOAL + DOWNLOAD CSV
-    // =========================================================================
     function getExamQuestionsSorted(examId) {
       return state.questions
-        .filter(q => String(q.exam_id) === String(examId))
-        .sort((a, b) => (Number(a.question_number) || 0) - (Number(b.question_number) || 0));
+        .filter(function(q) { return String(q.exam_id) === String(examId); })
+        .sort(function(a, b) { return (Number(a.question_number) || 0) - (Number(b.question_number) || 0); });
     }
 
     function computeItemAnalysisRows(examId) {
-      const exam = state.exams.find(e => String(e.id) === String(examId)) || {
+      var foundExam = null;
+      for (var i = 0; i < state.exams.length; i++) {
+        if (String(state.exams[i].id) === String(examId)) {
+          foundExam = state.exams[i];
+          break;
+        }
+      }
+      var exam = foundExam || {
         id: examId,
         title: examId || 'Paket Ujian',
         description: '',
@@ -631,40 +624,45 @@
         question_limit: null
       };
 
-      const examQuestions = getExamQuestionsSorted(examId);
-      const activeCount = exam.question_limit && Number(exam.question_limit) > 0
+      var examQuestions = getExamQuestionsSorted(examId);
+      var activeCount = (exam.question_limit && Number(exam.question_limit) > 0)
         ? Math.min(Number(exam.question_limit), examQuestions.length || Number(exam.question_limit))
         : examQuestions.length;
 
-      const autoPoints = activeCount > 0 ? Number((100 / activeCount).toFixed(1)) : 0;
-      const relevantSessions = state.sessions.filter(s => String(s.exam_id) === String(examId));
+      var autoPoints = activeCount > 0 ? Number((100 / activeCount).toFixed(1)) : 0;
+      var relevantSessions = state.sessions.filter(function(s) {
+        return String(s.exam_id) === String(examId);
+      });
 
-      return examQuestions.map((q, idx) => {
-        const noSoal = q.question_number || (idx + 1);
-        const qKey = String(q.id);
-        let answeredCount = 0;
-        let correctCount = 0;
+      return examQuestions.map(function(q, idx) {
+        var noSoal = q.question_number || (idx + 1);
+        var qKey = String(q.id);
+        var answeredCount = 0;
+        var correctCount = 0;
 
-        relevantSessions.forEach(sess => {
-          const ansMap = sess.answers || sess.responses || sess.answers_json || {};
-          const rawVal = ansMap[qKey] ?? ansMap[String(noSoal)];
+        relevantSessions.forEach(function(sess) {
+          var ansMap = sess.answers || sess.responses || sess.answers_json || {};
+          var rawVal = Object.prototype.hasOwnProperty.call(ansMap, qKey)
+            ? ansMap[qKey]
+            : ansMap[String(noSoal)];
+
           if (rawVal !== undefined && rawVal !== null && String(rawVal).trim() !== '') {
             answeredCount += 1;
-            const normalizedAnswer = String(rawVal).trim().toUpperCase();
-            const normalizedKey = String(q.answer_key || '').trim().toUpperCase();
+            var normalizedAnswer = String(rawVal).trim().toUpperCase();
+            var normalizedKey = String(q.answer_key || '').trim().toUpperCase();
             if (normalizedKey && normalizedAnswer === normalizedKey) {
               correctCount += 1;
             }
           }
         });
 
-        const pct = answeredCount > 0 ? Number(((correctCount / answeredCount) * 100).toFixed(1)) : 0.0;
-        const qual = getQualificationOpsiA(pct);
+        var pct = answeredCount > 0 ? Number(((correctCount / answeredCount) * 100).toFixed(1)) : 0.0;
+        var qual = getQualificationOpsiA(pct);
 
         return {
           examId: exam.id,
           examTitle: exam.title || exam.id,
-          noSoal,
+          noSoal: noSoal,
           tipe: q.question_type || 'PG',
           kunci: q.answer_key || '-',
           poinOtomatis: autoPoints.toFixed(1),
@@ -678,112 +676,106 @@
     }
 
     function renderAnalisisButirSoal() {
-      const tbody = document.getElementById('analisisTableBody');
+      var tbody = document.getElementById('analisisTableBody');
       if (!tbody) return;
 
-      const rows = computeItemAnalysisRows(state.focusedExamId);
+      var rows = computeItemAnalysisRows(state.focusedExamId);
       if (rows.length === 0) {
-        tbody.innerHTML = `
-          <tr>
-            <td colspan="8" class="py-6 px-4 text-center text-slate-500">
-              Belum ada butir soal pada paket ujian yang dipilih.
-            </td>
-          </tr>
-        `;
+        tbody.innerHTML =
+          '<tr><td colspan="8" class="py-6 px-4 text-center text-slate-500">' +
+          'Belum ada butir soal pada paket ujian yang dipilih.' +
+          '</td></tr>';
         return;
       }
 
-      tbody.innerHTML = rows.map(r => `
-        <tr class="hover:bg-slate-50/80 transition">
-          <td class="py-3.5 px-3 font-medium text-slate-800">${escapeHtml(String(r.noSoal))}</td>
-          <td class="py-3.5 px-3 text-slate-500">${escapeHtml(r.tipe)}</td>
-          <td class="py-3.5 px-3 text-slate-700">${escapeHtml(r.kunci)}</td>
-          <td class="py-3.5 px-3 text-indigo-600 font-semibold">${escapeHtml(r.poinOtomatis)}</td>
-          <td class="py-3.5 px-3 text-slate-600">${r.menjawab}</td>
-          <td class="py-3.5 px-3 text-emerald-600 font-semibold">${r.benar}</td>
-          <td class="py-3.5 px-3 font-bold text-slate-800">${escapeHtml(r.ketepatanPct)}%</td>
-          <td class="py-3.5 px-3">
-            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold ${r.badgeClass}">
-              ${escapeHtml(r.kualifikasi)}
-            </span>
-          </td>
-        </tr>
-      `).join('');
+      tbody.innerHTML = rows.map(function(r) {
+        return (
+          '<tr class="hover:bg-slate-50/80 transition">' +
+          '<td class="py-3.5 px-3 font-medium text-slate-800">' + escapeHtml(String(r.noSoal)) + '</td>' +
+          '<td class="py-3.5 px-3 text-slate-500">' + escapeHtml(r.tipe) + '</td>' +
+          '<td class="py-3.5 px-3 text-slate-700">' + escapeHtml(r.kunci) + '</td>' +
+          '<td class="py-3.5 px-3 text-indigo-600 font-semibold">' + escapeHtml(r.poinOtomatis) + '</td>' +
+          '<td class="py-3.5 px-3 text-slate-600">' + r.menjawab + '</td>' +
+          '<td class="py-3.5 px-3 text-emerald-600 font-semibold">' + r.benar + '</td>' +
+          '<td class="py-3.5 px-3 font-bold text-slate-800">' + escapeHtml(r.ketepatanPct) + '%</td>' +
+          '<td class="py-3.5 px-3"><span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold ' +
+          r.badgeClass + '">' + escapeHtml(r.kualifikasi) + '</span></td>' +
+          '</tr>'
+        );
+      }).join('');
+    }
+
+    function csvCell(val) {
+      var str = String(val === undefined || val === null ? '' : val);
+      var hasSep = str.indexOf(';') !== -1;
+      var hasQuote = str.indexOf('"') !== -1;
+      var hasLf = str.indexOf(String.fromCharCode(10)) !== -1;
+      var hasCr = str.indexOf(String.fromCharCode(13)) !== -1;
+      if (hasSep || hasQuote || hasLf || hasCr) {
+        return '"' + str.replace(/"/g, '""') + '"';
+      }
+      return str;
     }
 
     function downloadAnalisisCsv() {
-      const exam = state.exams.find(e => String(e.id) === String(state.focusedExamId)) || {
+      var foundExam = null;
+      for (var i = 0; i < state.exams.length; i++) {
+        if (String(state.exams[i].id) === String(state.focusedExamId)) {
+          foundExam = state.exams[i];
+          break;
+        }
+      }
+      var exam = foundExam || {
         id: state.focusedExamId || 'paket',
         title: state.focusedExamId || 'Paket Ujian'
       };
-      const rows = computeItemAnalysisRows(exam.id);
+      var rows = computeItemAnalysisRows(exam.id);
       if (rows.length === 0) {
         alert('Tidak ada data analisis butir soal untuk diunduh.');
         return;
       }
 
-      const sep = ';';
-      const lines = [
-        ['SMPN 13 BANDAR LAMPUNG - ANALISIS BUTIR SOAL'].join(sep),
-        ['Paket Ujian', exam.title || exam.id].join(sep),
-        ['Standar Kualifikasi (Opsi A)', 'Sangat Baik (76-100%); Baik (51-75%); Cukup (26-50%); Kurang (0-25%)'].join(sep),
+      var sep = ';';
+      var lines = [
+        ['SMPN 13 BANDAR LAMPUNG - ANALISIS BUTIR SOAL'].map(csvCell).join(sep),
+        ['Paket Ujian', exam.title || exam.id].map(csvCell).join(sep),
+        ['Standar Kualifikasi (Opsi A)', 'Sangat Baik (76-100%); Baik (51-75%); Cukup (26-50%); Kurang (0-25%)'].map(csvCell).join(sep),
         '',
-        [
-          'NO. SOAL',
-          'TIPE',
-          'KUNCI',
-          'POIN OTOMATIS',
-          'MENJAWAB',
-          'BENAR',
-          '% KETEPATAN',
-          'KUALIFIKASI'
-        ].map(csvCell).join(sep)
+        ['NO. SOAL', 'TIPE', 'KUNCI', 'POIN OTOMATIS', 'MENJAWAB', 'BENAR', '% KETEPATAN', 'KUALIFIKASI'].map(csvCell).join(sep)
       ];
 
-      rows.forEach(r => {
+      rows.forEach(function(r) {
         lines.push([
           r.noSoal,
           r.tipe,
           r.kunci,
-          r.poinOtomatis.replace('.', ','),
+          String(r.poinOtomatis).replace('.', ','),
           r.menjawab,
           r.benar,
-          `${r.ketepatanPct.replace('.', ',')}%`,
+          String(r.ketepatanPct).replace('.', ',') + '%',
           r.kualifikasi
         ].map(csvCell).join(sep));
       });
 
-      const csvContent = '﻿' + lines.join('
-');
-      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      const safeSlug = String(exam.title || exam.id).toLowerCase().replace(/[^a-z0-9]+/g, '-');
+      var crlf = String.fromCharCode(13) + String.fromCharCode(10);
+      var csvContent = '﻿' + lines.join(crlf);
+      var blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      var url = URL.createObjectURL(blob);
+      var link = document.createElement('a');
+      var safeSlug = String(exam.title || exam.id).toLowerCase().replace(/[^a-z0-9]+/g, '-');
       link.href = url;
-      link.download = `analisis-butir-soal-${safeSlug}.csv`;
+      link.download = 'analisis-butir-soal-' + safeSlug + '.csv';
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
       URL.revokeObjectURL(url);
     }
 
-    function csvCell(val) {
-      const str = String(val ?? '');
-      if (str.includes(';') || str.includes('"') || str.includes('
-')) {
-        return `"${str.replace(/"/g, '""')}"`;
-      }
-      return str;
-    }
-
-    // =========================================================================
-    // IMPORT DOCX (.docx) + GAMBAR + PENOMORAN & ANTI-DOBEL
-    // =========================================================================
     async function handleImportDocx() {
-      const fileInput = document.getElementById('docxFileInput');
-      const targetExamId = document.getElementById('importTargetExamSelect').value || state.focusedExamId;
-      const statusEl = document.getElementById('importStatusMessage');
-      const btn = document.getElementById('btnImportDocx');
+      var fileInput = document.getElementById('docxFileInput');
+      var targetExamId = document.getElementById('importTargetExamSelect').value || state.focusedExamId;
+      var statusEl = document.getElementById('importStatusMessage');
+      var btn = document.getElementById('btnImportDocx');
 
       if (!fileInput.files || fileInput.files.length === 0) {
         statusEl.textContent = 'Pilih file .docx terlebih dahulu.';
@@ -802,9 +794,9 @@
       statusEl.className = 'text-sm font-medium text-indigo-700';
 
       try {
-        const arrayBuffer = await fileInput.files[0].arrayBuffer();
-        const result = await window.mammoth.convertToHtml({ arrayBuffer });
-        const parsedQuestions = parseDocxHtmlToQuestions(result.value, targetExamId);
+        var arrayBuffer = await fileInput.files[0].arrayBuffer();
+        var result = await window.mammoth.convertToHtml({ arrayBuffer: arrayBuffer });
+        var parsedQuestions = parseDocxHtmlToQuestions(result.value);
 
         if (parsedQuestions.length === 0) {
           statusEl.textContent = 'Tidak ada butir soal yang berhasil dikenali dari file .docx.';
@@ -813,13 +805,15 @@
           return;
         }
 
-        const existingInExam = getExamQuestionsSorted(targetExamId);
-        const existingSignatures = new Set(existingInExam.map(q => buildQuestionSignature(q.question_html, q.answer_key)));
+        var existingInExam = getExamQuestionsSorted(targetExamId);
+        var existingSignatures = new Set(existingInExam.map(function(q) {
+          return buildQuestionSignature(q.question_html, q.answer_key);
+        }));
 
-        const uniqueToInsert = [];
-        let skippedDuplicates = 0;
-        parsedQuestions.forEach(item => {
-          const sig = buildQuestionSignature(item.question_html, item.answer_key);
+        var uniqueToInsert = [];
+        var skippedDuplicates = 0;
+        parsedQuestions.forEach(function(item) {
+          var sig = buildQuestionSignature(item.question_html, item.answer_key);
           if (existingSignatures.has(sig)) {
             skippedDuplicates += 1;
           } else {
@@ -828,30 +822,36 @@
           }
         });
 
-        let nextNumber = existingInExam.length + 1;
-        const batchSize = 2;
+        var nextNumber = existingInExam.length + 1;
+        var batchSize = 2;
 
-        for (let i = 0; i < uniqueToInsert.length; i += batchSize) {
-          const chunk = uniqueToInsert.slice(i, i + batchSize).map(q => ({
-            exam_id: targetExamId,
-            question_number: nextNumber++,
-            question_type: q.question_type || 'PG',
-            answer_key: q.answer_key || 'A',
-            question_html: q.question_html
-          }));
+        for (var i = 0; i < uniqueToInsert.length; i += batchSize) {
+          var chunk = uniqueToInsert.slice(i, i + batchSize).map(function(q) {
+            return {
+              exam_id: targetExamId,
+              question_number: nextNumber++,
+              question_type: q.question_type || 'PG',
+              answer_key: q.answer_key || 'A',
+              question_html: q.question_html
+            };
+          });
 
-          statusEl.textContent = `Menyimpan soal (${Math.min(i + batchSize, uniqueToInsert.length)} / ${uniqueToInsert.length})...`;
+          statusEl.textContent = 'Menyimpan soal (' + Math.min(i + batchSize, uniqueToInsert.length) + ' / ' + uniqueToInsert.length + ')...';
 
           if (supabaseClient) {
-            const { data, error } = await supabaseClient.from('questions').insert(chunk).select();
-            if (error) throw error;
-            if (Array.isArray(data)) {
-              state.questions.push(...data);
+            var ins = await supabaseClient.from('questions').insert(chunk).select();
+            if (ins.error) throw ins.error;
+            if (Array.isArray(ins.data)) {
+              state.questions = state.questions.concat(ins.data);
             } else {
-              state.questions.push(...chunk.map((c, idx) => ({ id: 'local-' + Date.now() + '-' + i + '-' + idx, ...c })));
+              state.questions = state.questions.concat(chunk.map(function(c, idx) {
+                return Object.assign({ id: 'local-' + Date.now() + '-' + i + '-' + idx }, c);
+              }));
             }
           } else {
-            state.questions.push(...chunk.map((c, idx) => ({ id: 'local-' + Date.now() + '-' + i + '-' + idx, ...c })));
+            state.questions = state.questions.concat(chunk.map(function(c, idx) {
+              return Object.assign({ id: 'local-' + Date.now() + '-' + i + '-' + idx }, c);
+            }));
           }
         }
 
@@ -859,14 +859,14 @@
         state.focusedExamId = targetExamId;
         renderAllViews();
 
-        const examObj = state.exams.find(e => String(e.id) === String(targetExamId));
-        const examName = examObj ? examObj.title : targetExamId;
-        statusEl.textContent = `Berhasil mengimpor ${uniqueToInsert.length} soal baru ke "${examName}"` +
-          (skippedDuplicates > 0 ? ` (${skippedDuplicates} soal dobel dilewati).` : '.');
+        var examObj = state.exams.find(function(e) { return String(e.id) === String(targetExamId); });
+        var examName = examObj ? examObj.title : targetExamId;
+        statusEl.textContent = 'Berhasil mengimpor ' + uniqueToInsert.length + ' soal baru ke "' + examName + '"' +
+          (skippedDuplicates > 0 ? ' (' + skippedDuplicates + ' soal dobel dilewati).' : '.');
         statusEl.className = 'text-sm font-medium text-emerald-700';
       } catch (err) {
         console.error(err);
-        statusEl.textContent = 'Terjadi kesalahan saat mengimpor: ' + (err.message || err);
+        statusEl.textContent = 'Terjadi kesalahan saat mengimpor: ' + (err && err.message ? err.message : err);
         statusEl.className = 'text-sm font-medium text-rose-600';
       } finally {
         btn.disabled = false;
@@ -874,30 +874,29 @@
     }
 
     function parseDocxHtmlToQuestions(htmlString) {
-      const container = document.createElement('div');
-      container.innerHTML = htmlString;
+      var container = document.createElement('div');
+      container.innerHTML = htmlString || '';
 
-      const blocks = Array.from(container.children);
-      if (blocks.length === 0 && htmlString.trim()) {
-        container.innerHTML = `<p>${htmlString}</p>`;
+      if (container.children.length === 0 && (htmlString || '').trim()) {
+        container.innerHTML = '<p>' + htmlString + '</p>';
       }
 
-      const chunks = [];
-      let currentHtmlParts = [];
+      var chunks = [];
+      var currentHtmlParts = [];
 
-      const flushChunk = () => {
-        const joined = currentHtmlParts.join('').trim();
+      function flushChunk() {
+        var joined = currentHtmlParts.join('').trim();
         if (joined) chunks.push(joined);
         currentHtmlParts = [];
-      };
+      }
 
-      Array.from(container.children).forEach(el => {
-        const plain = (el.textContent || '').trim();
+      Array.from(container.children).forEach(function(el) {
+        var plain = (el.textContent || '').trim();
         if (/^(---|===|---SOAL---)$/i.test(plain)) {
           flushChunk();
           return;
         }
-        const startsNewNumber = /^\s*(\d{1,3})\s*[\.\)]\s+/.test(plain);
+        var startsNewNumber = /^\s*(\d{1,3})\s*[\.\)]\s+/.test(plain);
         if (startsNewNumber && currentHtmlParts.length > 0) {
           flushChunk();
         }
@@ -905,49 +904,49 @@
       });
       flushChunk();
 
-      return chunks.map((rawHtml, idx) => {
-        const temp = document.createElement('div');
+      return chunks.map(function(rawHtml, idx) {
+        var temp = document.createElement('div');
         temp.innerHTML = rawHtml;
-        const fullText = (temp.textContent || '').trim();
+        var fullText = (temp.textContent || '').trim();
 
-        let answerKey = 'A';
-        const keyMatch = fullText.match(/KUNCI\s*[:\-]\s*([A-E]|Benar\s*[-–]\s*Salah\s*[-–]\s*Benar|Benar\s*[-–]\s*Benar\s*[-–]\s*Salah|[1-4]-[A-S](?:,\s*[1-4]-[A-S])*)/i);
+        var answerKey = 'A';
+        var keyMatch = fullText.match(/KUNCI\s*[:\-]\s*([A-E]|Benar\s*[-–]\s*Salah\s*[-–]\s*Benar|Benar\s*[-–]\s*Benar\s*[-–]\s*Salah|[1-4]-[A-S](?:,\s*[1-4]-[A-S])*)/i);
         if (keyMatch && keyMatch[1]) {
           answerKey = keyMatch[1].trim();
         }
 
-        temp.querySelectorAll('p, div, li').forEach(node => {
+        temp.querySelectorAll('p, div, li').forEach(function(node) {
           if (/^\s*KUNCI\s*[:\-]/i.test((node.textContent || '').trim())) {
             node.remove();
           }
         });
 
-        let cleanedHtml = temp.innerHTML.trim() || `<p>Soal ${idx + 1}</p>`;
-        cleanedHtml = cleanedHtml.replace(/KUNCI\s*[:\-]\s*[^
+        var cleanedHtml = (temp.innerHTML || '').trim() || ('<p>Soal ' + (idx + 1) + '</p>');
+        cleanedHtml = cleanedHtml.replace(/KUNCI\s*[:\-][^
 <]*/gi, '').trim();
 
         return {
           question_type: 'PG',
           answer_key: answerKey,
-          question_html: `<div class="question-rich-content">${cleanedHtml}</div>`
+          question_html: '<div class="question-rich-content">' + cleanedHtml + '</div>'
         };
       });
     }
 
     function buildQuestionSignature(html, key) {
-      const tmp = document.createElement('div');
+      var tmp = document.createElement('div');
       tmp.innerHTML = html || '';
-      const normText = (tmp.textContent || '').replace(/\s+/g, ' ').trim().toLowerCase();
-      return `${normText}::${String(key || '').trim().toLowerCase()}`;
+      var normText = (tmp.textContent || '').replace(/\s+/g, ' ').trim().toLowerCase();
+      return normText + '::' + String(key || '').trim().toLowerCase();
     }
 
     async function renumberQuestionsInExam(examId) {
-      const sorted = getExamQuestionsSorted(examId);
-      for (let i = 0; i < sorted.length; i++) {
-        const expectedNo = i + 1;
+      var sorted = getExamQuestionsSorted(examId);
+      for (var i = 0; i < sorted.length; i++) {
+        var expectedNo = i + 1;
         if (Number(sorted[i].question_number) !== expectedNo) {
           sorted[i].question_number = expectedNo;
-          if (supabaseClient && sorted[i].id && !String(sorted[i].id).startsWith('local-')) {
+          if (supabaseClient && sorted[i].id && String(sorted[i].id).indexOf('local-') !== 0) {
             await supabaseClient
               .from('questions')
               .update({ question_number: expectedNo })
@@ -958,13 +957,13 @@
     }
 
     async function removeDuplicateQuestionsInSelectedExam() {
-      const examId = document.getElementById('importTargetExamSelect').value || state.focusedExamId;
-      const examQuestions = getExamQuestionsSorted(examId);
-      const seen = new Set();
-      const idsToDelete = [];
+      var examId = document.getElementById('importTargetExamSelect').value || state.focusedExamId;
+      var examQuestions = getExamQuestionsSorted(examId);
+      var seen = new Set();
+      var idsToDelete = [];
 
-      examQuestions.forEach(q => {
-        const sig = buildQuestionSignature(q.question_html, q.answer_key);
+      examQuestions.forEach(function(q) {
+        var sig = buildQuestionSignature(q.question_html, q.answer_key);
         if (seen.has(sig)) {
           idsToDelete.push(q.id);
         } else {
@@ -980,39 +979,36 @@
       if (supabaseClient) {
         await supabaseClient.from('questions').delete().in('id', idsToDelete);
       }
-      state.questions = state.questions.filter(q => !idsToDelete.includes(q.id));
+      state.questions = state.questions.filter(function(q) { return idsToDelete.indexOf(q.id) === -1; });
       await renumberQuestionsInExam(examId);
       renderAllViews();
-      alert(`${idsToDelete.length} soal dobel berhasil dihapus.`);
+      alert(idsToDelete.length + ' soal dobel berhasil dihapus.');
     }
 
     async function clearSelectedExamQuestions() {
-      const examId = document.getElementById('importTargetExamSelect').value || state.focusedExamId;
+      var examId = document.getElementById('importTargetExamSelect').value || state.focusedExamId;
       if (!confirm('Yakin ingin mengosongkan semua soal pada paket terpilih?')) return;
 
       if (supabaseClient) {
         await supabaseClient.from('questions').delete().eq('exam_id', examId);
       }
-      state.questions = state.questions.filter(q => String(q.exam_id) !== String(examId));
+      state.questions = state.questions.filter(function(q) { return String(q.exam_id) !== String(examId); });
       renderAllViews();
     }
 
     async function deleteSingleQuestion(questionId) {
       if (!confirm('Hapus soal ini dari bank soal?')) return;
-      const target = state.questions.find(q => String(q.id) === String(questionId));
-      const examId = target ? target.exam_id : state.focusedExamId;
+      var target = state.questions.find(function(q) { return String(q.id) === String(questionId); });
+      var examId = target ? target.exam_id : state.focusedExamId;
 
-      if (supabaseClient && !String(questionId).startsWith('local-')) {
+      if (supabaseClient && String(questionId).indexOf('local-') !== 0) {
         await supabaseClient.from('questions').delete().eq('id', questionId);
       }
-      state.questions = state.questions.filter(q => String(q.id) !== String(questionId));
+      state.questions = state.questions.filter(function(q) { return String(q.id) !== String(questionId); });
       await renumberQuestionsInExam(examId);
       renderAllViews();
     }
 
-    // =========================================================================
-    // RENDER SEMUA KOMPONEN & TAB LAINNYA
-    // =========================================================================
     function renderAllViews() {
       populateExamSelectors();
       updateExamFocusSummary();
@@ -1027,259 +1023,279 @@
     }
 
     function populateExamSelectors() {
-      const selectors = [
+      var selectors = [
         'analisisExamFilter',
         'importTargetExamSelect',
         'monitoringExamFilter',
         'rekapExamFilter'
       ];
 
-      selectors.forEach(id => {
-        const el = document.getElementById(id);
+      selectors.forEach(function(id) {
+        var el = document.getElementById(id);
         if (!el) return;
-        const previousVal = el.value;
-        el.innerHTML = state.exams.map(e => {
-          const label = e.description ? `${e.title} (${e.description})` : (e.title || e.id);
-          return `<option value="${escapeAttr(String(e.id))}">${escapeHtml(label)}</option>`;
+        var previousVal = el.value;
+        el.innerHTML = state.exams.map(function(e) {
+          var label = e.description ? (e.title + ' (' + e.description + ')') : (e.title || e.id);
+          return '<option value="' + escapeAttr(String(e.id)) + '">' + escapeHtml(label) + '</option>';
         }).join('');
-        if (state.focusedExamId && [...el.options].some(o => o.value === String(state.focusedExamId))) {
+        var optionValues = Array.from(el.options).map(function(o) { return o.value; });
+        if (state.focusedExamId && optionValues.indexOf(String(state.focusedExamId)) !== -1) {
           el.value = String(state.focusedExamId);
-        } else if (previousVal && [...el.options].some(o => o.value === previousVal)) {
+        } else if (previousVal && optionValues.indexOf(previousVal) !== -1) {
           el.value = previousVal;
         }
       });
 
-      const bankFilter = document.getElementById('bankSoalFilterSelect');
+      var bankFilter = document.getElementById('bankSoalFilterSelect');
       if (bankFilter) {
-        const currentBankFilter = bankFilter.value || 'ALL_MERGED';
-        bankFilter.innerHTML = `
-          <option value="ALL_MERGED">Semua Paket (Menyatu)</option>
-          ${state.exams.map(e => `<option value="${escapeAttr(String(e.id))}">${escapeHtml(e.title || e.id)}</option>`).join('')}
-        `;
-        if ([...bankFilter.options].some(o => o.value === currentBankFilter)) {
+        var currentBankFilter = bankFilter.value || 'ALL_MERGED';
+        bankFilter.innerHTML =
+          '<option value="ALL_MERGED">Semua Paket (Menyatu)</option>' +
+          state.exams.map(function(e) {
+            return '<option value="' + escapeAttr(String(e.id)) + '">' + escapeHtml(e.title || e.id) + '</option>';
+          }).join('');
+        var bankOptVals = Array.from(bankFilter.options).map(function(o) { return o.value; });
+        if (bankOptVals.indexOf(currentBankFilter) !== -1) {
           bankFilter.value = currentBankFilter;
         }
       }
     }
 
     function updateExamFocusSummary() {
-      const summaryEl = document.getElementById('examFocusSummary');
+      var summaryEl = document.getElementById('examFocusSummary');
       if (!summaryEl) return;
 
-      const exam = state.exams.find(e => String(e.id) === String(state.focusedExamId)) || state.exams[0];
+      var exam = state.exams.find(function(e) { return String(e.id) === String(state.focusedExamId); }) || state.exams[0];
       if (!exam) {
         summaryEl.textContent = 'Belum ada paket ujian terdaftar.';
         return;
       }
 
-      const totalBankInExam = getExamQuestionsSorted(exam.id).length;
-      const limitCount = exam.question_limit && Number(exam.question_limit) > 0
+      var totalBankInExam = getExamQuestionsSorted(exam.id).length;
+      var limitCount = (exam.question_limit && Number(exam.question_limit) > 0)
         ? Math.min(Number(exam.question_limit), totalBankInExam || Number(exam.question_limit))
         : totalBankInExam;
-      const poinPerSoal = limitCount > 0 ? (100 / limitCount).toFixed(1) : '0.0';
-      const durasi = exam.duration_minutes || 90;
-      const detailText = exam.description || exam.title || exam.id;
+      var poinPerSoal = limitCount > 0 ? (100 / limitCount).toFixed(1) : '0.0';
+      var durasi = exam.duration_minutes || 90;
+      var detailText = exam.description || exam.title || exam.id;
 
-      summaryEl.textContent = `Paket Fokus: ${exam.title || exam.id} | Detail: ${detailText} | Diujikan ${limitCount} dari ${totalBankInExam} soal • ${poinPerSoal} poin/soal (total 100) • ${durasi} mnt`;
+      summaryEl.textContent =
+        'Paket Fokus: ' + (exam.title || exam.id) +
+        ' | Detail: ' + detailText +
+        ' | Diujikan ' + limitCount + ' dari ' + totalBankInExam + ' soal • ' +
+        poinPerSoal + ' poin/soal (total 100) • ' + durasi + ' mnt';
     }
 
     function renderBankSoalList() {
-      const container = document.getElementById('bankSoalListContainer');
-      const titleEl = document.getElementById('bankSoalCounterTitle');
-      const subEl = document.getElementById('bankSoalCounterSubtitle');
-      const filterVal = document.getElementById('bankSoalFilterSelect')?.value || 'ALL_MERGED';
+      var container = document.getElementById('bankSoalListContainer');
+      var titleEl = document.getElementById('bankSoalCounterTitle');
+      var subEl = document.getElementById('bankSoalCounterSubtitle');
+      var filterSelect = document.getElementById('bankSoalFilterSelect');
+      var filterVal = filterSelect ? filterSelect.value : 'ALL_MERGED';
 
-      const totalAll = state.questions.length;
-      const filtered = filterVal === 'ALL_MERGED'
-        ? [...state.questions].sort((a, b) => {
-            if (String(a.exam_id) !== String(b.exam_id)) return String(a.exam_id).localeCompare(String(b.exam_id));
+      var totalAll = state.questions.length;
+      var filtered = (filterVal === 'ALL_MERGED')
+        ? state.questions.slice().sort(function(a, b) {
+            if (String(a.exam_id) !== String(b.exam_id)) {
+              return String(a.exam_id).localeCompare(String(b.exam_id));
+            }
             return (Number(a.question_number) || 0) - (Number(b.question_number) || 0);
           })
         : getExamQuestionsSorted(filterVal);
 
       if (titleEl) {
-        titleEl.textContent = `Semua Soal di Bank Soal (${filtered.length} / ${totalAll})`;
+        titleEl.textContent = 'Semua Soal di Bank Soal (' + filtered.length + ' / ' + totalAll + ')';
       }
       if (subEl) {
-        subEl.textContent = filterVal === 'ALL_MERGED'
-          ? `Menampilkan seluruh ${filtered.length} soal menyatu dari ${state.exams.length} paket ujian.`
-          : `Menampilkan ${filtered.length} soal pada paket terpilih.`;
+        subEl.textContent = (filterVal === 'ALL_MERGED')
+          ? ('Menampilkan seluruh ' + filtered.length + ' soal menyatu dari ' + state.exams.length + ' paket ujian.')
+          : ('Menampilkan ' + filtered.length + ' soal pada paket terpilih.');
       }
 
       if (!container) return;
       if (filtered.length === 0) {
-        container.innerHTML = `<div class="p-6 text-center text-slate-500 border border-dashed border-slate-300 rounded-xl">Belum ada soal yang tersimpan.</div>`;
+        container.innerHTML = '<div class="p-6 text-center text-slate-500 border border-dashed border-slate-300 rounded-xl">Belum ada soal yang tersimpan.</div>';
         return;
       }
 
-      container.innerHTML = filtered.map((q, idx) => {
-        const exam = state.exams.find(e => String(e.id) === String(q.exam_id));
-        const paketLabel = exam ? `${exam.title} (${exam.id})` : (q.exam_id || 'Paket');
-        const totalInThisExam = getExamQuestionsSorted(q.exam_id).length;
-        const poin = totalInThisExam > 0 ? (100 / totalInThisExam).toFixed(1) : '0.0';
-        const noPaket = q.question_number || (idx + 1);
+      container.innerHTML = filtered.map(function(q, idx) {
+        var exam = state.exams.find(function(e) { return String(e.id) === String(q.exam_id); });
+        var paketLabel = exam ? (exam.title + ' (' + exam.id + ')') : (q.exam_id || 'Paket');
+        var totalInThisExam = getExamQuestionsSorted(q.exam_id).length;
+        var poin = totalInThisExam > 0 ? (100 / totalInThisExam).toFixed(1) : '0.0';
+        var noPaket = q.question_number || (idx + 1);
 
-        return `
-          <article class="rounded-xl border border-slate-200 bg-white p-4 sm:p-5 space-y-3 shadow-2xs">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <div class="flex flex-wrap items-center gap-2 text-xs font-semibold">
-                <span class="px-2.5 py-1 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-200">
-                  Paket: ${escapeHtml(paketLabel)}
-                </span>
-                <span class="px-2.5 py-1 rounded-md bg-slate-100 text-slate-700">
-                  No. ${escapeHtml(String(noPaket))} (Paket #1) • ${escapeHtml(q.question_type || 'PG')} • ${escapeHtml(poin)} Poin
-                </span>
-                <span class="px-2.5 py-1 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200">
-                  Diujikan
-                </span>
-              </div>
-              <div class="flex items-center gap-3 text-xs">
-                <span class="font-bold text-slate-800">Kunci: ${escapeHtml(q.answer_key || '-')}</span>
-                <button onclick="deleteSingleQuestion('${escapeAttr(String(q.id))}')" class="px-3 py-1 rounded-md bg-rose-600 hover:bg-rose-700 text-white font-semibold">
-                  Hapus Soal
-                </button>
-              </div>
-            </div>
-            <div class="text-sm text-slate-800 question-rich-content">${q.question_html || ''}</div>
-          </article>
-        `;
+        return (
+          '<article class="rounded-xl border border-slate-200 bg-white p-4 sm:p-5 space-y-3 shadow-sm">' +
+          '<div class="flex flex-wrap items-center justify-between gap-2">' +
+          '<div class="flex flex-wrap items-center gap-2 text-xs font-semibold">' +
+          '<span class="px-2.5 py-1 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-200">Paket: ' + escapeHtml(paketLabel) + '</span>' +
+          '<span class="px-2.5 py-1 rounded-md bg-slate-100 text-slate-700">No. ' + escapeHtml(String(noPaket)) + ' • ' + escapeHtml(q.question_type || 'PG') + ' • ' + escapeHtml(poin) + ' Poin</span>' +
+          '<span class="px-2.5 py-1 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200">Diujikan</span>' +
+          '</div>' +
+          '<div class="flex items-center gap-3 text-xs">' +
+          '<span class="font-bold text-slate-800">Kunci: ' + escapeHtml(q.answer_key || '-') + '</span>' +
+          '<button type="button" onclick="deleteSingleQuestion('' + escapeAttr(String(q.id)) + '')" class="px-3 py-1 rounded-md bg-rose-600 hover:bg-rose-700 text-white font-semibold">Hapus Soal</button>' +
+          '</div>' +
+          '</div>' +
+          '<div class="text-sm text-slate-800 question-rich-content">' + (q.question_html || '') + '</div>' +
+          '</article>'
+        );
       }).join('');
     }
 
     function renderMonitoringTab() {
-      const tbody = document.getElementById('monitoringTableBody');
+      var tbody = document.getElementById('monitoringTableBody');
       if (!tbody) return;
-      const examId = document.getElementById('monitoringExamFilter')?.value || state.focusedExamId;
-      const rows = state.sessions.filter(s => String(s.exam_id) === String(examId));
+      var sel = document.getElementById('monitoringExamFilter');
+      var examId = sel ? sel.value : state.focusedExamId;
+      var rows = state.sessions.filter(function(s) { return String(s.exam_id) === String(examId); });
       if (rows.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="5" class="py-5 px-3 text-center text-slate-500">Belum ada sesi ujian aktif pada paket ini.</td></tr>`;
+        tbody.innerHTML = '<tr><td colspan="5" class="py-5 px-3 text-center text-slate-500">Belum ada sesi ujian aktif pada paket ini.</td></tr>';
         return;
       }
-      tbody.innerHTML = rows.map(s => `
-        <tr>
-          <td class="py-3 px-3">${escapeHtml(s.nisn || s.student_id || '-')}</td>
-          <td class="py-3 px-3">${escapeHtml(s.student_name || '-')}</td>
-          <td class="py-3 px-3">${escapeHtml(s.class_name || '-')}</td>
-          <td class="py-3 px-3">${escapeHtml(s.status || 'Berjalan')}</td>
-          <td class="py-3 px-3 font-semibold">${escapeHtml(String(s.score ?? 0))}</td>
-        </tr>
-      `).join('');
+      tbody.innerHTML = rows.map(function(s) {
+        return (
+          '<tr>' +
+          '<td class="py-3 px-3">' + escapeHtml(s.nisn || s.student_id || '-') + '</td>' +
+          '<td class="py-3 px-3">' + escapeHtml(s.student_name || '-') + '</td>' +
+          '<td class="py-3 px-3">' + escapeHtml(s.class_name || '-') + '</td>' +
+          '<td class="py-3 px-3">' + escapeHtml(s.status || 'Berjalan') + '</td>' +
+          '<td class="py-3 px-3 font-semibold">' + escapeHtml(String(s.score !== undefined ? s.score : 0)) + '</td>' +
+          '</tr>'
+        );
+      }).join('');
     }
 
     function renderRekapTab() {
-      const tbody = document.getElementById('rekapTableBody');
+      var tbody = document.getElementById('rekapTableBody');
       if (!tbody) return;
-      const examId = document.getElementById('rekapExamFilter')?.value || state.focusedExamId;
-      const rows = state.sessions.filter(s => String(s.exam_id) === String(examId));
+      var sel = document.getElementById('rekapExamFilter');
+      var examId = sel ? sel.value : state.focusedExamId;
+      var rows = state.sessions.filter(function(s) { return String(s.exam_id) === String(examId); });
       if (rows.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="6" class="py-5 px-3 text-center text-slate-500">Belum ada data nilai rekap pada paket ini.</td></tr>`;
+        tbody.innerHTML = '<tr><td colspan="6" class="py-5 px-3 text-center text-slate-500">Belum ada data nilai rekap pada paket ini.</td></tr>';
         return;
       }
-      tbody.innerHTML = rows.map((s, idx) => `
-        <tr>
-          <td class="py-3 px-3">${idx + 1}</td>
-          <td class="py-3 px-3">${escapeHtml(s.nisn || '-')}</td>
-          <td class="py-3 px-3">${escapeHtml(s.student_name || '-')}</td>
-          <td class="py-3 px-3">${escapeHtml(s.class_name || '-')}</td>
-          <td class="py-3 px-3">${escapeHtml(String(s.correct_count ?? 0))}</td>
-          <td class="py-3 px-3 font-bold text-indigo-700">${escapeHtml(String(s.score ?? 0))}</td>
-        </tr>
-      `).join('');
+      tbody.innerHTML = rows.map(function(s, idx) {
+        return (
+          '<tr>' +
+          '<td class="py-3 px-3">' + (idx + 1) + '</td>' +
+          '<td class="py-3 px-3">' + escapeHtml(s.nisn || '-') + '</td>' +
+          '<td class="py-3 px-3">' + escapeHtml(s.student_name || '-') + '</td>' +
+          '<td class="py-3 px-3">' + escapeHtml(s.class_name || '-') + '</td>' +
+          '<td class="py-3 px-3">' + escapeHtml(String(s.correct_count !== undefined ? s.correct_count : 0)) + '</td>' +
+          '<td class="py-3 px-3 font-bold text-indigo-700">' + escapeHtml(String(s.score !== undefined ? s.score : 0)) + '</td>' +
+          '</tr>'
+        );
+      }).join('');
     }
 
     function downloadRekapCsv() {
-      const examId = document.getElementById('rekapExamFilter')?.value || state.focusedExamId;
-      const rows = state.sessions.filter(s => String(s.exam_id) === String(examId));
-      const lines = [['No', 'NISN', 'Nama Siswa', 'Kelas', 'Benar', 'Nilai Akhir'].join(';')];
-      rows.forEach((s, idx) => {
-        lines.push([idx + 1, s.nisn || '', s.student_name || '', s.class_name || '', s.correct_count ?? 0, s.score ?? 0].map(csvCell).join(';'));
+      var sel = document.getElementById('rekapExamFilter');
+      var examId = sel ? sel.value : state.focusedExamId;
+      var rows = state.sessions.filter(function(s) { return String(s.exam_id) === String(examId); });
+      var lines = [['No', 'NISN', 'Nama Siswa', 'Kelas', 'Benar', 'Nilai Akhir'].map(csvCell).join(';')];
+      rows.forEach(function(s, idx) {
+        lines.push([
+          idx + 1,
+          s.nisn || '',
+          s.student_name || '',
+          s.class_name || '',
+          s.correct_count !== undefined ? s.correct_count : 0,
+          s.score !== undefined ? s.score : 0
+        ].map(csvCell).join(';'));
       });
-      const blob = new Blob(['﻿' + lines.join('
-')], { type: 'text/csv;charset=utf-8;' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
+      var crlf = String.fromCharCode(13) + String.fromCharCode(10);
+      var blob = new Blob(['﻿' + lines.join(crlf)], { type: 'text/csv;charset=utf-8;' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
       a.href = url;
-      a.download = `rekap-nilai-${examId || 'ujian'}.csv`;
+      a.download = 'rekap-nilai-' + (examId || 'ujian') + '.csv';
+      document.body.appendChild(a);
       a.click();
+      document.body.removeChild(a);
       URL.revokeObjectURL(url);
     }
 
     function renderKartuTab() {
-      const grid = document.getElementById('kartuGrid');
+      var grid = document.getElementById('kartuGrid');
       if (!grid) return;
       if (state.students.length === 0) {
-        grid.innerHTML = `<div class="col-span-full p-5 text-center text-slate-500 border border-dashed border-slate-300 rounded-xl">Belum ada data peserta ujian.</div>`;
+        grid.innerHTML = '<div class="col-span-full p-5 text-center text-slate-500 border border-dashed border-slate-300 rounded-xl">Belum ada data peserta ujian.</div>';
         return;
       }
-      grid.innerHTML = state.students.map(st => `
-        <div class="border border-slate-300 rounded-xl p-4 bg-white space-y-1.5">
-          <div class="text-[11px] font-bold uppercase tracking-wider text-indigo-700">KARTU PESERTA CBT • SMPN 13 BANDAR LAMPUNG</div>
-          <div class="text-sm font-bold text-slate-900">${escapeHtml(st.name || '-')}</div>
-          <div class="text-xs text-slate-600">NISN: <strong>${escapeHtml(st.nisn || '-')}</strong> • Kelas: <strong>${escapeHtml(st.class_name || '-')}</strong></div>
-        </div>
-      `).join('');
+      grid.innerHTML = state.students.map(function(st) {
+        return (
+          '<div class="border border-slate-300 rounded-xl p-4 bg-white space-y-1.5">' +
+          '<div class="text-[11px] font-bold uppercase tracking-wider text-indigo-700">KARTU PESERTA CBT • SMPN 13 BANDAR LAMPUNG</div>' +
+          '<div class="text-sm font-bold text-slate-900">' + escapeHtml(st.name || '-') + '</div>' +
+          '<div class="text-xs text-slate-600">NISN: <strong>' + escapeHtml(st.nisn || '-') + '</strong> • Kelas: <strong>' + escapeHtml(st.class_name || '-') + '</strong></div>' +
+          '</div>'
+        );
+      }).join('');
     }
 
     function renderAkunTab() {
-      const tbody = document.getElementById('akunTableBody');
+      var tbody = document.getElementById('akunTableBody');
       if (!tbody) return;
       if (state.students.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="4" class="py-5 px-3 text-center text-slate-500">Belum ada akun siswa terdaftar.</td></tr>`;
+        tbody.innerHTML = '<tr><td colspan="4" class="py-5 px-3 text-center text-slate-500">Belum ada akun siswa terdaftar.</td></tr>';
         return;
       }
-      tbody.innerHTML = state.students.map(st => `
-        <tr>
-          <td class="py-3 px-3">${escapeHtml(st.nisn || '-')}</td>
-          <td class="py-3 px-3">${escapeHtml(st.name || '-')}</td>
-          <td class="py-3 px-3">${escapeHtml(st.class_name || '-')}</td>
-          <td class="py-3 px-3">${escapeHtml(st.password || st.nisn || '-')}</td>
-        </tr>
-      `).join('');
+      tbody.innerHTML = state.students.map(function(st) {
+        return (
+          '<tr>' +
+          '<td class="py-3 px-3">' + escapeHtml(st.nisn || '-') + '</td>' +
+          '<td class="py-3 px-3">' + escapeHtml(st.name || '-') + '</td>' +
+          '<td class="py-3 px-3">' + escapeHtml(st.class_name || '-') + '</td>' +
+          '<td class="py-3 px-3">' + escapeHtml(st.password || st.nisn || '-') + '</td>' +
+          '</tr>'
+        );
+      }).join('');
     }
 
     function renderPaketTab() {
-      const container = document.getElementById('paketListContainer');
+      var container = document.getElementById('paketListContainer');
       if (!container) return;
-      container.innerHTML = state.exams.map(e => {
-        const count = getExamQuestionsSorted(e.id).length;
-        return `
-          <div class="rounded-xl border border-slate-200 p-4 bg-slate-50/60 flex items-center justify-between gap-4">
-            <div>
-              <div class="font-bold text-slate-900">${escapeHtml(e.title || e.id)}</div>
-              <div class="text-xs text-slate-600">${escapeHtml(e.description || '')} • ${count} soal di bank • ${e.duration_minutes || 90} menit</div>
-            </div>
-            <button onclick="setFocusedExam('${escapeAttr(String(e.id))}')" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold">
-              Jadikan Fokus
-            </button>
-          </div>
-        `;
+      container.innerHTML = state.exams.map(function(e) {
+        var count = getExamQuestionsSorted(e.id).length;
+        return (
+          '<div class="rounded-xl border border-slate-200 p-4 bg-slate-50/60 flex items-center justify-between gap-4">' +
+          '<div>' +
+          '<div class="font-bold text-slate-900">' + escapeHtml(e.title || e.id) + '</div>' +
+          '<div class="text-xs text-slate-600">' + escapeHtml(e.description || '') + ' • ' + count + ' soal di bank • ' + (e.duration_minutes || 90) + ' menit</div>' +
+          '</div>' +
+          '<button type="button" onclick="setFocusedExam('' + escapeAttr(String(e.id)) + '')" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold">Jadikan Fokus</button>' +
+          '</div>'
+        );
       }).join('');
     }
 
     function renderKelolaSiswaTab() {
-      const info = document.getElementById('kelolaSiswaInfo');
+      var info = document.getElementById('kelolaSiswaInfo');
       if (info) {
-        info.textContent = `Total peserta terdaftar saat ini: ${state.students.length} siswa.`;
+        info.textContent = 'Total peserta terdaftar saat ini: ' + state.students.length + ' siswa.';
       }
     }
 
     async function addStudentRecord(e) {
       e.preventDefault();
-      const nisn = document.getElementById('newStudentNisn').value.trim();
-      const name = document.getElementById('newStudentName').value.trim();
-      const className = document.getElementById('newStudentClass').value.trim();
+      var nisn = document.getElementById('newStudentNisn').value.trim();
+      var name = document.getElementById('newStudentName').value.trim();
+      var className = document.getElementById('newStudentClass').value.trim();
       if (!nisn || !name || !className) return;
 
-      const record = { nisn, name, class_name: className, password: nisn };
+      var record = { nisn: nisn, name: name, class_name: className, password: nisn };
       if (supabaseClient) {
-        const { data, error } = await supabaseClient.from('students').insert([record]).select();
-        if (!error && Array.isArray(data)) {
-          state.students.push(...data);
+        var ins = await supabaseClient.from('students').insert([record]).select();
+        if (!ins.error && Array.isArray(ins.data)) {
+          state.students = state.students.concat(ins.data);
         } else {
-          state.students.push({ id: 'stu-' + Date.now(), ...record });
+          state.students.push(Object.assign({ id: 'stu-' + Date.now() }, record));
         }
       } else {
-        state.students.push({ id: 'stu-' + Date.now(), ...record });
+        state.students.push(Object.assign({ id: 'stu-' + Date.now() }, record));
       }
 
       document.getElementById('newStudentNisn').value = '';
@@ -1288,11 +1304,8 @@
       renderAllViews();
     }
 
-    // =========================================================================
-    // UTILITAS ESCAPE HTML
-    // =========================================================================
     function escapeHtml(str) {
-      return String(str ?? '')
+      return String(str === undefined || str === null ? '' : str)
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
@@ -1304,8 +1317,7 @@
       return escapeHtml(str);
     }
 
-    // Inisialisasi saat halaman dimuat
-    document.addEventListener('DOMContentLoaded', () => {
+    document.addEventListener('DOMContentLoaded', function() {
       switchTab('analisis');
       initSupabaseAndLoad();
     });
