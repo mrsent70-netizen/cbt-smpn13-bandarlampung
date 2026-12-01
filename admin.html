@@ -211,7 +211,6 @@
                 <th class="py-2 px-3">Menjawab</th>
                 <th class="py-2 px-3">Benar</th>
                 <th class="py-2 px-3">% Ketepatan</th>
-                <th class="py-2 px-3">Kualifikasi</th>
               </tr>
             </thead>
             <tbody id="analysisBody" class="divide-y"></tbody>
@@ -488,7 +487,6 @@
     const DEFAULT_SB_KEY = "sb_publishable_2mSgNAL6xtmjUv9wIN6pFA_qqQTUCJR";
     const ADMIN_ACCESS_PIN = "SMPN13ADMIN";
     const AUTO_TOTAL_POINTS = 100;
-    const IMPORT_ORDER_STORAGE_KEY = "cbt_smpn13_student_import_order";
 
     let sbClient = null;
     let activeAdminExam = null;
@@ -527,154 +525,230 @@
       const s = String(val || "").trim().toLowerCase();
       if (!s) return "";
       if (s.includes("semua")) return "Semua";
-      const match = s.match(/\b(7|8|9)\b/);
-      return match ? match[1] : s;
+      const match = s.match(/\b(7|8|9)\b/) || s.match(/(7|8|9)/);
+      if (match) return match[1];
+      return String(val || "").trim();
     }
 
-    function getStudentImportOrderMap() {
-      try {
-        const raw = localStorage.getItem(IMPORT_ORDER_STORAGE_KEY);
-        return raw ? JSON.parse(raw) : {};
-      } catch (e) {
-        return {};
+    function getUniqueStudentClasses() {
+      const set = new Set();
+      studentListCache.forEach(s => {
+        const cls = formatImportedClass(s.class_name);
+        if (cls) set.add(cls);
+      });
+      return Array.from(set).sort((a, b) => a.localeCompare(b, "id", { numeric: true, sensitivity: "base" }));
+    }
+
+    function syncClassFilterDropdowns() {
+      const classes = getUniqueStudentClasses();
+      const bulkSel = document.getElementById("bulkDeleteClassFilter");
+      if (bulkSel) {
+        const prev = bulkSel.value;
+        bulkSel.innerHTML = `<option value="">Semua Kelas</option>` + classes.map(c =>
+          `<option value="${escapeHtmlText(c)}">${escapeHtmlText(c)}</option>`
+        ).join("");
+        if (prev && classes.includes(prev)) bulkSel.value = prev;
+      }
+
+      const kartuSel = document.getElementById("kartuFilterKelas");
+      if (kartuSel) {
+        const prevK = kartuSel.value;
+        kartuSel.innerHTML = `<option value="">Semua Kelas</option>` + classes.map(c =>
+          `<option value="${escapeHtmlText(c)}">${escapeHtmlText(c)}</option>`
+        ).join("");
+        if (prevK && classes.includes(prevK)) kartuSel.value = prevK;
       }
     }
 
-    function saveStudentImportOrder(usernamesInExcelOrder) {
-      const map = {};
-      usernamesInExcelOrder.forEach((uname, idx) => {
-        const key = String(uname || "").trim();
-        if (key && !(key in map)) {
-          map[key] = idx + 1;
+    function syncBankSoalDropdowns() {
+      const targetSel = document.getElementById("importTargetExamSelect");
+      if (targetSel) {
+        const desiredId = activeAdminExam ? String(activeAdminExam.id) : targetSel.value;
+        targetSel.innerHTML = examListCache.length
+          ? examListCache.map(ex => `<option value="${escapeHtmlText(ex.id)}">${escapeHtmlText(ex.title)} (${escapeHtmlText(ex.subject || "Umum")} • Kelas ${escapeHtmlText(normalizeGradeLevel(ex.target_class) || "Semua")})</option>`).join("")
+          : `<option value="">Belum ada paket ujian</option>`;
+        if (desiredId && examListCache.some(ex => String(ex.id) === desiredId)) {
+          targetSel.value = desiredId;
         }
-      });
-      localStorage.setItem(IMPORT_ORDER_STORAGE_KEY, JSON.stringify(map));
+      }
+
+      const filterSel = document.getElementById("bankSoalFilterExam");
+      if (filterSel) {
+        const prevFilter = filterSel.value;
+        filterSel.innerHTML = `<option value="">Semua Paket (Menyatu)</option>` + examListCache.map(ex =>
+          `<option value="${escapeHtmlText(ex.id)}">${escapeHtmlText(ex.title)} (${escapeHtmlText(ex.subject || "Umum")})</option>`
+        ).join("");
+        if (prevFilter && examListCache.some(ex => String(ex.id) === prevFilter)) {
+          filterSel.value = prevFilter;
+        } else {
+          filterSel.value = "";
+        }
+      }
     }
 
-    function sortStudentsByExcelImportOrder(list) {
-      const orderMap = getStudentImportOrderMap();
-      return [...list].sort((a, b) => {
-        const keyA = String(a.username || "").trim();
-        const keyB = String(b.username || "").trim();
-        const posA = Object.prototype.hasOwnProperty.call(orderMap, keyA) ? orderMap[keyA] : Number.MAX_SAFE_INTEGER;
-        const posB = Object.prototype.hasOwnProperty.call(orderMap, keyB) ? orderMap[keyB] : Number.MAX_SAFE_INTEGER;
-        if (posA !== posB) return posA - posB;
-        return keyA.localeCompare(keyB, "id", { numeric: true });
+    function onImportTargetExamChange(examId) {
+      if (!examId) return;
+      const found = examListCache.find(ex => String(ex.id) === String(examId));
+      if (found) {
+        activeAdminExam = found;
+        adminQuestionsCache = allQuestionsCache.filter(q => String(q.exam_id) === String(found.id));
+        updateActiveExamHeader();
+        renderQuestionBank();
+      }
+    }
+
+    function updateActiveExamHeader() {
+      document.getElementById("adminActiveExamLabel").textContent = activeAdminExam?.title || "Belum ada paket";
+      const clsLabel = normalizeGradeLevel(activeAdminExam?.target_class) || "Semua";
+      const lim = getExamQuestionLimit(activeAdminExam);
+      const effectiveCount = lim && lim < adminQuestionsCache.length ? lim : adminQuestionsCache.length;
+      const ptInfo = effectiveCount > 0 ? ` • ${formatPointValue(AUTO_TOTAL_POINTS / effectiveCount)} poin/soal (total 100)` : "";
+      const countText = lim ? `Diujikan ${lim} dari ${adminQuestionsCache.length} soal` : `${adminQuestionsCache.length} soal`;
+      const catText = activeAdminExam?.question_categories ? ` • ${activeAdminExam.question_categories}` : "";
+      const metaText = activeAdminExam
+        ? `${activeAdminExam.subject || "Umum"} • Kelas ${clsLabel} • ${countText}${ptInfo}${catText} • ${activeAdminExam.duration_minutes || 60} mnt`
+        : "-";
+      document.getElementById("adminActiveMetaLabel").textContent = metaText;
+    }
+
+    function compareParticipantNumber(a, b) {
+      const sa = String(a?.username || "").trim();
+      const sb = String(b?.username || "").trim();
+      const na = Number(sa);
+      const nb = Number(sb);
+      if (!Number.isNaN(na) && !Number.isNaN(nb) && sa !== "" && sb !== "") {
+        return na - nb;
+      }
+      return sa.localeCompare(sb, "id", { numeric: true, sensitivity: "base" });
+    }
+
+    function getExamQuestionLimit(exam) {
+      const lim = Number(exam?.question_limit);
+      return Number.isFinite(lim) && lim > 0 ? Math.floor(lim) : null;
+    }
+
+    function getSelectedQuestionsForExam(questions, exam) {
+      const list = Array.isArray(questions) ? [...questions] : [];
+      const limit = getExamQuestionLimit(exam);
+      if (!limit || limit >= list.length) return list;
+      return list.slice(0, limit);
+    }
+
+    function roundOneDecimal(val) {
+      const num = Number(val) || 0;
+      return Number(num.toFixed(1));
+    }
+
+    function formatPointValue(val) {
+      const rounded = roundOneDecimal(val);
+      return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1);
+    }
+
+    function computeAutoPointsMap(allQuestions, exam) {
+      const map = new Map();
+      const selected = getSelectedQuestionsForExam(allQuestions, exam);
+      const n = selected.length;
+      if (!n) return map;
+
+      const baseRaw = AUTO_TOTAL_POINTS / n;
+      selected.forEach((q) => {
+        map.set(String(q.id), baseRaw);
       });
+
+      return map;
     }
 
     function togglePasswordVisibility(inputId, iconId) {
       const input = document.getElementById(inputId);
       const icon = document.getElementById(iconId);
       if (!input) return;
-      const isPwd = input.type === "password";
-      input.type = isPwd ? "text" : "password";
+      const isHidden = input.type === "password";
+      input.type = isHidden ? "text" : "password";
       if (icon) {
-        icon.innerHTML = isPwd
-          ? '<path stroke-linecap="round" stroke-linejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21" />'
-          : '<path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />';
+        icon.innerHTML = isHidden
+          ? `<path stroke-linecap="round" stroke-linejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21" />`
+          : `<path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />`;
       }
     }
 
-    function getSbConfig() {
-      const url = localStorage.getItem("cbt_sb_url") || DEFAULT_SB_URL;
-      const key = localStorage.getItem("cbt_sb_key") || DEFAULT_SB_KEY;
-      return { url, key };
-    }
+    function initSupabaseFromStorage() {
+      const savedUrl = (localStorage.getItem("CBT_SB_URL") || "").trim();
+      const savedKey = (localStorage.getItem("CBT_SB_KEY") || "").trim();
+      const url = savedUrl || DEFAULT_SB_URL;
+      const key = savedKey || DEFAULT_SB_KEY;
 
-    function initSupabase() {
-      const cfg = getSbConfig();
-      const statusEl = document.getElementById("connStatus");
-      const urlInput = document.getElementById("sbUrlInput");
-      const keyInput = document.getElementById("sbKeyInput");
-      if (urlInput) urlInput.value = cfg.url;
-      if (keyInput) keyInput.value = cfg.key;
+      document.getElementById("sbUrlInput").value = url;
+      document.getElementById("sbKeyInput").value = key;
 
-      try {
-        sbClient = window.supabase.createClient(cfg.url, cfg.key);
-        if (statusEl) {
-          statusEl.textContent = "Terhubung ke Supabase Pro (Kustom)";
-          statusEl.className = "text-xs text-emerald-400";
-        }
-      } catch (e) {
-        if (statusEl) {
-          statusEl.textContent = "Gagal menghubungkan ke Supabase";
-          statusEl.className = "text-xs text-red-400";
-        }
+      if (url && key && window.supabase) {
+        sbClient = window.supabase.createClient(url, key);
+        document.getElementById("connStatus").textContent = savedUrl
+          ? "Terhubung ke Supabase Pro (Kustom)"
+          : "Terhubung ke Supabase Pro (Otomatis)";
+        document.getElementById("connStatus").className = "text-xs text-emerald-400";
       }
-    }
-
-    function toggleConfigPanel() {
-      const panel = document.getElementById("supabaseConfigPanel");
-      if (panel) panel.classList.toggle("hidden");
-    }
-
-    function saveSupabaseConfig() {
-      const url = (document.getElementById("sbUrlInput")?.value || "").trim();
-      const key = (document.getElementById("sbKeyInput")?.value || "").trim();
-      if (!url || !key) return alert("URL dan Anon Key Supabase wajib diisi.");
-      localStorage.setItem("cbt_sb_url", url);
-      localStorage.setItem("cbt_sb_key", key);
-      initSupabase();
-      refreshAdminAll();
-      toggleConfigPanel();
-    }
-
-    function clearSupabaseConfig() {
-      localStorage.removeItem("cbt_sb_url");
-      localStorage.removeItem("cbt_sb_key");
-      initSupabase();
-      refreshAdminAll();
-      toggleConfigPanel();
     }
 
     function verifyAdminGate() {
-      const pin = (document.getElementById("adminPinInput")?.value || "").trim();
+      const pin = document.getElementById("adminPinInput").value.trim();
       const errEl = document.getElementById("adminGateError");
-      if (pin === ADMIN_ACCESS_PIN || pin === "cbt13" || pin === "123456") {
-        sessionStorage.setItem("cbt_admin_auth", "1");
-        if (errEl) errEl.classList.add("hidden");
-        unlockAdminDashboard();
-      } else {
-        if (errEl) {
-          errEl.textContent = "PIN Akses Admin / Proktor salah.";
-          errEl.classList.remove("hidden");
-        }
+      if (pin !== ADMIN_ACCESS_PIN) {
+        errEl.textContent = "Kode akses admin tidak sesuai.";
+        errEl.classList.remove("hidden");
+        return;
       }
+      sessionStorage.setItem("CBT_ADMIN_AUTH", "1");
+      unlockAdminUI();
     }
 
-    function unlockAdminDashboard() {
-      document.getElementById("adminLoginGate")?.classList.add("hidden");
-      document.getElementById("adminDashboardContent")?.classList.remove("hidden");
-      const actions = document.getElementById("adminHeaderActions");
-      if (actions) {
-        actions.classList.remove("hidden");
-        actions.classList.add("flex");
-      }
+    function unlockAdminUI() {
+      document.getElementById("adminLoginGate").classList.add("hidden");
+      document.getElementById("adminDashboardContent").classList.remove("hidden");
+      document.getElementById("adminHeaderActions").classList.remove("hidden");
+      document.getElementById("adminHeaderActions").classList.add("flex");
       refreshAdminAll();
-      startAutoRefresh();
+      toggleAutoRefresh();
     }
 
     function logoutAdmin() {
-      sessionStorage.removeItem("cbt_admin_auth");
-      stopAutoRefresh();
-      document.getElementById("adminDashboardContent")?.classList.add("hidden");
-      document.getElementById("adminLoginGate")?.classList.remove("hidden");
-      const actions = document.getElementById("adminHeaderActions");
-      if (actions) {
-        actions.classList.add("hidden");
-        actions.classList.remove("flex");
-      }
-      const pinInput = document.getElementById("adminPinInput");
-      if (pinInput) pinInput.value = "";
+      sessionStorage.removeItem("CBT_ADMIN_AUTH");
+      clearInterval(autoRefreshInterval);
+      document.getElementById("adminPinInput").value = "";
+      document.getElementById("adminDashboardContent").classList.add("hidden");
+      document.getElementById("adminHeaderActions").classList.add("hidden");
+      document.getElementById("adminLoginGate").classList.remove("hidden");
+    }
+
+    function toggleConfigPanel() {
+      document.getElementById("supabaseConfigPanel").classList.toggle("hidden");
+    }
+
+    function saveSupabaseConfig() {
+      const url = document.getElementById("sbUrlInput").value.trim();
+      const key = document.getElementById("sbKeyInput").value.trim();
+      if (!url || !key) return alert("Isi Project URL dan Anon Key terlebih dahulu.");
+      localStorage.setItem("CBT_SB_URL", url);
+      localStorage.setItem("CBT_SB_KEY", key);
+      initSupabaseFromStorage();
+      refreshAdminAll();
+      alert("Konfigurasi Supabase tersimpan.");
+    }
+
+    function clearSupabaseConfig() {
+      localStorage.removeItem("CBT_SB_URL");
+      localStorage.removeItem("CBT_SB_KEY");
+      initSupabaseFromStorage();
+      refreshAdminAll();
+      alert("Kembali menggunakan konfigurasi Supabase bawaan.");
     }
 
     function switchAdminTab(tabName) {
-      document.querySelectorAll(".admin-panel").forEach((el) => el.classList.add("hidden"));
-      document.getElementById("tab-" + tabName)?.classList.remove("hidden");
+      document.querySelectorAll(".admin-panel").forEach(el => el.classList.add("hidden"));
+      const targetPanel = document.getElementById(`tab-${tabName}`);
+      if (targetPanel) targetPanel.classList.remove("hidden");
 
-      document.querySelectorAll(".admin-tab").forEach((btn) => {
-        const active = btn.getAttribute("data-tab") === tabName;
+      document.querySelectorAll(".admin-tab").forEach(btn => {
+        const active = btn.dataset.tab === tabName;
         btn.className = active
           ? "admin-tab px-3 py-2 rounded-lg text-xs font-semibold bg-emerald-600 text-white"
           : "admin-tab px-3 py-2 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200";
@@ -690,817 +764,1188 @@
       if (tabName === "peserta") renderManageStudents();
     }
 
-    async function refreshAdminAll() {
-      if (!sbClient) initSupabase();
-      if (!sbClient) return;
-
-      try {
-        const [exRes, stRes, qRes, sesRes] = await Promise.all([
-          sbClient.from("exams").select("*").order("created_at", { ascending: true }),
-          sbClient.from("students").select("*").order("class_name", { ascending: true }),
-          sbClient.from("questions").select("*").order("question_number", { ascending: true }),
-          sbClient.from("exam_sessions").select("*")
-        ]);
-
-        if (!exRes.error && Array.isArray(exRes.data)) examListCache = exRes.data;
-        if (!stRes.error && Array.isArray(stRes.data)) studentListCache = sortStudentsByExcelImportOrder(stRes.data);
-        if (!qRes.error && Array.isArray(qRes.data)) allQuestionsCache = qRes.data;
-        if (!sesRes.error && Array.isArray(sesRes.data)) sessionsCache = sesRes.data;
-
-        const savedExamId = localStorage.getItem("cbt_active_exam_id");
-        activeAdminExam = examListCache.find((e) => String(e.id) === String(savedExamId))
-          || examListCache.find((e) => e.is_active)
-          || examListCache[0]
-          || null;
-
-        if (activeAdminExam) {
-          localStorage.setItem("cbt_active_exam_id", String(activeAdminExam.id));
-          adminQuestionsCache = allQuestionsCache
-            .filter((q) => String(q.exam_id) === String(activeAdminExam.id))
-            .sort((a, b) => (Number(a.question_number) || 0) - (Number(b.question_number) || 0));
-        } else {
-          adminQuestionsCache = [];
-        }
-
-        updateAdminHeaderSummary();
-        populateDropdownFilters();
-        renderMonitoringTable();
-        renderRekapTable();
-        renderItemAnalysis();
-        renderParticipantCards();
-        renderAccountsTable();
-        renderQuestionBank();
-        renderExamPackages();
-        renderManageStudents();
-      } catch (err) {
-        console.error("Gagal memuat data admin:", err);
-      }
-    }
-
-    function updateAdminHeaderSummary() {
-      const titleEl = document.getElementById("adminActiveExamLabel");
-      const metaEl = document.getElementById("adminActiveMetaLabel");
-      if (!activeAdminExam) {
-        if (titleEl) titleEl.textContent = "Belum ada paket";
-        if (metaEl) metaEl.textContent = "-";
-        return;
-      }
-
-      const totalBank = adminQuestionsCache.length;
-      const limit = Number(activeAdminExam.question_limit) > 0
-        ? Math.min(Number(activeAdminExam.question_limit), totalBank || Number(activeAdminExam.question_limit))
-        : totalBank;
-      const ptsPerQ = limit > 0 ? (AUTO_TOTAL_POINTS / limit).toFixed(1) : "0.0";
-      const dur = activeAdminExam.duration_minutes || 90;
-      const subj = activeAdminExam.subject || activeAdminExam.title || "-";
-      const cls = activeAdminExam.target_class || activeAdminExam.class_level || "9";
-
-      if (titleEl) titleEl.textContent = activeAdminExam.title || "-";
-      if (metaEl) {
-        metaEl.textContent = `${subj} • Kelas ${cls} • Diujikan ${limit} dari ${totalBank} soal • ${ptsPerQ} poin/soal (total 100) • ${dur} mnt`;
-      }
-    }
-
-    function populateDropdownFilters() {
-      const importSel = document.getElementById("importTargetExamSelect");
-      const bankFilterSel = document.getElementById("bankSoalFilterExam");
-      const kartuKelasSel = document.getElementById("kartuFilterKelas");
-      const bulkKelasSel = document.getElementById("bulkDeleteClassFilter");
-
-      if (importSel) {
-        importSel.innerHTML = examListCache.map((e) =>
-          `<option value="${escapeJsAttr(e.id)}" ${activeAdminExam && String(e.id) === String(activeAdminExam.id) ? "selected" : ""}>${escapeHtmlText(e.title)} (Kelas ${escapeHtmlText(e.target_class || e.class_level || "-")})</option>`
-        ).join("");
-      }
-
-      if (bankFilterSel) {
-        const prev = bankFilterSel.value;
-        bankFilterSel.innerHTML = '<option value="">Semua Paket (Menyatu)</option>' + examListCache.map((e) =>
-          `<option value="${escapeJsAttr(e.id)}">${escapeHtmlText(e.title)}</option>`
-        ).join("");
-        if (prev) bankFilterSel.value = prev;
-      }
-
-      const classes = Array.from(new Set(studentListCache.map((s) => formatImportedClass(s.class_name)).filter(Boolean))).sort();
-      [kartuKelasSel, bulkKelasSel].forEach((sel) => {
-        if (!sel) return;
-        const prev = sel.value;
-        sel.innerHTML = '<option value="">Semua Kelas</option>' + classes.map((c) =>
-          `<option value="${escapeJsAttr(c)}">${escapeHtmlText(c)}</option>`
-        ).join("");
-        if (prev) sel.value = prev;
-      });
-    }
-
-    function onImportTargetExamChange(examId) {
-      const found = examListCache.find((e) => String(e.id) === String(examId));
-      if (found) {
-        activeAdminExam = found;
-        localStorage.setItem("cbt_active_exam_id", String(found.id));
-        adminQuestionsCache = allQuestionsCache
-          .filter((q) => String(q.exam_id) === String(found.id))
-          .sort((a, b) => (Number(a.question_number) || 0) - (Number(b.question_number) || 0));
-        updateAdminHeaderSummary();
-        renderItemAnalysis();
-        renderMonitoringTable();
-      }
-    }
-
-    function startAutoRefresh() {
-      stopAutoRefresh();
-      autoRefreshInterval = setInterval(async () => {
-        const toggle = document.getElementById("autoRefreshToggle");
-        if (!toggle || !toggle.checked || !sbClient || isFetchingMonitoring) return;
-        isFetchingMonitoring = true;
-        try {
-          const { data, error } = await sbClient.from("exam_sessions").select("*");
-          if (!error && Array.isArray(data)) {
-            sessionsCache = data;
-            renderMonitoringTable();
-          }
-        } finally {
-          isFetchingMonitoring = false;
-        }
-      }, 5000);
-    }
-
-    function stopAutoRefresh() {
-      if (autoRefreshInterval) {
-        clearInterval(autoRefreshInterval);
-        autoRefreshInterval = null;
-      }
-    }
-
     function toggleAutoRefresh() {
-      const toggle = document.getElementById("autoRefreshToggle");
-      if (toggle && toggle.checked) startAutoRefresh();
-      else stopAutoRefresh();
+      clearInterval(autoRefreshInterval);
+      const checked = document.getElementById("autoRefreshToggle")?.checked;
+      const isVisible = !document.getElementById("adminDashboardContent").classList.contains("hidden");
+      if (checked && isVisible) {
+        autoRefreshInterval = setInterval(() => renderMonitoringTable(), 5000);
+      }
     }
 
-    function renderMonitoringTable() {
-      const tbody = document.getElementById("monitoringBody");
-      if (!tbody) return;
-      const relevant = activeAdminExam
-        ? sessionsCache.filter((s) => String(s.exam_id) === String(activeAdminExam.id))
-        : sessionsCache;
+    async function refreshAdminAll() {
+      if (!sbClient) return;
+      const [exRes, stRes, sessRes, allQRes] = await Promise.all([
+        sbClient.from("exams").select("*").order("id"),
+        sbClient.from("students").select("*"),
+        sbClient.from("exam_sessions").select("*").order("started_at", { ascending: false }),
+        sbClient.from("questions").select("*").order("exam_id").order("question_number").order("id")
+      ]);
 
-      if (relevant.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="6" class="py-4 px-3 text-center text-slate-500 text-xs">Belum ada sesi pengerjaan pada paket ujian fokus.</td></tr>';
-        return;
+      examListCache = exRes.data || [];
+      studentListCache = (stRes.data || []).sort(compareParticipantNumber);
+      sessionsCache = sessRes.data || [];
+      allQuestionsCache = allQRes.data || [];
+
+      syncClassFilterDropdowns();
+
+      const validIds = new Set(studentListCache.map(s => String(s.id)));
+      selectedStudentIds = new Set(Array.from(selectedStudentIds).filter(id => validIds.has(id)));
+
+      if (!activeAdminExam || !examListCache.some(e => String(e.id) === String(activeAdminExam.id))) {
+        activeAdminExam = examListCache.find(e => e.is_active) || examListCache[0] || null;
+      } else {
+        activeAdminExam = examListCache.find(e => String(e.id) === String(activeAdminExam.id)) || null;
       }
 
-      tbody.innerHTML = relevant.map((s) => {
-        const st = studentListCache.find((u) => String(u.id) === String(s.student_id) || String(u.username) === String(s.username));
-        const uname = st ? st.username : (s.username || s.student_id || "-");
-        const fname = st ? st.full_name : (s.full_name || s.student_name || "-");
-        const statusText = s.is_locked ? "Terkunci Pelanggaran" : (s.status === "completed" || s.finished_at ? "Selesai" : "Mengerjakan");
-        const badgeCls = s.is_locked
-          ? "bg-red-100 text-red-700"
-          : (statusText === "Selesai" ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-700");
+      if (activeAdminExam) {
+        adminQuestionsCache = allQuestionsCache.filter(q => String(q.exam_id) === String(activeAdminExam.id));
+      } else {
+        adminQuestionsCache = [];
+      }
 
-        return `<tr class="hover:bg-slate-50">
-          <td class="py-2 px-3 font-medium">${escapeHtmlText(uname)}</td>
-          <td class="py-2 px-3">${escapeHtmlText(fname)}</td>
-          <td class="py-2 px-3"><span class="px-2 py-0.5 rounded text-xs font-semibold ${badgeCls}">${escapeHtmlText(statusText)}</span></td>
-          <td class="py-2 px-3">${Number(s.violation_count || 0)}x</td>
-          <td class="py-2 px-3 font-bold">${s.score !== null && s.score !== undefined ? Number(s.score).toFixed(1) : "-"}</td>
-          <td class="py-2 px-3">
-            <button type="button" onclick="resetStudentSession('${escapeJsAttr(s.id)}')" class="px-2.5 py-1 rounded bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 text-xs font-semibold">Reset Sesi</button>
-          </td>
-        </tr>`;
-      }).join("");
-    }
+      syncBankSoalDropdowns();
+      updateActiveExamHeader();
 
-    async function resetStudentSession(sessionId) {
-      if (!confirm("Reset sesi ujian peserta ini agar dapat mengerjakan ulang?")) return;
-      if (!sbClient) return;
-      const { error } = await sbClient.from("exam_sessions").delete().eq("id", sessionId);
-      if (error) return alert("Gagal mereset sesi: " + error.message);
-      sessionsCache = sessionsCache.filter((s) => String(s.id) !== String(sessionId));
       renderMonitoringTable();
       renderRekapTable();
       renderItemAnalysis();
+      renderParticipantCards();
+      renderAccountsTable();
+      renderQuestionBank();
+      renderExamPackages();
+      renderManageStudents();
+    }
+
+    function getMergedSessionRows() {
+      const studentMap = new Map(studentListCache.map(s => [String(s.id), s]));
+      const filteredSessions = activeAdminExam
+        ? sessionsCache.filter(sess => sess.exam_id === activeAdminExam.id)
+        : sessionsCache;
+
+      return filteredSessions
+        .map(sess => {
+          const st = studentMap.get(String(sess.student_id)) || {};
+          return {
+            ...sess,
+            username: st.username || sess.student_id,
+            full_name: st.full_name || "-",
+            class_name: formatImportedClass(st.class_name) || "-"
+          };
+        })
+        .sort(compareParticipantNumber);
+    }
+
+    function getExamColumnLabel(exam, idx) {
+      const raw = String(exam?.subject || exam?.title || `Paket ${idx + 1}`).trim();
+      return raw || `Paket ${idx + 1}`;
+    }
+
+    function getAllExamsRekapMatrix() {
+      const exams = [...examListCache].sort((a, b) => Number(a.id) - Number(b.id));
+      const examCols = exams.map((ex, idx) => ({
+        exam: ex,
+        label: getExamColumnLabel(ex, idx),
+        key: `exam_${String(ex.id)}`
+      }));
+
+      const studentMap = new Map(studentListCache.map(s => [String(s.id), s]));
+      const groupedByStudent = new Map();
+
+      sessionsCache.forEach(sess => {
+        const sid = String(sess.student_id);
+        const st = studentMap.get(sid) || {};
+        if (!groupedByStudent.has(sid)) {
+          groupedByStudent.set(sid, {
+            student_id: sess.student_id,
+            username: st.username || sid,
+            full_name: st.full_name || "-",
+            class_name: formatImportedClass(st.class_name) || "-",
+            sessionsByExam: new Map(),
+            allSessions: []
+          });
+        }
+        const entry = groupedByStudent.get(sid);
+        entry.allSessions.push(sess);
+        const exKey = String(sess.exam_id);
+        const prevSess = entry.sessionsByExam.get(exKey);
+        if (!prevSess || (prevSess.status !== "completed" && sess.status === "completed") || Number(sess.score ?? 0) > Number(prevSess.score ?? 0)) {
+          entry.sessionsByExam.set(exKey, sess);
+        }
+      });
+
+      const rows = Array.from(groupedByStudent.values())
+        .map(entry => {
+          const scoresByExam = {};
+          const numericScores = [];
+          let totalViolations = 0;
+          let hasCompleted = false;
+          let hasLocked = false;
+          let primarySessionId = null;
+
+          entry.allSessions.forEach(s => {
+            totalViolations += Number(s.violation_count || 0);
+            if (s.status === "completed") hasCompleted = true;
+            if (s.status === "locked_cheating") hasLocked = true;
+          });
+
+          examCols.forEach(col => {
+            const matchedSess = entry.sessionsByExam.get(String(col.exam.id));
+            if (matchedSess && matchedSess.score !== null && matchedSess.score !== undefined && String(matchedSess.score).trim() !== "") {
+              const numScore = roundOneDecimal(matchedSess.score);
+              scoresByExam[col.key] = numScore;
+              numericScores.push(numScore);
+            } else {
+              scoresByExam[col.key] = null;
+            }
+            if (matchedSess && !primarySessionId && (activeAdminExam ? String(matchedSess.exam_id) === String(activeAdminExam.id) : true)) {
+              primarySessionId = matchedSess.id;
+            }
+          });
+
+          if (!primarySessionId && entry.allSessions.length > 0) {
+            primarySessionId = entry.allSessions[0].id;
+          }
+
+          const avgScore = numericScores.length
+            ? roundOneDecimal(numericScores.reduce((a, b) => a + b, 0) / numericScores.length)
+            : null;
+
+          const statusLabel = hasLocked
+            ? "locked_cheating"
+            : (hasCompleted ? "completed" : (entry.allSessions[0]?.status || "-"));
+
+          return {
+            ...entry,
+            scoresByExam,
+            avgScore,
+            violation_count: totalViolations,
+            status: statusLabel,
+            primarySessionId
+          };
+        })
+        .sort(compareParticipantNumber);
+
+      return { examCols, rows };
+    }
+
+    async function resetStudentSession(sessionId, studentName) {
+      if (!sbClient || !sessionId) return;
+      if (!confirm(`Reset sesi ujian untuk "${studentName}"? Peserta akan dapat mengerjakan kembali (1x) dari awal.`)) return;
+
+      const { error } = await sbClient.from("exam_sessions").delete().eq("id", sessionId);
+      if (error) return alert("Gagal mereset sesi: " + error.message);
+      refreshAdminAll();
+    }
+
+    async function resetAllStudentSessions(studentId, studentName) {
+      if (!sbClient || !studentId) return;
+      if (!confirm(`Reset seluruh sesi ujian (semua paket) untuk "${studentName}"?`)) return;
+
+      const { error } = await sbClient.from("exam_sessions").delete().eq("student_id", studentId);
+      if (error) return alert("Gagal mereset sesi peserta: " + error.message);
+      refreshAdminAll();
+    }
+
+    async function deleteRekapSession(sessionId, studentName) {
+      if (!sbClient || !sessionId) return;
+      if (!confirm(`Hapus permanen data rekap/nilai untuk "${studentName}" pada paket ini?`)) return;
+
+      const { error } = await sbClient.from("exam_sessions").delete().eq("id", sessionId);
+      if (error) return alert("Gagal menghapus rekap nilai: " + error.message);
+      refreshAdminAll();
+    }
+
+    async function deleteAllRekapSessionsForStudent(studentId, studentName) {
+      if (!sbClient || !studentId) return;
+      if (!confirm(`Hapus permanen seluruh data rekap/nilai (semua paket) untuk "${studentName}"?`)) return;
+
+      const { error } = await sbClient.from("exam_sessions").delete().eq("student_id", studentId);
+      if (error) return alert("Gagal menghapus rekap nilai peserta: " + error.message);
+      refreshAdminAll();
+    }
+
+    async function renderMonitoringTable() {
+      if (sbClient && !isFetchingMonitoring) {
+        isFetchingMonitoring = true;
+        try {
+          const { data } = await sbClient.from("exam_sessions").select("*").order("started_at", { ascending: false });
+          if (data) sessionsCache = data;
+        } finally {
+          isFetchingMonitoring = false;
+        }
+      }
+      const tbody = document.getElementById("monitoringBody");
+      const rows = getMergedSessionRows();
+
+      tbody.innerHTML = rows.length ? rows.map(s => {
+        const badgeClass = s.status === "locked_cheating"
+          ? "bg-red-100 text-red-700"
+          : (s.status === "completed" ? "bg-blue-100 text-blue-700" : "bg-emerald-100 text-emerald-700");
+        const statusLabel = s.status === "locked_cheating"
+          ? "Terkunci"
+          : (s.status === "completed" ? "Selesai (Terkunci 1x)" : "Mengerjakan");
+        return `
+          <tr>
+            <td class="py-2 px-3 font-mono text-xs">${escapeHtmlText(s.username)}</td>
+            <td class="py-2 px-3">${escapeHtmlText(s.full_name)}</td>
+            <td class="py-2 px-3"><span class="px-2 py-0.5 rounded text-xs font-semibold ${badgeClass}">${statusLabel}</span></td>
+            <td class="py-2 px-3 font-semibold text-red-600">${s.violation_count || 0}</td>
+            <td class="py-2 px-3 font-bold">${formatPointValue(s.score ?? 0)}</td>
+            <td class="py-2 px-3 flex flex-wrap gap-1.5">
+              ${s.status === "locked_cheating"
+                ? `<button type="button" onclick="unlockStudentSession('${s.id}')" class="px-2.5 py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold">Buka Kunci</button>`
+                : ""}
+              <button type="button" onclick="resetStudentSession('${s.id}', '${escapeJsAttr(s.full_name)}')" class="px-2.5 py-1 rounded bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 text-xs font-semibold">
+                Reset Sesi
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join("") : `<tr><td colspan="6" class="py-4 px-3 text-center text-slate-500 text-xs">Belum ada sesi ujian peserta.</td></tr>`;
+    }
+
+    async function unlockStudentSession(sessionId) {
+      if (!sbClient) return;
+      const { error } = await sbClient
+        .from("exam_sessions")
+        .update({ status: "ongoing", violation_count: 0 })
+        .eq("id", sessionId);
+      if (error) return alert("Gagal membuka kunci: " + error.message);
+      refreshAdminAll();
     }
 
     function renderRekapTable() {
       const thead = document.getElementById("rekapThead");
       const tbody = document.getElementById("rekapBody");
-      if (!thead || !tbody) return;
+      const { examCols, rows } = getAllExamsRekapMatrix();
 
-      const exams = examListCache;
-      thead.innerHTML = `<tr class="border-b bg-slate-50 text-xs uppercase text-slate-500">
-        <th class="py-2 px-3">No</th>
-        <th class="py-2 px-3">No. Peserta / NIS</th>
-        <th class="py-2 px-3">Nama Lengkap</th>
-        <th class="py-2 px-3">Kelas</th>
-        ${exams.map((e) => `<th class="py-2 px-3">${escapeHtmlText(e.title)}</th>`).join("")}
-        <th class="py-2 px-3">Rata-rata</th>
-      </tr>`;
-
-      let finishedCount = 0;
-      let lockedCount = 0;
-      let allScores = [];
-
-      sessionsCache.forEach((s) => {
-        if (s.is_locked) lockedCount += 1;
-        if (s.status === "completed" || s.finished_at) finishedCount += 1;
-        if (s.score !== null && s.score !== undefined && !isNaN(Number(s.score))) {
-          allScores.push(Number(s.score));
-        }
-      });
-
-      const avgTotal = allScores.length > 0
-        ? (allScores.reduce((a, b) => a + b, 0) / allScores.length).toFixed(1)
-        : "0";
-
-      document.getElementById("rekapTotalPeserta").textContent = String(studentListCache.length);
-      document.getElementById("rekapSelesai").textContent = String(finishedCount);
-      document.getElementById("rekapTerkunci").textContent = String(lockedCount);
-      document.getElementById("rekapRataRata").textContent = avgTotal;
-
-      if (studentListCache.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="${5 + exams.length}" class="py-4 px-3 text-center text-slate-500 text-xs">Belum ada data peserta.</td></tr>`;
-        return;
+      if (thead) {
+        const dynamicHeaders = examCols.map(c =>
+          `<th class="py-2 px-3">${escapeHtmlText(c.label)}</th>`
+        ).join("");
+        thead.innerHTML = `
+          <tr class="border-b bg-slate-50 text-xs uppercase text-slate-500">
+            <th class="py-2 px-3">No</th>
+            <th class="py-2 px-3">No. Peserta / NIS</th>
+            <th class="py-2 px-3">Nama Peserta</th>
+            <th class="py-2 px-3">Kelas</th>
+            ${dynamicHeaders}
+            <th class="py-2 px-3">Rata-rata</th>
+            <th class="py-2 px-3">Status</th>
+            <th class="py-2 px-3">Pelanggaran</th>
+            <th class="py-2 px-3">Aksi</th>
+          </tr>
+        `;
       }
 
-      tbody.innerHTML = studentListCache.map((st, idx) => {
-        let sum = 0;
-        let cnt = 0;
-        const examCells = exams.map((ex) => {
-          const ses = sessionsCache.find((s) =>
-            String(s.exam_id) === String(ex.id) &&
-            (String(s.student_id) === String(st.id) || String(s.username) === String(st.username))
-          );
-          if (ses && ses.score !== null && ses.score !== undefined && !isNaN(Number(ses.score))) {
-            const val = Number(ses.score);
-            sum += val;
-            cnt += 1;
-            return `<td class="py-2 px-3 font-semibold">${val.toFixed(1)}</td>`;
-          }
-          return `<td class="py-2 px-3 text-slate-400">-</td>`;
+      const colSpanCount = 7 + examCols.length;
+      const selesai = rows.filter(r => r.status === "completed").length;
+      const terkunci = rows.filter(r => r.status === "locked_cheating").length;
+      const avgRows = rows.filter(r => r.avgScore !== null && r.avgScore !== undefined);
+      const avgScore = avgRows.length
+        ? formatPointValue(avgRows.reduce((acc, r) => acc + Number(r.avgScore || 0), 0) / avgRows.length)
+        : "0";
+
+      document.getElementById("rekapTotalPeserta").textContent = rows.length;
+      document.getElementById("rekapSelesai").textContent = selesai;
+      document.getElementById("rekapTerkunci").textContent = terkunci;
+      document.getElementById("rekapRataRata").textContent = avgScore;
+
+      tbody.innerHTML = rows.length ? rows.map((r, idx) => {
+        const scoreCells = examCols.map(c => {
+          const val = r.scoresByExam[c.key];
+          return `<td class="py-2 px-3 font-semibold">${val !== null && val !== undefined ? formatPointValue(val) : "-"}</td>`;
         }).join("");
 
-        const avgStudent = cnt > 0 ? (sum / cnt).toFixed(1) : "-";
-        return `<tr class="hover:bg-slate-50">
-          <td class="py-2 px-3">${idx + 1}</td>
-          <td class="py-2 px-3 font-medium">${escapeHtmlText(st.username || "-")}</td>
-          <td class="py-2 px-3">${escapeHtmlText(st.full_name || "-")}</td>
-          <td class="py-2 px-3">${escapeHtmlText(formatImportedClass(st.class_name) || "-")}</td>
-          ${examCells}
-          <td class="py-2 px-3 font-bold text-blue-700">${avgStudent}</td>
-        </tr>`;
-      }).join("");
+        const avgText = r.avgScore !== null && r.avgScore !== undefined ? formatPointValue(r.avgScore) : "-";
+        const resetAction = r.allSessions.length > 1
+          ? `resetAllStudentSessions('${r.student_id}', '${escapeJsAttr(r.full_name)}')`
+          : `resetStudentSession('${r.primarySessionId}', '${escapeJsAttr(r.full_name)}')`;
+        const deleteAction = r.allSessions.length > 1
+          ? `deleteAllRekapSessionsForStudent('${r.student_id}', '${escapeJsAttr(r.full_name)}')`
+          : `deleteRekapSession('${r.primarySessionId}', '${escapeJsAttr(r.full_name)}')`;
+
+        return `
+          <tr>
+            <td class="py-2 px-3">${idx + 1}</td>
+            <td class="py-2 px-3 font-mono text-xs">${escapeHtmlText(r.username)}</td>
+            <td class="py-2 px-3">${escapeHtmlText(r.full_name)}</td>
+            <td class="py-2 px-3">${escapeHtmlText(r.class_name)}</td>
+            ${scoreCells}
+            <td class="py-2 px-3 font-bold text-blue-700">${avgText}</td>
+            <td class="py-2 px-3 text-xs font-semibold">${escapeHtmlText(r.status || "-")}</td>
+            <td class="py-2 px-3">${r.violation_count || 0}</td>
+            <td class="py-2 px-3">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <button type="button" onclick="${resetAction}" class="px-2 py-0.5 rounded bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 text-xs font-semibold">
+                  Reset
+                </button>
+                <button type="button" onclick="${deleteAction}" class="px-2 py-0.5 rounded bg-red-600 hover:bg-red-500 text-white text-xs font-semibold">
+                  Hapus
+                </button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join("") : `<tr><td colspan="${colSpanCount}" class="py-4 px-3 text-center text-slate-500 text-xs">Belum ada data rekap.</td></tr>`;
     }
 
     function exportRekapCsv() {
-      if (!window.XLSX) return alert("Library XLSX belum siap.");
-      const rows = studentListCache.map((st, idx) => {
-        const row = {
-          No: idx + 1,
-          "No. Peserta / NIS": st.username || "",
-          "Nama Lengkap": st.full_name || "",
-          Kelas: formatImportedClass(st.class_name) || ""
+      if (!window.XLSX) return alert("Pustaka Excel (XLSX) belum termuat.");
+      const { examCols, rows } = getAllExamsRekapMatrix();
+
+      const sheetData = rows.map((r, i) => {
+        const rowObj = {
+          "No": i + 1,
+          "No. Peserta / NIS": String(r.username ?? ""),
+          "Nama Peserta": String(r.full_name ?? ""),
+          "Kelas": String(r.class_name ?? "")
         };
-        let sum = 0;
-        let cnt = 0;
-        examListCache.forEach((ex) => {
-          const ses = sessionsCache.find((s) =>
-            String(s.exam_id) === String(ex.id) &&
-            (String(s.student_id) === String(st.id) || String(s.username) === String(st.username))
-          );
-          if (ses && ses.score !== null && ses.score !== undefined && !isNaN(Number(ses.score))) {
-            const val = Number(Number(ses.score).toFixed(1));
-            row[ex.title] = val;
-            sum += val;
-            cnt += 1;
-          } else {
-            row[ex.title] = "-";
-          }
+        examCols.forEach(c => {
+          const val = r.scoresByExam[c.key];
+          rowObj[c.label] = val !== null && val !== undefined ? val : "";
         });
-        row["Rata-rata"] = cnt > 0 ? Number((sum / cnt).toFixed(1)) : "-";
-        return row;
+        rowObj["Rata-rata"] = r.avgScore !== null && r.avgScore !== undefined ? r.avgScore : "";
+        rowObj["Status"] = String(r.status ?? "");
+        rowObj["Pelanggaran"] = Number(r.violation_count || 0);
+        return rowObj;
       });
-      const ws = XLSX.utils.json_to_sheet(rows);
+
+      const headers = [
+        "No",
+        "No. Peserta / NIS",
+        "Nama Peserta",
+        "Kelas",
+        ...examCols.map(c => c.label),
+        "Rata-rata",
+        "Status",
+        "Pelanggaran"
+      ];
+
+      const ws = XLSX.utils.json_to_sheet(sheetData, { header: headers });
+      ws["!cols"] = [
+        { wch: 6 },
+        { wch: 18 },
+        { wch: 30 },
+        { wch: 10 },
+        ...examCols.map(c => ({ wch: Math.max(14, c.label.length + 4) })),
+        { wch: 12 },
+        { wch: 16 },
+        { wch: 14 }
+      ];
+
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, "Rekap Nilai");
-      XLSX.writeFile(wb, "Rekap_Nilai_CBT_SMPN13.xlsx");
-    }
-
-    function getQualificationLabel(pct) {
-      const value = Number(pct);
-      if (!Number.isFinite(value)) return "KURANG";
-      if (value >= 76) return "SANGAT BAIK";
-      if (value >= 51) return "BAIK";
-      if (value >= 26) return "CUKUP";
-      return "KURANG";
-    }
-
-    function getQualificationBadgeClass(label) {
-      if (label === "SANGAT BAIK") return "bg-emerald-100 text-emerald-800 border border-emerald-200";
-      if (label === "BAIK") return "bg-blue-100 text-blue-800 border border-blue-200";
-      if (label === "CUKUP") return "bg-amber-100 text-amber-800 border border-amber-200";
-      return "bg-rose-100 text-rose-800 border border-rose-200";
+      const fileLabel = examCols.length > 1
+        ? "Semua_Paket"
+        : String(examCols[0]?.label || activeAdminExam?.subject || "ujian").replace(/[^a-zA-Z0-9_-]+/g, "_");
+      XLSX.writeFile(wb, `rekap_cbt_${fileLabel}.xlsx`);
     }
 
     function renderItemAnalysis() {
       const tbody = document.getElementById("analysisBody");
-      if (!tbody) return;
+      const sessions = activeAdminExam
+        ? sessionsCache.filter(s => s.exam_id === activeAdminExam.id)
+        : sessionsCache;
+      const activeQuestions = getSelectedQuestionsForExam(adminQuestionsCache, activeAdminExam);
+      const autoPointsMap = computeAutoPointsMap(adminQuestionsCache, activeAdminExam);
 
-      const questions = Array.isArray(adminQuestionsCache) ? adminQuestionsCache : [];
-      if (questions.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="8" class="py-4 px-3 text-center text-slate-500 text-xs">Belum ada butir soal pada paket ujian fokus.</td></tr>';
+      if (!activeQuestions.length) {
+        tbody.innerHTML = `<tr><td colspan="7" class="py-4 px-3 text-center text-slate-500 text-xs">Belum ada soal pada paket fokus.</td></tr>`;
         return;
       }
 
-      const limitRaw = activeAdminExam && Number(activeAdminExam.question_limit) > 0
-        ? Math.min(Number(activeAdminExam.question_limit), questions.length)
-        : questions.length;
-      const autoPoints = limitRaw > 0 ? (AUTO_TOTAL_POINTS / limitRaw).toFixed(1) : "0.0";
-
-      const relevantSessions = activeAdminExam
-        ? sessionsCache.filter((s) => String(s.exam_id) === String(activeAdminExam.id))
-        : sessionsCache;
-
-      tbody.innerHTML = questions.map((q, idx) => {
-        const noSoal = q.question_number || (idx + 1);
-        const qId = String(q.id ?? "");
+      tbody.innerHTML = activeQuestions.map((q, i) => {
         let answered = 0;
         let correct = 0;
-
-        relevantSessions.forEach((sess) => {
-          const ansMap = sess.answers || sess.responses || sess.answers_json || {};
-          const rawAns = Object.prototype.hasOwnProperty.call(ansMap, qId)
-            ? ansMap[qId]
-            : ansMap[String(noSoal)];
-
-          if (rawAns !== undefined && rawAns !== null && String(rawAns).trim() !== "") {
-            answered += 1;
-            const normAns = String(rawAns).trim().toUpperCase();
-            const normKey = String(q.answer_key || "").trim().toUpperCase();
-            if (normKey && normAns === normKey) {
-              correct += 1;
+        sessions.forEach(s => {
+          const ans = s.answers?.[q.id];
+          if (ans !== undefined && String(ans).trim() !== "") {
+            answered++;
+            if (q.correct_answer != null &&
+                String(ans).trim().toLowerCase() === String(q.correct_answer).trim().toLowerCase()) {
+              correct++;
             }
           }
         });
-
-        const pctNum = answered > 0 ? Number(((correct / answered) * 100).toFixed(1)) : 0.0;
-        const pctStr = pctNum.toFixed(1) + "%";
-        const kualifikasi = getQualificationLabel(pctNum);
-        const badgeCls = getQualificationBadgeClass(kualifikasi);
-
-        return `<tr class="hover:bg-slate-50">
-          <td class="py-2 px-3 font-medium">${escapeHtmlText(noSoal)}</td>
-          <td class="py-2 px-3 text-slate-500">${escapeHtmlText(q.question_type || "PG")}</td>
-          <td class="py-2 px-3">${escapeHtmlText(q.answer_key || "-")}</td>
-          <td class="py-2 px-3 text-blue-600 font-semibold">${escapeHtmlText(autoPoints)}</td>
-          <td class="py-2 px-3">${answered}</td>
-          <td class="py-2 px-3 text-emerald-600 font-semibold">${correct}</td>
-          <td class="py-2 px-3 font-bold">${escapeHtmlText(pctStr)}</td>
-          <td class="py-2 px-3"><span class="inline-block px-2 py-0.5 rounded-full text-[11px] font-semibold ${badgeCls}">${escapeHtmlText(kualifikasi)}</span></td>
-        </tr>`;
+        const pct = answered > 0 ? roundOneDecimal((correct / answered) * 100).toFixed(1) : "0.0";
+        const autoPt = autoPointsMap.get(String(q.id)) ?? 0;
+        return `
+          <tr>
+            <td class="py-2 px-3 font-semibold">${i + 1}</td>
+            <td class="py-2 px-3 uppercase text-xs">${escapeHtmlText(q.question_type || "pg")}</td>
+            <td class="py-2 px-3 font-semibold">${escapeHtmlText(q.correct_answer || "-")}</td>
+            <td class="py-2 px-3 font-semibold text-blue-700">${formatPointValue(autoPt)}</td>
+            <td class="py-2 px-3">${answered}</td>
+            <td class="py-2 px-3 text-emerald-700 font-semibold">${correct}</td>
+            <td class="py-2 px-3 font-bold">${pct}%</td>
+          </tr>
+        `;
       }).join("");
     }
 
     function renderParticipantCards() {
       const grid = document.getElementById("participantCardsGrid");
-      if (!grid) return;
-      const filterKelas = document.getElementById("kartuFilterKelas")?.value || "";
-      const list = filterKelas
-        ? studentListCache.filter((s) => formatImportedClass(s.class_name) === filterKelas)
-        : studentListCache;
+      const filterGrade = (document.getElementById("kartuFilterKelas")?.value || "").trim();
+      const filtered = studentListCache
+        .filter(s => !filterGrade || formatImportedClass(s.class_name) === filterGrade)
+        .sort(compareParticipantNumber);
 
-      if (list.length === 0) {
-        grid.innerHTML = '<p class="col-span-full text-xs text-slate-500 text-center py-4">Tidak ada peserta pada kelas yang dipilih.</p>';
-        return;
-      }
-
-      grid.innerHTML = list.map((st) => `
-        <div class="border border-slate-300 rounded-lg p-4 bg-white print-break">
-          <div class="border-b pb-2 mb-2">
-            <div class="text-[10px] font-bold uppercase tracking-wider text-blue-700">KARTU PESERTA UJIAN CBT</div>
-            <div class="text-xs font-bold text-slate-900">SMP NEGERI 13 BANDAR LAMPUNG</div>
+      grid.innerHTML = filtered.length ? filtered.map(s => `
+        <div class="border rounded-xl p-4 bg-slate-50 print-break">
+          <div class="flex items-center justify-between border-b pb-2 mb-2">
+            <span class="text-[11px] font-bold uppercase text-blue-700">Kartu Peserta CBT</span>
+            <span class="text-[11px] font-semibold text-slate-500">SMPN 13 Bandar Lampung</span>
           </div>
-          <div class="space-y-1 text-xs">
-            <div><span class="text-slate-500">Nama:</span> <strong>${escapeHtmlText(st.full_name || "-")}</strong></div>
-            <div><span class="text-slate-500">Kelas:</span> <strong>${escapeHtmlText(formatImportedClass(st.class_name) || "-")}</strong></div>
-            <div><span class="text-slate-500">Username:</span> <code class="bg-slate-100 px-1.5 py-0.5 rounded font-bold">${escapeHtmlText(st.username || "-")}</code></div>
-            <div><span class="text-slate-500">Password:</span> <code class="bg-slate-100 px-1.5 py-0.5 rounded font-bold">${escapeHtmlText(st.password || "-")}</code></div>
+          <div class="text-sm font-bold text-slate-900">${escapeHtmlText(s.full_name)}</div>
+          <div class="text-xs text-slate-600 mt-1 space-y-0.5">
+            <div>No. Peserta / NIS: <strong class="font-mono">${escapeHtmlText(s.username)}</strong></div>
+            <div>Password: <strong class="font-mono">${escapeHtmlText(s.password)}</strong></div>
+            <div>Kelas: <strong>${escapeHtmlText(formatImportedClass(s.class_name) || "-")}</strong></div>
           </div>
         </div>
-      `).join("");
+      `).join("") : `<p class="text-xs text-slate-500 col-span-3">Tidak ada data peserta.</p>`;
     }
 
     function renderAccountsTable() {
       const tbody = document.getElementById("accountsBody");
-      if (!tbody) return;
       const q = (document.getElementById("searchAccountInput")?.value || "").trim().toLowerCase();
-      const filtered = q
-        ? studentListCache.filter((s) =>
-            String(s.username || "").toLowerCase().includes(q) ||
-            String(s.full_name || "").toLowerCase().includes(q) ||
-            String(s.class_name || "").toLowerCase().includes(q)
-          )
-        : studentListCache;
+      const list = studentListCache
+        .filter(s =>
+          !q ||
+          String(s.username || "").toLowerCase().includes(q) ||
+          String(s.full_name || "").toLowerCase().includes(q) ||
+          String(s.class_name || "").toLowerCase().includes(q)
+        )
+        .sort(compareParticipantNumber);
 
-      if (filtered.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="6" class="py-4 px-3 text-center text-slate-500 text-xs">Tidak ada akun siswa ditemukan.</td></tr>';
-        return;
-      }
-
-      tbody.innerHTML = filtered.map((st, idx) => `
-        <tr class="hover:bg-slate-50">
+      tbody.innerHTML = list.length ? list.map((s, idx) => `
+        <tr>
           <td class="py-2 px-3">${idx + 1}</td>
-          <td class="py-2 px-3 font-medium">${escapeHtmlText(st.username || "-")}</td>
-          <td class="py-2 px-3"><code class="bg-slate-100 px-1.5 py-0.5 rounded text-xs">${escapeHtmlText(st.password || "-")}</code></td>
-          <td class="py-2 px-3">${escapeHtmlText(st.full_name || "-")}</td>
-          <td class="py-2 px-3">${escapeHtmlText(formatImportedClass(st.class_name) || "-")}</td>
+          <td class="py-2 px-3 font-mono text-xs">${escapeHtmlText(s.username)}</td>
+          <td class="py-2 px-3 font-mono text-xs">${escapeHtmlText(s.password)}</td>
+          <td class="py-2 px-3">${escapeHtmlText(s.full_name)}</td>
+          <td class="py-2 px-3">${escapeHtmlText(formatImportedClass(s.class_name) || "-")}</td>
           <td class="py-2 px-3">
-            <button type="button" onclick="deleteSingleStudent('${escapeJsAttr(st.id)}')" class="text-xs text-red-600 hover:underline font-semibold">Hapus</button>
+            <button type="button" onclick="deleteStudentRecord('${s.id ?? ""}', '${escapeJsAttr(s.username)}', '${escapeJsAttr(s.full_name)}')" class="px-2.5 py-1 rounded bg-red-600 hover:bg-red-500 text-white text-xs font-semibold">
+              Hapus
+            </button>
           </td>
         </tr>
-      `).join("");
+      `).join("") : `<tr><td colspan="6" class="py-4 px-3 text-center text-slate-500 text-xs">Tidak ada akun siswa ditemukan.</td></tr>`;
+    }
+
+    function getTargetImportExam() {
+      const selId = document.getElementById("importTargetExamSelect")?.value;
+      if (selId) {
+        const found = examListCache.find(ex => String(ex.id) === String(selId));
+        if (found) return found;
+      }
+      return activeAdminExam;
     }
 
     function renderQuestionBank() {
       const listEl = document.getElementById("questionBankList");
-      const countEl = document.getElementById("bankSoalCount");
-      const filterExamId = document.getElementById("bankSoalFilterExam")?.value || "";
-      if (!listEl) return;
+      const limitInfoEl = document.getElementById("bankSoalLimitInfo");
+      const filterExamId = (document.getElementById("bankSoalFilterExam")?.value || "").trim();
 
-      const filtered = filterExamId
-        ? allQuestionsCache.filter((q) => String(q.exam_id) === String(filterExamId))
+      const examMap = new Map(examListCache.map(ex => [String(ex.id), ex]));
+      const perExamQuestions = new Map();
+      allQuestionsCache.forEach(q => {
+        const key = String(q.exam_id);
+        if (!perExamQuestions.has(key)) perExamQuestions.set(key, []);
+        perExamQuestions.get(key).push(q);
+      });
+
+      const pointsByQuestionId = new Map();
+      const indexInExamByQuestionId = new Map();
+      perExamQuestions.forEach((qList, exKey) => {
+        const exObj = examMap.get(exKey);
+        const ptsMap = computeAutoPointsMap(qList, exObj);
+        qList.forEach((item, idx) => {
+          indexInExamByQuestionId.set(String(item.id), idx);
+          pointsByQuestionId.set(String(item.id), ptsMap.get(String(item.id)) ?? 0);
+        });
+      });
+
+      const visibleQuestions = filterExamId
+        ? allQuestionsCache.filter(q => String(q.exam_id) === filterExamId)
         : allQuestionsCache;
 
-      if (countEl) countEl.textContent = `${filtered.length} / ${allQuestionsCache.length}`;
-
-      if (filtered.length === 0) {
-        listEl.innerHTML = '<p class="text-xs text-slate-500 text-center py-6">Belum ada soal di bank soal.</p>';
-        return;
+      document.getElementById("bankSoalCount").textContent = `${visibleQuestions.length} / ${allQuestionsCache.length}`;
+      if (limitInfoEl) {
+        const packageCount = examListCache.length;
+        limitInfoEl.textContent = filterExamId
+          ? `Menampilkan ${visibleQuestions.length} soal pada paket terpilih (total bank: ${allQuestionsCache.length} soal di ${packageCount} paket).`
+          : `Menampilkan seluruh ${allQuestionsCache.length} soal menyatu dari ${packageCount} paket ujian.`;
       }
 
-      listEl.innerHTML = filtered.map((q) => {
-        const exam = examListCache.find((e) => String(e.id) === String(q.exam_id));
-        const examTitle = exam ? exam.title : (q.exam_id || "-");
-        const optsHtml = Array.isArray(q.options) && q.options.length > 0
-          ? `<div class="mt-2 space-y-1 text-xs text-slate-700 option-content">${q.options.map((opt, i) => `<div><strong>${String.fromCharCode(65 + i)}.</strong> ${opt}</div>`).join("")}</div>`
-          : "";
+      listEl.innerHTML = visibleQuestions.length ? visibleQuestions.map((q, globalIdx) => {
+        const exObj = examMap.get(String(q.exam_id));
+        const examLabel = exObj ? `${exObj.title} (${exObj.subject || "Umum"})` : `Paket #${q.exam_id}`;
+        const localIdx = indexInExamByQuestionId.get(String(q.id)) ?? globalIdx;
+        const limit = getExamQuestionLimit(exObj);
+        const isIncluded = !limit || localIdx < limit;
+        const ptVal = isIncluded ? (pointsByQuestionId.get(String(q.id)) ?? 0) : 0;
 
         return `
-          <div class="border border-slate-200 rounded-lg p-4 bg-slate-50/40">
-            <div class="flex flex-wrap items-center justify-between gap-2 pb-2 mb-2 border-b text-xs">
-              <div class="flex flex-wrap items-center gap-2">
-                <span class="px-2 py-0.5 rounded bg-blue-100 text-blue-800 font-semibold">Paket: ${escapeHtmlText(examTitle)}</span>
-                <span class="px-2 py-0.5 rounded bg-slate-200 text-slate-800 font-semibold">No. ${escapeHtmlText(q.question_number || "-")} • ${escapeHtmlText(q.question_type || "PG")}</span>
+          <div class="border rounded-xl p-4 ${isIncluded ? 'bg-slate-50/60' : 'bg-slate-100/80 opacity-65'}">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="text-xs font-bold bg-indigo-100 text-indigo-800 px-2.5 py-0.5 rounded">
+                  Paket: ${escapeHtmlText(examLabel)}
+                </span>
+                <span class="text-xs font-bold bg-blue-100 text-blue-800 px-2.5 py-0.5 rounded">
+                  No. ${globalIdx + 1} (Paket #${localIdx + 1}) • ${(q.question_type || "pg").toUpperCase()}${isIncluded ? ` • ${formatPointValue(ptVal)} Poin` : ""}
+                </span>
+                ${limit
+                  ? `<span class="text-[11px] font-semibold px-2 py-0.5 rounded ${isIncluded ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-600'}">${isIncluded ? 'Diujikan' : 'Cadangan'}</span>`
+                  : ""}
               </div>
-              <div class="flex items-center gap-2">
-                <span class="font-bold text-emerald-700">Kunci: ${escapeHtmlText(q.answer_key || "-")}</span>
-                <button type="button" onclick="deleteSingleQuestion('${escapeJsAttr(q.id)}')" class="px-2.5 py-1 rounded bg-red-600 hover:bg-red-500 text-white font-semibold">Hapus Soal</button>
+              <div class="flex items-center gap-3">
+                <span class="text-xs font-semibold text-emerald-700">Kunci: ${escapeHtmlText(q.correct_answer || "-")}</span>
+                <button type="button" onclick="deleteSingleQuestion('${q.id}', ${globalIdx + 1}, '${q.exam_id}')" class="px-2.5 py-1 rounded bg-red-600 hover:bg-red-500 text-white text-xs font-semibold">
+                  Hapus Soal
+                </button>
               </div>
             </div>
-            <div class="text-sm question-content">${q.question_text || q.question_html || ""}</div>
-            ${optsHtml}
+            <div class="question-content text-sm text-slate-800">${q.question_html || ""}</div>
           </div>
         `;
-      }).join("");
+      }).join("") : `<p class="text-xs text-slate-500">Belum ada soal di bank soal.</p>`;
     }
 
-    async function importDocxQuestions() {
-      const fileInput = document.getElementById("docxFileInput");
-      const statusEl = document.getElementById("docxStatus");
-      const targetExamId = document.getElementById("importTargetExamSelect")?.value || (activeAdminExam && activeAdminExam.id);
-      if (!targetExamId) return alert("Pilih paket tujuan terlebih dahulu.");
-      if (!fileInput || !fileInput.files || fileInput.files.length === 0) return alert("Pilih file .docx terlebih dahulu.");
-      if (!window.mammoth) return alert("Library Mammoth.js belum termuat.");
+    async function renumberQuestionsInExam(examId) {
+      if (!sbClient || !examId) return;
+      const { data: remaining } = await sbClient
+        .from("questions")
+        .select("id")
+        .eq("exam_id", examId)
+        .order("question_number")
+        .order("id");
 
-      statusEl.textContent = "Membaca file Word (.docx)...";
-      try {
-        const buf = await fileInput.files[0].arrayBuffer();
-        const res = await mammoth.convertToHtml({ arrayBuffer: buf });
-        const container = document.createElement("div");
-        container.innerHTML = res.value;
-
-        const blocks = [];
-        let cur = [];
-        Array.from(container.children).forEach((el) => {
-          const txt = (el.textContent || "").trim();
-          if (/^(---SOAL---|===|---)$/i.test(txt)) {
-            if (cur.length) blocks.push(cur.join(""));
-            cur = [];
-            return;
-          }
-          if (/^\d{1,3}[\.\)]\s+/.test(txt) && cur.length > 0) {
-            blocks.push(cur.join(""));
-            cur = [];
-          }
-          cur.push(el.outerHTML);
-        });
-        if (cur.length) blocks.push(cur.join(""));
-
-        const existingCount = allQuestionsCache.filter((q) => String(q.exam_id) === String(targetExamId)).length;
-        const rowsToInsert = blocks.map((html, idx) => {
-          const tmp = document.createElement("div");
-          tmp.innerHTML = html;
-          const plain = tmp.textContent || "";
-          const keyMatch = plain.match(/KUNCI\s*[:\-]\s*([^\r\n]+)/i);
-          const answerKey = keyMatch ? keyMatch[1].trim() : "A";
-          const cleanedHtml = html.replace(/KUNCI\s*[:\-][^<]*/gi, "").trim();
-          return {
-            exam_id: targetExamId,
-            question_number: existingCount + idx + 1,
-            question_type: "PG",
-            question_text: cleanedHtml,
-            answer_key: answerKey
-          };
-        });
-
-        if (rowsToInsert.length === 0) {
-          statusEl.textContent = "Tidak ada soal yang terdeteksi dari dokumen.";
-          return;
-        }
-
-        const { error } = await sbClient.from("questions").insert(rowsToInsert);
-        if (error) throw error;
-
-        statusEl.textContent = `Berhasil menambahkan ${rowsToInsert.length} soal ke paket terpilih.`;
-        fileInput.value = "";
-        await refreshAdminAll();
-      } catch (err) {
-        statusEl.textContent = "Gagal mengimpor soal: " + (err.message || err);
+      if (!remaining || !remaining.length) return;
+      for (let i = 0; i < remaining.length; i++) {
+        await sbClient
+          .from("questions")
+          .update({ question_number: i + 1 })
+          .eq("id", remaining[i].id);
       }
+    }
+
+    async function deleteSingleQuestion(questionId, nomorTampil, examId = null) {
+      if (!sbClient || !questionId) return;
+      if (!confirm(`Yakin ingin menghapus Soal ${nomorTampil}?`)) return;
+
+      const statusEl = document.getElementById("docxStatus");
+      const { error } = await sbClient.from("questions").delete().eq("id", questionId);
+      if (error) {
+        statusEl.textContent = "Gagal menghapus soal: " + error.message;
+        return alert("Gagal menghapus soal: " + error.message);
+      }
+
+      const targetExamId = examId || activeAdminExam?.id;
+      if (targetExamId) {
+        await renumberQuestionsInExam(targetExamId);
+      }
+      statusEl.textContent = `Soal ${nomorTampil} berhasil dihapus.`;
+      refreshAdminAll();
+    }
+
+    function normalizeQuestionSignature(q) {
+      const stemText = String(q.question_html || "")
+        .replace(/<[^>]+>/g, " ")
+        .replace(/\s+/g, " ")
+        .trim()
+        .toLowerCase();
+      const optsText = JSON.stringify(q.options || []);
+      return `${stemText}||${optsText}||${String(q.correct_answer || "").trim().toLowerCase()}`;
     }
 
     async function deduplicateExamQuestions() {
-      const targetExamId = document.getElementById("importTargetExamSelect")?.value || (activeAdminExam && activeAdminExam.id);
-      if (!targetExamId || !sbClient) return;
-      const list = allQuestionsCache.filter((q) => String(q.exam_id) === String(targetExamId));
+      const targetExam = getTargetImportExam();
+      if (!sbClient || !targetExam) return alert("Pilih paket ujian terlebih dahulu.");
+      const statusEl = document.getElementById("docxStatus");
+
+      const targetQuestions = allQuestionsCache.filter(q => String(q.exam_id) === String(targetExam.id));
       const seen = new Set();
-      const dupIds = [];
-      list.forEach((q) => {
-        const sig = String(q.question_text || q.question_html || "").replace(/\s+/g, " ").trim() + "::" + String(q.answer_key || "").trim();
-        if (seen.has(sig)) dupIds.push(q.id);
-        else seen.add(sig);
+      const duplicateIds = [];
+      targetQuestions.forEach(q => {
+        const sig = normalizeQuestionSignature(q);
+        if (seen.has(sig)) {
+          duplicateIds.push(q.id);
+        } else {
+          seen.add(sig);
+        }
       });
-      if (dupIds.length === 0) return alert("Tidak ditemukan soal dobel pada paket terpilih.");
-      const { error } = await sbClient.from("questions").delete().in("id", dupIds);
-      if (error) return alert("Gagal menghapus soal dobel: " + error.message);
-      await refreshAdminAll();
-      alert(`${dupIds.length} soal dobel berhasil dihapus.`);
+
+      if (!duplicateIds.length) {
+        statusEl.textContent = `Tidak ditemukan soal dobel pada paket "${targetExam.title}".`;
+        return alert("Tidak ada soal dobel pada paket ini.");
+      }
+
+      if (!confirm(`Ditemukan ${duplicateIds.length} soal dobel pada "${targetExam.title}". Hapus soal dobel tersebut?`)) return;
+
+      const { error } = await sbClient.from("questions").delete().in("id", duplicateIds);
+      if (error) {
+        statusEl.textContent = "Gagal menghapus soal dobel: " + error.message;
+        return alert("Gagal menghapus soal dobel: " + error.message);
+      }
+
+      await renumberQuestionsInExam(targetExam.id);
+      statusEl.textContent = `Berhasil menghapus ${duplicateIds.length} soal dobel pada "${targetExam.title}".`;
+      refreshAdminAll();
+    }
+
+    async function importDocxQuestions() {
+      const targetExam = getTargetImportExam();
+      if (!sbClient) return alert("Koneksi Supabase belum siap.");
+      if (!targetExam) return alert("Pilih atau buat paket ujian terlebih dahulu.");
+      const fileInput = document.getElementById("docxFileInput");
+      const file = fileInput.files?.[0];
+      if (!file) return alert("Pilih file .docx terlebih dahulu.");
+
+      const statusEl = document.getElementById("docxStatus");
+      statusEl.textContent = `Membaca dokumen Word untuk paket "${targetExam.title}"...`;
+
+      try {
+        const arrayBuffer = await file.arrayBuffer();
+        const result = await mammoth.convertToHtml({ arrayBuffer });
+        const tempDiv = document.createElement("div");
+        tempDiv.innerHTML = result.value || "";
+
+        const expandedEls = [];
+        Array.from(tempDiv.children).forEach(el => {
+          if (el.querySelector("br")) {
+            const parts = el.innerHTML.split(/<br\s*\/?>/i);
+            parts.forEach(part => {
+              const p = document.createElement(el.tagName.toLowerCase() === "p" ? "p" : "div");
+              p.innerHTML = part;
+              if ((p.textContent || "").trim() || p.querySelector("img")) {
+                expandedEls.push(p);
+              }
+            });
+          } else {
+            expandedEls.push(el);
+          }
+        });
+
+        const blocks = [];
+        let currentBlock = [];
+        expandedEls.forEach(el => {
+          const txt = (el.textContent || "").trim();
+          if (txt === "---SOAL---" || txt === "===") {
+            if (currentBlock.length) blocks.push(currentBlock);
+            currentBlock = [];
+          } else {
+            currentBlock.push(el);
+          }
+        });
+        if (currentBlock.length) blocks.push(currentBlock);
+
+        const targetExistingQuestions = allQuestionsCache.filter(q => String(q.exam_id) === String(targetExam.id));
+        const existingSignatures = new Set(targetExistingQuestions.map(normalizeQuestionSignature));
+        const parsedQuestions = [];
+        let skippedDuplicates = 0;
+
+        blocks.forEach((els) => {
+          const options = [];
+          let correctAnswer = "";
+          let questionType = "pg";
+          const stemEls = [];
+
+          els.forEach(el => {
+            let rawText = (el.textContent || "").replace(/\u00a0/g, " ").trim();
+            if (!rawText && !el.querySelector("img")) return;
+
+            const keyMatch = rawText.match(/^KUNCI\s*[:=]\s*(.+)$/i);
+            if (keyMatch) {
+              correctAnswer = keyMatch[1].trim();
+              return;
+            }
+
+            const optMatch = rawText.match(/^([A-E])[.)]\s*(.+)$/i);
+            if (optMatch) {
+              const optText = optMatch[2].trim();
+              const imgs = Array.from(el.querySelectorAll("img")).map(img => img.outerHTML).join("");
+              options.push({ text: optText, img: imgs });
+            } else {
+              const cleaned = rawText.replace(/^(\d+)[.)]\s*/, "");
+              const clone = el.cloneNode(true);
+              if (clone.textContent && /^\d+[.)]\s*/.test(clone.textContent.trim())) {
+                clone.innerHTML = clone.innerHTML.replace(/^\s*\d+[.)]\s*/, "");
+              }
+              if (cleaned || clone.querySelector("img")) {
+                stemEls.push(clone.outerHTML);
+              }
+            }
+          });
+
+          if (!options.length) {
+            questionType = "isian";
+          } else if (correctAnswer.length === 1 && /^[A-E]$/i.test(correctAnswer)) {
+            const idxOpt = correctAnswer.toUpperCase().charCodeAt(0) - 65;
+            if (options[idxOpt]) correctAnswer = options[idxOpt].text;
+          }
+
+          if (stemEls.length) {
+            const candidate = {
+              exam_id: targetExam.id,
+              question_number: targetExistingQuestions.length + parsedQuestions.length + 1,
+              question_type: questionType,
+              question_html: stemEls.join(""),
+              options: options.length ? options : null,
+              correct_answer: correctAnswer || null
+            };
+            const sig = normalizeQuestionSignature(candidate);
+            if (existingSignatures.has(sig)) {
+              skippedDuplicates++;
+            } else {
+              existingSignatures.add(sig);
+              parsedQuestions.push(candidate);
+            }
+          }
+        });
+
+        if (!parsedQuestions.length) {
+          statusEl.textContent = skippedDuplicates
+            ? `Semua ${skippedDuplicates} soal di file sudah ada pada paket "${targetExam.title}" (tidak ditambahkan ulang).`
+            : "Tidak ada soal valid yang terdeteksi di file .docx.";
+          return;
+        }
+
+        const { error } = await sbClient.from("questions").insert(parsedQuestions);
+        if (error) throw error;
+
+        await renumberQuestionsInExam(targetExam.id);
+        fileInput.value = "";
+        statusEl.textContent = `Berhasil mengimpor ${parsedQuestions.length} soal baru ke "${targetExam.title}"` +
+          (skippedDuplicates ? ` • ${skippedDuplicates} soal dobel dilewati.` : ".");
+        refreshAdminAll();
+      } catch (err) {
+        statusEl.textContent = "Gagal impor soal: " + (err?.message || String(err));
+      }
     }
 
     async function clearActiveExamQuestions() {
-      const targetExamId = document.getElementById("importTargetExamSelect")?.value || (activeAdminExam && activeAdminExam.id);
-      if (!targetExamId || !sbClient) return;
-      if (!confirm("Hapus semua soal pada paket terpilih?")) return;
-      const { error } = await sbClient.from("questions").delete().eq("exam_id", targetExamId);
-      if (error) return alert("Gagal mengosongkan soal: " + error.message);
-      await refreshAdminAll();
-    }
+      const targetExam = getTargetImportExam();
+      if (!sbClient || !targetExam) return;
+      if (!confirm(`Hapus semua soal pada paket "${targetExam.title}"?`)) return;
 
-    async function deleteSingleQuestion(questionId) {
-      if (!confirm("Hapus soal ini?") || !sbClient) return;
-      const { error } = await sbClient.from("questions").delete().eq("id", questionId);
-      if (error) return alert("Gagal menghapus soal: " + error.message);
-      await refreshAdminAll();
+      const statusEl = document.getElementById("docxStatus");
+      const { error } = await sbClient.from("questions").delete().eq("exam_id", targetExam.id);
+      if (error) {
+        statusEl.textContent = "Gagal mengosongkan soal: " + error.message;
+        return alert("Gagal mengosongkan soal: " + error.message);
+      }
+      statusEl.textContent = `Semua soal pada paket "${targetExam.title}" telah dihapus.`;
+      refreshAdminAll();
     }
 
     async function createExamPackage() {
-      if (!sbClient) return;
-      const title = (document.getElementById("newExamTitle")?.value || "").trim();
-      const targetClass = document.getElementById("newExamClass")?.value || "9";
-      const subject = (document.getElementById("newExamSubject")?.value || "").trim();
-      const duration = parseInt(document.getElementById("newExamDuration")?.value || "90", 10);
-      const maxViol = parseInt(document.getElementById("newExamMaxViol")?.value || "3", 10);
-      const qLimitRaw = document.getElementById("newExamQuestionLimit")?.value;
-      const qLimit = qLimitRaw ? parseInt(qLimitRaw, 10) : null;
-      const categories = (document.getElementById("newExamCategories")?.value || "").trim();
-      const examDay = document.getElementById("newExamDay")?.value || "";
-      const startTime = document.getElementById("newExamStartTime")?.value || "";
-      const endTime = document.getElementById("newExamEndTime")?.value || "";
-      const token = (document.getElementById("newExamToken")?.value || "").trim().toUpperCase();
+      if (!sbClient) return alert("Koneksi Supabase belum siap.");
+      const title = document.getElementById("newExamTitle").value.trim();
+      const targetClass = normalizeGradeLevel(document.getElementById("newExamClass").value.trim());
+      const subject = document.getElementById("newExamSubject").value.trim();
+      const duration = Number(document.getElementById("newExamDuration").value || 90);
+      const maxViol = Number(document.getElementById("newExamMaxViol").value || 3);
+      const rawLimit = document.getElementById("newExamQuestionLimit").value.trim();
+      const parsedLimit = rawLimit ? Number(rawLimit) : null;
+      const questionLimit = parsedLimit && parsedLimit > 0 ? Math.floor(parsedLimit) : null;
+      const questionCategories = document.getElementById("newExamCategories").value.trim();
+      const scheduleDay = document.getElementById("newExamDay").value.trim();
+      const startTime = document.getElementById("newExamStartTime").value.trim();
+      const endTime = document.getElementById("newExamEndTime").value.trim();
+      const rawToken = document.getElementById("newExamToken").value.trim().toUpperCase();
+      const token = rawToken || null;
+
       const shuffleQ = Boolean(document.getElementById("newExamShuffleQ")?.checked);
       const shuffleOpt = Boolean(document.getElementById("newExamShuffleOpt")?.checked);
       const statusEl = document.getElementById("examPackageStatus");
 
-      if (!title) return alert("Judul ujian wajib diisi.");
+      if (!title) return alert("Judul Ujian / Ulangan wajib diisi.");
 
       const payload = {
         title,
+        subject: subject || "Umum",
         target_class: targetClass,
-        subject: subject || title,
+        question_limit: questionLimit,
+        question_categories: questionCategories || null,
+        token,
         duration_minutes: duration,
         max_violations: maxViol,
-        question_limit: qLimit,
-        description: categories,
-        schedule_day: examDay,
-        start_time: startTime,
-        end_time: endTime,
-        token_code: token || null,
+        schedule_day: scheduleDay,
+        start_time: scheduleDay ? startTime : "",
+        end_time: scheduleDay ? endTime : "",
         shuffle_questions: shuffleQ,
         shuffle_options: shuffleOpt,
         is_active: true
       };
 
-      const { error } = await sbClient.from("exams").insert([payload]);
+      const { data: inserted, error } = await sbClient.from("exams").insert(payload).select().single();
       if (error) {
-        if (statusEl) statusEl.textContent = "Gagal menyimpan paket: " + error.message;
+        statusEl.textContent = "Gagal menyimpan paket ujian: " + error.message;
         return;
       }
-      if (statusEl) statusEl.textContent = "Paket ujian berhasil disimpan.";
-      await refreshAdminAll();
+
+      if (inserted) activeAdminExam = inserted;
+      document.getElementById("newExamTitle").value = "";
+      document.getElementById("newExamSubject").value = "";
+      document.getElementById("newExamQuestionLimit").value = "";
+      document.getElementById("newExamCategories").value = "";
+      document.getElementById("newExamToken").value = "";
+      document.getElementById("newExamShuffleQ").checked = false;
+      document.getElementById("newExamShuffleOpt").checked = false;
+      const ptPreview = questionLimit ? ` (${formatPointValue(AUTO_TOTAL_POINTS / questionLimit)} poin/soal)` : "";
+      const tokenInfo = token ? ` • Token: ${token}` : " • Tanpa token";
+      statusEl.textContent = `Paket "${title}" (Kelas ${targetClass} • ${questionLimit ? questionLimit + " soal" : "semua soal"}${ptPreview}${tokenInfo}) berhasil disimpan & aktif.`;
+      refreshAdminAll();
     }
 
     function renderExamPackages() {
       const tbody = document.getElementById("examPackagesBody");
-      if (!tbody) return;
-      if (examListCache.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="6" class="py-4 px-3 text-center text-slate-500 text-xs">Belum ada paket ujian.</td></tr>';
-        return;
-      }
-
-      tbody.innerHTML = examListCache.map((ex) => {
-        const qCount = allQuestionsCache.filter((q) => String(q.exam_id) === String(ex.id)).length;
-        const limitTxt = ex.question_limit ? `${ex.question_limit} dari ${qCount} soal` : `${qCount} soal`;
+      tbody.innerHTML = examListCache.length ? examListCache.map(ex => {
+        const isAct = Boolean(ex.is_active);
         const isFocus = activeAdminExam && String(activeAdminExam.id) === String(ex.id);
+        const shufQ = Boolean(ex.shuffle_questions);
+        const shufO = Boolean(ex.shuffle_options);
+        const clsLabel = normalizeGradeLevel(ex.target_class) || "Semua";
+        const limit = getExamQuestionLimit(ex);
+        const limitLabel = limit
+          ? `${limit} soal diujikan (${formatPointValue(AUTO_TOTAL_POINTS / limit)} poin/soal)`
+          : "Semua soal di bank (poin otomatis)";
+        const schedText = ex.schedule_day
+          ? `${ex.schedule_day} (${ex.start_time || "00:00"}–${ex.end_time || "23:59"})`
+          : "Tanpa batas hari/jam";
+        const tokenBadge = String(ex.token || "").trim() ? ` • Token: ${String(ex.token).trim()}` : " • Tanpa token";
         return `
-          <tr class="hover:bg-slate-50">
+          <tr class="${isFocus ? 'bg-blue-50/50' : ''}">
             <td class="py-2 px-3">
-              <div class="font-bold text-slate-900">${escapeHtmlText(ex.title)}</div>
-              <div class="text-xs text-slate-500">${escapeHtmlText(ex.subject || "")} ${ex.description ? "• " + escapeHtmlText(ex.description) : ""}</div>
+              <div class="font-semibold text-slate-900">${escapeHtmlText(ex.title)}</div>
+              <div class="text-xs text-slate-500">Mapel: <strong>${escapeHtmlText(ex.subject || "Umum")}</strong>${ex.question_categories ? ` • <span>${escapeHtmlText(ex.question_categories)}</span>` : ""}</div>
             </td>
-            <td class="py-2 px-3 font-semibold">${escapeHtmlText(ex.target_class || ex.class_level || "9")}</td>
-            <td class="py-2 px-3 text-xs">${escapeHtmlText(ex.schedule_day || "Bebas")} • ${ex.duration_minutes || 90} mnt • ${limitTxt}</td>
-            <td class="py-2 px-3 text-xs">${ex.shuffle_questions ? "Acak Soal" : "Urut"} / ${ex.shuffle_options ? "Acak Opsi" : "Tetap"}</td>
+            <td class="py-2 px-3 text-xs font-semibold">${escapeHtmlText(clsLabel)}</td>
+            <td class="py-2 px-3 text-xs">
+              <div>${escapeHtmlText(schedText)}</div>
+              <div class="text-slate-500">Durasi: <strong>${ex.duration_minutes || 60} mnt</strong> • <strong>${escapeHtmlText(limitLabel)}</strong>${escapeHtmlText(tokenBadge)}</div>
+            </td>
             <td class="py-2 px-3">
-              <span class="px-2 py-0.5 rounded text-xs font-semibold ${ex.is_active ? "bg-emerald-100 text-emerald-700" : "bg-slate-200 text-slate-700"}">${ex.is_active ? "Aktif" : "Nonaktif"}</span>
+              <div class="flex flex-wrap gap-1">
+                <button type="button" onclick="toggleExamShuffle('${ex.id}', 'shuffle_questions', ${!shufQ})"
+                  class="px-2 py-0.5 rounded text-[11px] font-semibold border ${shufQ ? 'bg-indigo-100 text-indigo-800 border-indigo-300' : 'bg-slate-100 text-slate-500 border-slate-200'}">
+                  Acak Soal: ${shufQ ? 'ON' : 'OFF'}
+                </button>
+                <button type="button" onclick="toggleExamShuffle('${ex.id}', 'shuffle_options', ${!shufO})"
+                  class="px-2 py-0.5 rounded text-[11px] font-semibold border ${shufO ? 'bg-purple-100 text-purple-800 border-purple-300' : 'bg-slate-100 text-slate-500 border-slate-200'}">
+                  Acak Opsi: ${shufO ? 'ON' : 'OFF'}
+                </button>
+              </div>
             </td>
-            <td class="py-2 px-3 space-x-1">
-              <button type="button" onclick="onImportTargetExamChange('${escapeJsAttr(ex.id)}')" class="px-2.5 py-1 rounded text-xs font-semibold ${isFocus ? "bg-emerald-600 text-white" : "bg-slate-100 hover:bg-slate-200 text-slate-700"}">${isFocus ? "Fokus Aktif" : "Pilih Fokus"}</button>
-              <button type="button" onclick="deleteExamPackage('${escapeJsAttr(ex.id)}')" class="px-2.5 py-1 rounded bg-red-50 hover:bg-red-100 text-red-700 text-xs font-semibold">Hapus</button>
+            <td class="py-2 px-3">
+              <button type="button" onclick="toggleExamActiveStatus('${ex.id}', ${!isAct})"
+                class="px-2.5 py-0.5 rounded text-xs font-semibold cursor-pointer ${isAct ? 'bg-emerald-100 text-emerald-700 hover:bg-emerald-200' : 'bg-slate-200 text-slate-600 hover:bg-slate-300'}">
+                ${isAct ? 'Aktif (Tampil)' : 'Nonaktif'}
+              </button>
+            </td>
+            <td class="py-2 px-3">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <button type="button" onclick="focusAdminExam('${ex.id}')" class="px-2.5 py-1 rounded ${isFocus ? 'bg-slate-900 text-white' : 'bg-blue-600 hover:bg-blue-500 text-white'} text-xs font-semibold">
+                  ${isFocus ? 'Sedang Dipilih' : 'Kelola Soal/Rekap'}
+                </button>
+                <button type="button" onclick="deleteExamPackage('${ex.id}', '${escapeJsAttr(ex.title)}')" class="px-2.5 py-1 rounded bg-red-600 hover:bg-red-500 text-white text-xs font-semibold">
+                  Hapus
+                </button>
+              </div>
             </td>
           </tr>
         `;
-      }).join("");
+      }).join("") : `<tr><td colspan="6" class="py-4 px-3 text-center text-slate-500 text-xs">Belum ada paket ujian.</td></tr>`;
     }
 
-    async function deleteExamPackage(examId) {
-      if (!confirm("Hapus paket ujian ini?") || !sbClient) return;
-      const { error } = await sbClient.from("exams").delete().eq("id", examId);
-      if (error) return alert("Gagal menghapus paket: " + error.message);
-      await refreshAdminAll();
+    async function deleteExamPackage(examId, examTitle) {
+      if (!sbClient || !examId) return;
+      if (!confirm(`Yakin ingin menghapus paket ujian "${examTitle}" beserta seluruh soal dan sesi pesertanya?`)) return;
+
+      const statusEl = document.getElementById("examPackageStatus");
+      try {
+        const { error: sessErr } = await sbClient.from("exam_sessions").delete().eq("exam_id", examId);
+        if (sessErr) throw sessErr;
+
+        const { error: qErr } = await sbClient.from("questions").delete().eq("exam_id", examId);
+        if (qErr) throw qErr;
+
+        const { error: exErr } = await sbClient.from("exams").delete().eq("id", examId);
+        if (exErr) throw exErr;
+
+        if (activeAdminExam && String(activeAdminExam.id) === String(examId)) {
+          activeAdminExam = null;
+        }
+        if (statusEl) {
+          statusEl.textContent = `Paket ujian "${examTitle}" berhasil dihapus.`;
+        }
+        refreshAdminAll();
+      } catch (err) {
+        const msg = "Gagal menghapus paket ujian: " + (err?.message || String(err));
+        if (statusEl) statusEl.textContent = msg;
+        alert(msg);
+      }
+    }
+
+    async function toggleExamActiveStatus(examId, nextActive) {
+      if (!sbClient) return;
+      const { error } = await sbClient.from("exams").update({ is_active: nextActive }).eq("id", examId);
+      if (error) return alert("Gagal mengubah status paket: " + error.message);
+      refreshAdminAll();
+    }
+
+    function focusAdminExam(examId) {
+      const found = examListCache.find(e => String(e.id) === String(examId));
+      if (!found) return;
+      activeAdminExam = found;
+      refreshAdminAll();
+    }
+
+    async function toggleExamShuffle(examId, fieldName, nextVal) {
+      if (!sbClient) return;
+      const { error } = await sbClient.from("exams").update({ [fieldName]: nextVal }).eq("id", examId);
+      if (error) return alert("Gagal mengubah pengaturan acak: " + error.message);
+      refreshAdminAll();
     }
 
     async function importStudentsExcel() {
+      if (!sbClient) return alert("Koneksi Supabase belum siap.");
       const fileInput = document.getElementById("studentFileInput");
+      const file = fileInput.files?.[0];
+      if (!file) return alert("Pilih file Excel/CSV terlebih dahulu.");
+
       const statusEl = document.getElementById("studentImportStatus");
-      if (!fileInput || !fileInput.files || fileInput.files.length === 0) return alert("Pilih file Excel/CSV terlebih dahulu.");
-      if (!window.XLSX) return alert("Library XLSX belum termuat.");
+      statusEl.textContent = "Memproses data peserta...";
 
       try {
-        const buf = await fileInput.files[0].arrayBuffer();
-        const wb = XLSX.read(buf, { type: "array" });
-        const sheet = wb.Sheets[wb.SheetNames[0]];
-        const jsonRows = XLSX.utils.sheet_to_json(sheet, { defval: "" });
+        const buffer = await file.arrayBuffer();
+        const wb = XLSX.read(buffer, { type: "array", raw: false });
+        const sheetName = wb.SheetNames[0];
+        const rows = XLSX.utils.sheet_to_json(wb.Sheets[sheetName], { defval: "", raw: false });
 
-        const mapped = jsonRows.map((r) => {
-          const username = String(r.username || r.nis || r.nisn || r["No. Peserta"] || "").trim();
-          const password = String(r.password || username).trim();
-          const fullName = String(r.full_name || r.nama || r["Nama Lengkap"] || "").trim();
-          const className = formatImportedClass(r.class_name || r.kelas || r.Kelas || "9.1");
-          return { username, password, full_name: fullName, class_name: className };
-        }).filter((r) => r.username && r.full_name);
+        const formatted = rows.map(r => {
+          const rawCls = r.class_name ?? r.kelas ?? r.Kelas ?? "";
+          return {
+            username: String(r.username ?? r.nis ?? r.NIS ?? "").trim(),
+            password: String(r.password ?? r.Password ?? "").trim(),
+            full_name: String(r.full_name ?? r.nama ?? r.Nama ?? "").trim(),
+            class_name: formatImportedClass(rawCls)
+          };
+        }).filter(x => x.username && x.password && x.full_name);
 
-        if (mapped.length === 0) {
-          statusEl.textContent = "Tidak ada baris peserta valid di file.";
+        if (!formatted.length) {
+          statusEl.textContent = "Tidak ada baris valid (wajib ada username, password, full_name).";
           return;
         }
 
-        saveStudentImportOrder(mapped.map((r) => r.username));
-
-        const { error } = await sbClient.from("students").upsert(mapped, { onConflict: "username" });
+        const { error } = await sbClient.from("students").upsert(formatted, { onConflict: "username" });
         if (error) throw error;
 
-        statusEl.textContent = `Berhasil mengimpor ${mapped.length} peserta.`;
         fileInput.value = "";
-        await refreshAdminAll();
+        statusEl.textContent = `Berhasil mengimpor ${formatted.length} peserta (kelas sesuai data impor).`;
+        refreshAdminAll();
       } catch (err) {
-        statusEl.textContent = "Gagal mengimpor peserta: " + (err.message || err);
+        statusEl.textContent = "Gagal impor peserta: " + (err?.message || String(err));
       }
     }
 
     async function addManualStudent() {
-      if (!sbClient) return;
-      const username = (document.getElementById("manualStudentUser")?.value || "").trim();
-      const password = (document.getElementById("manualStudentPass")?.value || "").trim() || username;
-      const fullName = (document.getElementById("manualStudentName")?.value || "").trim();
-      const className = formatImportedClass(document.getElementById("manualStudentClass")?.value || "9.1");
-      if (!username || !fullName) return alert("Username dan Nama Lengkap wajib diisi.");
+      if (!sbClient) return alert("Koneksi Supabase belum siap.");
+      const username = document.getElementById("manualStudentUser").value.trim();
+      const password = document.getElementById("manualStudentPass").value.trim();
+      const fullName = document.getElementById("manualStudentName").value.trim();
+      const className = formatImportedClass(document.getElementById("manualStudentClass").value.trim());
 
-      const { error } = await sbClient.from("students").upsert([{
-        username,
-        password,
-        full_name: fullName,
-        class_name: className
-      }], { onConflict: "username" });
+      if (!username || !password || !fullName) {
+        return alert("No. Peserta/NIS, Password, dan Nama Lengkap wajib diisi.");
+      }
+
+      const { error } = await sbClient
+        .from("students")
+        .upsert({ username, password, full_name: fullName, class_name: className }, { onConflict: "username" });
 
       if (error) return alert("Gagal menyimpan peserta: " + error.message);
+
       document.getElementById("manualStudentUser").value = "";
       document.getElementById("manualStudentPass").value = "";
       document.getElementById("manualStudentName").value = "";
-      await refreshAdminAll();
+      refreshAdminAll();
     }
 
     function getFilteredManageStudents() {
-      const kelas = document.getElementById("bulkDeleteClassFilter")?.value || "";
-      return kelas
-        ? studentListCache.filter((s) => formatImportedClass(s.class_name) === kelas)
-        : studentListCache;
+      const clsFilter = (document.getElementById("bulkDeleteClassFilter")?.value || "").trim();
+      return [...studentListCache]
+        .filter(s => !clsFilter || formatImportedClass(s.class_name) === clsFilter)
+        .sort(compareParticipantNumber);
     }
 
-    function renderManageStudents() {
-      const tbody = document.getElementById("manageStudentsBody");
-      const countEl = document.getElementById("kelolaPesertaCount");
-      const selCountEl = document.getElementById("selectedStudentCount");
-      if (!tbody) return;
+    function updateSelectedStudentCounter() {
+      const selEl = document.getElementById("selectedStudentCount");
+      if (selEl) selEl.textContent = String(selectedStudentIds.size);
 
-      const list = getFilteredManageStudents();
-      if (countEl) countEl.textContent = String(list.length);
-      if (selCountEl) selCountEl.textContent = String(selectedStudentIds.size);
-
-      if (list.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="6" class="py-4 px-3 text-center text-slate-500 text-xs">Tidak ada data peserta.</td></tr>';
-        return;
+      const visibleList = getFilteredManageStudents();
+      const selectAllEl = document.getElementById("selectAllStudentsCheckbox");
+      if (selectAllEl) {
+        selectAllEl.checked = visibleList.length > 0 && visibleList.every(s => selectedStudentIds.has(String(s.id)));
       }
-
-      tbody.innerHTML = list.map((st) => {
-        const checked = selectedStudentIds.has(String(st.id)) ? "checked" : "";
-        return `
-          <tr class="hover:bg-slate-50">
-            <td class="py-2 px-3">
-              <input type="checkbox" ${checked} onchange="toggleSingleStudentSelection('${escapeJsAttr(st.id)}', this.checked)" />
-            </td>
-            <td class="py-2 px-3 font-medium">${escapeHtmlText(st.username || "-")}</td>
-            <td class="py-2 px-3">${escapeHtmlText(st.full_name || "-")}</td>
-            <td class="py-2 px-3">${escapeHtmlText(formatImportedClass(st.class_name) || "-")}</td>
-            <td class="py-2 px-3"><code class="bg-slate-100 px-1.5 py-0.5 rounded text-xs">${escapeHtmlText(st.password || "-")}</code></td>
-            <td class="py-2 px-3">
-              <button type="button" onclick="deleteSingleStudent('${escapeJsAttr(st.id)}')" class="text-xs text-red-600 hover:underline font-semibold">Hapus</button>
-            </td>
-          </tr>
-        `;
-      }).join("");
     }
 
-    function toggleSingleStudentSelection(id, isChecked) {
-      if (isChecked) selectedStudentIds.add(String(id));
-      else selectedStudentIds.delete(String(id));
-      const selCountEl = document.getElementById("selectedStudentCount");
-      if (selCountEl) selCountEl.textContent = String(selectedStudentIds.size);
+    function toggleSelectStudent(studentId, checked) {
+      const key = String(studentId);
+      if (checked) selectedStudentIds.add(key);
+      else selectedStudentIds.delete(key);
+      updateSelectedStudentCounter();
     }
 
-    function toggleSelectAllStudents(isChecked) {
-      const list = getFilteredManageStudents();
-      list.forEach((st) => {
-        if (isChecked) selectedStudentIds.add(String(st.id));
-        else selectedStudentIds.delete(String(st.id));
+    function toggleSelectAllStudents(checked) {
+      const visibleList = getFilteredManageStudents();
+      visibleList.forEach(s => {
+        const key = String(s.id);
+        if (checked) selectedStudentIds.add(key);
+        else selectedStudentIds.delete(key);
       });
       renderManageStudents();
     }
 
-    async function deleteSingleStudent(studentId) {
-      if (!confirm("Hapus peserta ini?") || !sbClient) return;
-      const { error } = await sbClient.from("students").delete().eq("id", studentId);
-      if (error) return alert("Gagal menghapus peserta: " + error.message);
-      selectedStudentIds.delete(String(studentId));
-      await refreshAdminAll();
+    function renderManageStudents() {
+      const tbody = document.getElementById("manageStudentsBody");
+      const sorted = getFilteredManageStudents();
+      document.getElementById("kelolaPesertaCount").textContent = sorted.length;
+
+      tbody.innerHTML = sorted.length ? sorted.map(s => {
+        const isChecked = selectedStudentIds.has(String(s.id));
+        return `
+          <tr>
+            <td class="py-2 px-3">
+              <input type="checkbox" ${isChecked ? "checked" : ""} onchange="toggleSelectStudent('${s.id}', this.checked)" aria-label="Pilih ${escapeJsAttr(s.full_name)}" />
+            </td>
+            <td class="py-2 px-3 font-mono text-xs">${escapeHtmlText(s.username)}</td>
+            <td class="py-2 px-3">${escapeHtmlText(s.full_name)}</td>
+            <td class="py-2 px-3">${escapeHtmlText(formatImportedClass(s.class_name) || "-")}</td>
+            <td class="py-2 px-3 font-mono text-xs">${escapeHtmlText(s.password)}</td>
+            <td class="py-2 px-3">
+              <button type="button" onclick="deleteStudentRecord('${s.id ?? ""}', '${escapeJsAttr(s.username)}', '${escapeJsAttr(s.full_name)}')" class="px-2.5 py-1 rounded bg-red-600 hover:bg-red-500 text-white text-xs font-semibold">
+                Hapus
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join("") : `<tr><td colspan="6" class="py-4 px-3 text-center text-slate-500 text-xs">Belum ada peserta terdaftar.</td></tr>`;
+
+      updateSelectedStudentCounter();
+    }
+
+    async function deleteStudentsBatch(targets) {
+      if (!sbClient || !Array.isArray(targets) || !targets.length) return;
+      const statusEl = document.getElementById("bulkDeleteStatus");
+      const batchSize = 100;
+
+      const ids = targets.map(t => t.id).filter(Boolean);
+      const usernames = targets.filter(t => !t.id && t.username).map(t => t.username);
+
+      for (let i = 0; i < ids.length; i += batchSize) {
+        const chunk = ids.slice(i, i + batchSize);
+        if (statusEl) statusEl.textContent = `Menghapus sesi & peserta (${Math.min(i + batchSize, ids.length)}/${ids.length})...`;
+
+        const { error: sessErr } = await sbClient.from("exam_sessions").delete().in("student_id", chunk);
+        if (sessErr) throw sessErr;
+
+        const { error: stErr } = await sbClient.from("students").delete().in("id", chunk);
+        if (stErr) throw stErr;
+      }
+
+      for (let i = 0; i < usernames.length; i += batchSize) {
+        const chunk = usernames.slice(i, i + batchSize);
+        const { error: stErr } = await sbClient.from("students").delete().in("username", chunk);
+        if (stErr) throw stErr;
+      }
+
+      ids.forEach(id => selectedStudentIds.delete(String(id)));
     }
 
     async function deleteSelectedStudents() {
-      if (selectedStudentIds.size === 0) return alert("Centang peserta yang ingin dihapus terlebih dahulu.");
-      if (!confirm(`Hapus ${selectedStudentIds.size} peserta terpilih?`) || !sbClient) return;
-      const ids = Array.from(selectedStudentIds);
-      const { error } = await sbClient.from("students").delete().in("id", ids);
-      if (error) return alert("Gagal menghapus peserta terpilih: " + error.message);
-      selectedStudentIds.clear();
-      await refreshAdminAll();
+      if (!sbClient) return alert("Koneksi Supabase belum siap.");
+      const targets = studentListCache.filter(s => selectedStudentIds.has(String(s.id)));
+      if (!targets.length) {
+        return alert("Centang minimal satu peserta terlebih dahulu.");
+      }
+      if (!confirm(`Yakin ingin menghapus ${targets.length} peserta terpilih beserta riwayat sesi ujiannya?`)) return;
+
+      const statusEl = document.getElementById("bulkDeleteStatus");
+      try {
+        await deleteStudentsBatch(targets);
+        if (statusEl) statusEl.textContent = `Berhasil menghapus ${targets.length} peserta terpilih.`;
+        refreshAdminAll();
+      } catch (err) {
+        const msg = "Gagal menghapus peserta terpilih: " + (err?.message || String(err));
+        if (statusEl) statusEl.textContent = msg;
+        alert(msg);
+      }
     }
 
     async function deleteFilteredOrAllStudents() {
-      const list = getFilteredManageStudents();
-      if (list.length === 0) return alert("Tidak ada data peserta untuk dihapus.");
-      if (!confirm(`Hapus semua ${list.length} peserta yang tampil saat ini?`) || !sbClient) return;
-      const ids = list.map((s) => s.id);
-      const { error } = await sbClient.from("students").delete().in("id", ids);
-      if (error) return alert("Gagal menghapus peserta: " + error.message);
-      selectedStudentIds.clear();
-      await refreshAdminAll();
+      if (!sbClient) return alert("Koneksi Supabase belum siap.");
+      const clsFilter = (document.getElementById("bulkDeleteClassFilter")?.value || "").trim();
+      const targets = getFilteredManageStudents();
+      if (!targets.length) {
+        return alert("Tidak ada peserta yang ditampilkan untuk dihapus.");
+      }
+
+      const scopeLabel = clsFilter ? `Kelas ${clsFilter} (${targets.length} peserta)` : `SEMUA peserta (${targets.length} peserta)`;
+      if (!confirm(`PERINGATAN: Yakin ingin menghapus ${scopeLabel} beserta seluruh riwayat sesi/nilai ujiannya?`)) return;
+
+      const statusEl = document.getElementById("bulkDeleteStatus");
+      try {
+        await deleteStudentsBatch(targets);
+        if (statusEl) statusEl.textContent = `Berhasil menghapus ${scopeLabel}.`;
+        refreshAdminAll();
+      } catch (err) {
+        const msg = "Gagal menghapus peserta sekaligus: " + (err?.message || String(err));
+        if (statusEl) statusEl.textContent = msg;
+        alert(msg);
+      }
     }
 
-    document.addEventListener("DOMContentLoaded", () => {
-      initSupabase();
-      if (sessionStorage.getItem("cbt_admin_auth") === "1") {
-        unlockAdminDashboard();
+    async function deleteStudentRecord(studentId, username, fullName = "") {
+      if (!sbClient || (!studentId && !username)) return;
+      const label = fullName ? `${fullName} (${username})` : username;
+      if (!confirm(`Yakin ingin menghapus akun siswa "${label}" beserta riwayat sesi ujiannya?`)) return;
+
+      try {
+        let resolvedId = studentId;
+        if (!resolvedId && username) {
+          const { data: stRow } = await sbClient.from("students").select("id").eq("username", username).maybeSingle();
+          resolvedId = stRow?.id || "";
+        }
+
+        if (resolvedId) {
+          const { error: sessErr } = await sbClient.from("exam_sessions").delete().eq("student_id", resolvedId);
+          if (sessErr) throw sessErr;
+        }
+
+        const query = resolvedId
+          ? sbClient.from("students").delete().eq("id", resolvedId)
+          : sbClient.from("students").delete().eq("username", username);
+
+        const { error } = await query;
+        if (error) throw error;
+
+        selectedStudentIds.delete(String(resolvedId));
+        refreshAdminAll();
+      } catch (err) {
+        alert("Gagal menghapus siswa: " + (err?.message || String(err)));
       }
-    });
+    }
+
+    initSupabaseFromStorage();
+    if (sessionStorage.getItem("CBT_ADMIN_AUTH") === "1") {
+      unlockAdminUI();
+    }
   </script>
 </body>
 </html>
