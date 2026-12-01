@@ -66,7 +66,7 @@
         <button type="button" onclick="closeSupabaseModal()" class="px-4 py-2 rounded-lg border border-slate-300 text-sm font-medium text-slate-700 hover:bg-slate-50">
           Batal
         </button>
-        <button type="button" onclick="saveSupabaseConfig()" class="px-4 py-2 rounded-lg bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700">
+        <button type="button" onclick="saveSupabaseConfig()" class="px-4 py-2 rounded-lg bg-emerald-600 text-white text-sm font-semibold hover:bg-emerald-700">
           Simpan &amp; Hubungkan
         </button>
       </div>
@@ -82,7 +82,12 @@
         </span>
         <div>
           <h1 class="text-lg sm:text-xl font-bold tracking-tight">Dasbor Admin &amp; Guru — SMPN 13 Bandar Lampung</h1>
-          <p id="connectionStatusText" class="text-xs text-indigo-200/90">Terhubung ke Supabase Pro (Kustom)</p>
+          <div class="flex items-center gap-2 mt-1">
+            <span id="supabaseStatusBadge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-500/20 text-amber-200 border border-amber-400/40 transition">
+              <span id="supabaseStatusDot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+              <span id="connectionStatusText">Memeriksa koneksi Supabase...</span>
+            </span>
+          </div>
         </div>
       </div>
       <div class="flex items-center gap-2">
@@ -109,7 +114,7 @@
           <button type="button" onclick="refreshAllData()" class="px-3.5 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-semibold transition">
             Muat Ulang Data
           </button>
-          <button type="button" onclick="openSupabaseModal()" class="px-3.5 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold transition">
+          <button id="btnPengaturanSupabase" type="button" onclick="openSupabaseModal()" class="px-3.5 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold transition">
             Pengaturan Supabase
           </button>
         </div>
@@ -390,8 +395,53 @@
       questions: [],
       students: [],
       sessions: [],
-      focusedExamId: null
+      focusedExamId: null,
+      connectedToSupabase: false
     };
+
+    function setSupabaseVisualStatus(mode, message) {
+      var badge = document.getElementById('supabaseStatusBadge');
+      var dot = document.getElementById('supabaseStatusDot');
+      var textEl = document.getElementById('connectionStatusText');
+      var btnPengaturan = document.getElementById('btnPengaturanSupabase');
+
+      if (textEl) textEl.textContent = message;
+
+      if (mode === 'connected') {
+        state.connectedToSupabase = true;
+        if (badge) {
+          badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/20 text-emerald-200 border border-emerald-400/50 transition';
+        }
+        if (dot) {
+          dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+        }
+        if (btnPengaturan) {
+          btnPengaturan.className = 'px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition';
+        }
+      } else if (mode === 'error') {
+        state.connectedToSupabase = false;
+        if (badge) {
+          badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-500/20 text-rose-200 border border-rose-400/50 transition';
+        }
+        if (dot) {
+          dot.className = 'w-2 h-2 rounded-full bg-rose-400';
+        }
+        if (btnPengaturan) {
+          btnPengaturan.className = 'px-3.5 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold transition';
+        }
+      } else {
+        state.connectedToSupabase = false;
+        if (badge) {
+          badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-500/20 text-amber-200 border border-amber-400/40 transition';
+        }
+        if (dot) {
+          dot.className = 'w-2 h-2 rounded-full bg-amber-400';
+        }
+        if (btnPengaturan) {
+          btnPengaturan.className = 'px-3.5 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold transition';
+        }
+      }
+    }
 
     function getSupabaseConfig() {
       var url = localStorage.getItem('cbt_supabase_url') || DEFAULT_SUPABASE_URL;
@@ -536,23 +586,22 @@
 
     async function initSupabaseAndLoad() {
       var cfg = getSupabaseConfig();
-      var statusEl = document.getElementById('connectionStatusText');
 
       seedFallbackDataIfEmpty();
       renderAllViews();
 
       if (!cfg.url || !cfg.key || !window.supabase) {
-        statusEl.textContent = 'Mode Lokal / Pratinjau (Klik "Pengaturan Supabase" untuk menghubungkan)';
+        setSupabaseVisualStatus('idle', 'Mode Lokal / Pratinjau — Klik "Pengaturan Supabase" untuk mengisi Anon Key');
         return;
       }
 
       try {
         supabaseClient = window.supabase.createClient(cfg.url, cfg.key);
-        statusEl.textContent = 'Terhubung ke Supabase Pro (Kustom)';
+        setSupabaseVisualStatus('idle', 'Menghubungkan ke Supabase...');
         await refreshAllData();
       } catch (err) {
         console.error(err);
-        statusEl.textContent = 'Gagal terhubung ke Supabase — menampilkan data lokal';
+        setSupabaseVisualStatus('error', 'Gagal terhubung ke Supabase — menampilkan data lokal');
         renderAllViews();
       }
     }
@@ -560,37 +609,52 @@
     async function refreshAllData() {
       if (!supabaseClient) {
         seedFallbackDataIfEmpty();
+        setSupabaseVisualStatus('idle', 'Mode Lokal / Pratinjau — Klik "Pengaturan Supabase" untuk mengisi Anon Key');
         renderAllViews();
         return;
       }
 
-      var results = await Promise.all([
-        supabaseClient.from('exams').select('*').order('id', { ascending: true }),
-        supabaseClient.from('questions').select('*').order('question_number', { ascending: true }),
-        supabaseClient.from('students').select('*'),
-        supabaseClient.from('exam_sessions').select('*')
-      ]);
+      try {
+        var results = await Promise.all([
+          supabaseClient.from('exams').select('*').order('id', { ascending: true }),
+          supabaseClient.from('questions').select('*').order('question_number', { ascending: true }),
+          supabaseClient.from('students').select('*'),
+          supabaseClient.from('exam_sessions').select('*')
+        ]);
 
-      var examsRes = results[0];
-      var questionsRes = results[1];
-      var studentsRes = results[2];
-      var sessionsRes = results[3];
+        var examsRes = results[0];
+        var questionsRes = results[1];
+        var studentsRes = results[2];
+        var sessionsRes = results[3];
 
-      if (!examsRes.error && Array.isArray(examsRes.data) && examsRes.data.length > 0) {
-        state.exams = examsRes.data;
-      }
-      if (!questionsRes.error && Array.isArray(questionsRes.data) && questionsRes.data.length > 0) {
-        state.questions = questionsRes.data;
-      }
-      if (!studentsRes.error && Array.isArray(studentsRes.data)) {
-        state.students = studentsRes.data;
-      }
-      if (!sessionsRes.error && Array.isArray(sessionsRes.data)) {
-        state.sessions = sessionsRes.data;
-      }
+        var hasAnyError = Boolean(examsRes.error || questionsRes.error || studentsRes.error || sessionsRes.error);
 
-      if (!state.focusedExamId && state.exams.length > 0) {
-        state.focusedExamId = state.exams[0].id;
+        if (!examsRes.error && Array.isArray(examsRes.data) && examsRes.data.length > 0) {
+          state.exams = examsRes.data;
+        }
+        if (!questionsRes.error && Array.isArray(questionsRes.data) && questionsRes.data.length > 0) {
+          state.questions = questionsRes.data;
+        }
+        if (!studentsRes.error && Array.isArray(studentsRes.data)) {
+          state.students = studentsRes.data;
+        }
+        if (!sessionsRes.error && Array.isArray(sessionsRes.data)) {
+          state.sessions = sessionsRes.data;
+        }
+
+        if (!state.focusedExamId && state.exams.length > 0) {
+          state.focusedExamId = state.exams[0].id;
+        }
+
+        if (hasAnyError) {
+          var firstErr = examsRes.error || questionsRes.error || studentsRes.error || sessionsRes.error;
+          setSupabaseVisualStatus('error', 'Koneksi Supabase bermasalah: ' + (firstErr.message || 'Periksa tabel/RLS'));
+        } else {
+          setSupabaseVisualStatus('connected', 'Terhubung ke Supabase Pro (Kustom)');
+        }
+      } catch (err) {
+        console.error(err);
+        setSupabaseVisualStatus('error', 'Gagal memuat data dari Supabase');
       }
 
       renderAllViews();
