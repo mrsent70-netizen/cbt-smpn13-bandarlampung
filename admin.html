@@ -17,6 +17,21 @@
       border: 1px solid #e2e8f0;
       display: block;
     }
+    .question-content table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 0.5rem 0;
+      font-size: 0.85rem;
+    }
+    .question-content th, .question-content td {
+      border: 1px solid #cbd5e1;
+      padding: 0.35rem 0.55rem;
+      text-align: left;
+    }
+    .question-content th {
+      background-color: #f1f5f9;
+      font-weight: 600;
+    }
     @media print {
       header, .no-print { display: none !important; }
       body { background: #ffffff !important; }
@@ -309,7 +324,6 @@
           <div class="grid grid-cols-1 md:grid-cols-6 gap-3">
             <input id="newExamTitle" type="text" placeholder="Judul Ujian (misal: Literasi, Numerasi & IPA Kelas 9)" class="md:col-span-2 border rounded-lg px-3 py-2 text-sm" />
 
-            <!-- Kelas: 7, 8, 9 atau Semua -->
             <select id="newExamClass" class="border rounded-lg px-3 py-2 text-sm bg-white">
               <option value="7">7</option>
               <option value="8">8</option>
@@ -317,7 +331,6 @@
               <option value="Semua">Semua</option>
             </select>
 
-            <!-- Mapel -->
             <div>
               <input id="newExamSubject" list="subjectPresetList" type="text" placeholder="Mapel / Jenis (misal: Literasi & Numerasi)" class="w-full border rounded-lg px-3 py-2 text-sm" />
               <datalist id="subjectPresetList">
@@ -339,7 +352,6 @@
             <input id="newExamMaxViol" type="number" value="3" min="1" placeholder="Maks Pelanggaran" class="border rounded-lg px-3 py-2 text-sm" />
           </div>
 
-          <!-- Jumlah Soal Diujikan & Jenis/Model Soal -->
           <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mt-3 pt-3 border-t">
             <div>
               <label class="block text-[11px] font-semibold text-slate-600 mb-1">Jumlah Soal Diujikan (Kosongkan = Semua Soal di Bank Paket)</label>
@@ -351,7 +363,6 @@
             </div>
           </div>
 
-          <!-- Pengaturan Jadwal Hari & Jam Pengerjaan -->
           <div class="grid grid-cols-1 md:grid-cols-4 gap-3 mt-3 pt-3 border-t">
             <div>
               <label class="block text-[11px] font-semibold text-slate-600 mb-1">Hari Pengerjaan</label>
@@ -1326,12 +1337,11 @@
         .order("id");
 
       if (!remaining || !remaining.length) return;
-      for (let i = 0; i < remaining.length; i++) {
-        await sbClient
-          .from("questions")
-          .update({ question_number: i + 1 })
-          .eq("id", remaining[i].id);
-      }
+      await Promise.all(
+        remaining.map((item, idx) =>
+          sbClient.from("questions").update({ question_number: idx + 1 }).eq("id", item.id)
+        )
+      );
     }
 
     async function deleteSingleQuestion(questionId, nomorTampil, examId = null) {
@@ -1417,7 +1427,7 @@
 
         const expandedEls = [];
         Array.from(tempDiv.children).forEach(el => {
-          if (el.querySelector("br")) {
+          if (el.tagName && el.tagName.toLowerCase() !== "table" && el.querySelector("br")) {
             const parts = el.innerHTML.split(/<br\s*\/?>/i);
             parts.forEach(part => {
               const p = document.createElement(el.tagName.toLowerCase() === "p" ? "p" : "div");
@@ -1459,26 +1469,30 @@
             let rawText = (el.textContent || "").replace(/\u00a0/g, " ").trim();
             if (!rawText && !el.querySelector("img")) return;
 
-            const keyMatch = rawText.match(/^KUNCI\s*[:=]\s*(.+)$/i);
-            if (keyMatch) {
-              correctAnswer = keyMatch[1].trim();
-              return;
+            const isTable = el.tagName && el.tagName.toLowerCase() === "table";
+            if (!isTable) {
+              const keyMatch = rawText.match(/^KUNCI\s*[:=]\s*(.+)$/i);
+              if (keyMatch) {
+                correctAnswer = keyMatch[1].trim();
+                return;
+              }
+
+              const optMatch = rawText.match(/^([A-E])[.)]\s*(.+)$/i);
+              if (optMatch) {
+                const optText = optMatch[2].trim();
+                const imgs = Array.from(el.querySelectorAll("img")).map(img => img.outerHTML).join("");
+                options.push({ text: optText, img: imgs });
+                return;
+              }
             }
 
-            const optMatch = rawText.match(/^([A-E])[.)]\s*(.+)$/i);
-            if (optMatch) {
-              const optText = optMatch[2].trim();
-              const imgs = Array.from(el.querySelectorAll("img")).map(img => img.outerHTML).join("");
-              options.push({ text: optText, img: imgs });
-            } else {
-              const cleaned = rawText.replace(/^(\d+)[.)]\s*/, "");
-              const clone = el.cloneNode(true);
-              if (clone.textContent && /^\d+[.)]\s*/.test(clone.textContent.trim())) {
-                clone.innerHTML = clone.innerHTML.replace(/^\s*\d+[.)]\s*/, "");
-              }
-              if (cleaned || clone.querySelector("img")) {
-                stemEls.push(clone.outerHTML);
-              }
+            const cleaned = rawText.replace(/^(\d+)[.)]\s*/, "");
+            const clone = el.cloneNode(true);
+            if (!isTable && clone.textContent && /^\d+[.)]\s*/.test(clone.textContent.trim())) {
+              clone.innerHTML = clone.innerHTML.replace(/^\s*\d+[.)]\s*/, "");
+            }
+            if (cleaned || clone.querySelector("img")) {
+              stemEls.push(clone.outerHTML);
             }
           });
 
@@ -1515,12 +1529,21 @@
           return;
         }
 
-        const { error } = await sbClient.from("questions").insert(parsedQuestions);
-        if (error) throw error;
+        const batchSize = 2;
+        let insertedCount = 0;
+        for (let i = 0; i < parsedQuestions.length; i += batchSize) {
+          const chunk = parsedQuestions.slice(i, i + batchSize);
+          statusEl.textContent = `Menyimpan soal ke database (${Math.min(i + batchSize, parsedQuestions.length)}/${parsedQuestions.length})...`;
+          const { error } = await sbClient.from("questions").insert(chunk);
+          if (error) {
+            throw new Error(`Berhasil ${insertedCount}/${parsedQuestions.length} soal sebelum error: ${error.message}`);
+          }
+          insertedCount += chunk.length;
+        }
 
         await renumberQuestionsInExam(targetExam.id);
         fileInput.value = "";
-        statusEl.textContent = `Berhasil mengimpor ${parsedQuestions.length} soal baru ke "${targetExam.title}"` +
+        statusEl.textContent = `Berhasil mengimpor ${insertedCount} soal baru ke "${targetExam.title}"` +
           (skippedDuplicates ? ` • ${skippedDuplicates} soal dobel dilewati.` : ".");
         refreshAdminAll();
       } catch (err) {
