@@ -204,14 +204,14 @@
           <table class="w-full text-left border-collapse text-sm">
             <thead>
               <tr class="border-b bg-slate-50 text-xs uppercase text-slate-500">
-                <th class="py-2 px-3">No. Soal</th>
-                <th class="py-2 px-3">Tipe</th>
+                <th class="py-2 px-3 text-center whitespace-nowrap">No. Soal</th>
+                <th class="py-2 px-3 text-center whitespace-nowrap">Tipe</th>
                 <th class="py-2 px-3">Kunci</th>
-                <th class="py-2 px-3">Poin Otomatis</th>
-                <th class="py-2 px-3">Menjawab</th>
-                <th class="py-2 px-3">Benar</th>
-                <th class="py-2 px-3">% Ketepatan</th>
-                <th class="py-2 px-3">Kualifikasi</th>
+                <th class="py-2 px-3 text-center whitespace-nowrap">Poin Otomatis</th>
+                <th class="py-2 px-3 text-center whitespace-nowrap">Menjawab</th>
+                <th class="py-2 px-3 text-center whitespace-nowrap">Benar</th>
+                <th class="py-2 px-3 text-center whitespace-nowrap">% Ketepatan</th>
+                <th class="py-2 px-3 text-center whitespace-nowrap">Kualifikasi</th>
               </tr>
             </thead>
             <tbody id="analysisBody" class="divide-y"></tbody>
@@ -1189,14 +1189,14 @@
         const autoPt = autoPointsMap.get(String(q.id)) ?? 0;
         return `
           <tr>
-            <td class="py-2 px-3 font-semibold">${i + 1}</td>
-            <td class="py-2 px-3 uppercase text-xs">${escapeHtmlText(q.question_type || "pg")}</td>
+            <td class="py-2 px-3 font-semibold text-center whitespace-nowrap">${i + 1}</td>
+            <td class="py-2 px-3 uppercase text-xs text-center whitespace-nowrap">${escapeHtmlText(q.question_type || "pg")}</td>
             <td class="py-2 px-3 font-semibold">${escapeHtmlText(q.correct_answer || "-")}</td>
-            <td class="py-2 px-3 font-semibold text-blue-700">${formatPointValue(autoPt)}</td>
-            <td class="py-2 px-3">${answered}</td>
-            <td class="py-2 px-3 text-emerald-700 font-semibold">${correct}</td>
-            <td class="py-2 px-3 font-bold">${pct}%</td>
-            <td class="py-2 px-3"><span class="px-2 py-0.5 rounded text-xs font-semibold ${qual.cls}">${qual.label}</span></td>
+            <td class="py-2 px-3 font-semibold text-blue-700 text-center whitespace-nowrap">${formatPointValue(autoPt)}</td>
+            <td class="py-2 px-3 text-center whitespace-nowrap">${answered}</td>
+            <td class="py-2 px-3 text-emerald-700 font-semibold text-center whitespace-nowrap">${correct}</td>
+            <td class="py-2 px-3 font-bold text-center whitespace-nowrap">${pct}%</td>
+            <td class="py-2 px-3 text-center whitespace-nowrap"><span class="inline-block px-2.5 py-0.5 rounded text-xs font-semibold whitespace-nowrap ${qual.cls}">${qual.label}</span></td>
           </tr>
         `;
       }).join("");
