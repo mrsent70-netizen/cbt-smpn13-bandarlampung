@@ -211,7 +211,6 @@
                 <th class="py-2 px-3">Menjawab</th>
                 <th class="py-2 px-3">Benar</th>
                 <th class="py-2 px-3">% Ketepatan</th>
-                <th class="py-2 px-3">Kualifikasi</th>
               </tr>
             </thead>
             <tbody id="analysisBody" class="divide-y"></tbody>
@@ -643,22 +642,6 @@
     function formatPointValue(val) {
       const rounded = roundOneDecimal(val);
       return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1);
-    }
-
-    function getQualificationLabel(pct) {
-      const value = Number(pct);
-      if (!Number.isFinite(value)) return "KURANG";
-      if (value >= 76) return "SANGAT BAIK";
-      if (value >= 51) return "BAIK";
-      if (value >= 26) return "CUKUP";
-      return "KURANG";
-    }
-
-    function getQualificationBadgeClass(label) {
-      if (label === "SANGAT BAIK") return "bg-emerald-100 text-emerald-800 border border-emerald-200";
-      if (label === "BAIK") return "bg-blue-100 text-blue-800 border border-blue-200";
-      if (label === "CUKUP") return "bg-amber-100 text-amber-800 border border-amber-200";
-      return "bg-rose-100 text-rose-800 border border-rose-200";
     }
 
     function computeAutoPointsMap(allQuestions, exam) {
@@ -1169,7 +1152,7 @@
       const autoPointsMap = computeAutoPointsMap(adminQuestionsCache, activeAdminExam);
 
       if (!activeQuestions.length) {
-        tbody.innerHTML = `<tr><td colspan="8" class="py-4 px-3 text-center text-slate-500 text-xs">Belum ada soal pada paket fokus.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="7" class="py-4 px-3 text-center text-slate-500 text-xs">Belum ada soal pada paket fokus.</td></tr>`;
         return;
       }
 
@@ -1186,10 +1169,7 @@
             }
           }
         });
-        const pctNum = answered > 0 ? roundOneDecimal((correct / answered) * 100) : 0;
-        const pct = pctNum.toFixed(1);
-        const kualifikasi = getQualificationLabel(pctNum);
-        const badgeCls = getQualificationBadgeClass(kualifikasi);
+        const pct = answered > 0 ? roundOneDecimal((correct / answered) * 100).toFixed(1) : "0.0";
         const autoPt = autoPointsMap.get(String(q.id)) ?? 0;
         return `
           <tr>
@@ -1200,7 +1180,6 @@
             <td class="py-2 px-3">${answered}</td>
             <td class="py-2 px-3 text-emerald-700 font-semibold">${correct}</td>
             <td class="py-2 px-3 font-bold">${pct}%</td>
-            <td class="py-2 px-3"><span class="inline-block px-2 py-0.5 rounded-full text-[11px] font-semibold ${badgeCls}">${escapeHtmlText(kualifikasi)}</span></td>
           </tr>
         `;
       }).join("");
@@ -1209,6 +1188,7 @@
     function renderParticipantCards() {
       const grid = document.getElementById("participantCardsGrid");
       const filterGrade = (document.getElementById("kartuFilterKelas")?.value || "").trim();
+      const examToken = String(activeAdminExam?.token || "").trim() || "Tanpa token";
       const filtered = studentListCache
         .filter(s => !filterGrade || formatImportedClass(s.class_name) === filterGrade)
         .sort(compareParticipantNumber);
@@ -1224,6 +1204,7 @@
             <div>No. Peserta / NIS: <strong class="font-mono">${escapeHtmlText(s.username)}</strong></div>
             <div>Password: <strong class="font-mono">${escapeHtmlText(s.password)}</strong></div>
             <div>Kelas: <strong>${escapeHtmlText(formatImportedClass(s.class_name) || "-")}</strong></div>
+            <div>Kode Token: <strong class="font-mono text-blue-700">${escapeHtmlText(examToken)}</strong></div>
           </div>
         </div>
       `).join("") : `<p class="text-xs text-slate-500 col-span-3">Tidak ada data peserta.</p>`;
