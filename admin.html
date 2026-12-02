@@ -211,6 +211,7 @@
                 <th class="py-2 px-3">Menjawab</th>
                 <th class="py-2 px-3">Benar</th>
                 <th class="py-2 px-3">% Ketepatan</th>
+                <th class="py-2 px-3">Kualifikasi</th>
               </tr>
             </thead>
             <tbody id="analysisBody" class="divide-y"></tbody>
@@ -656,6 +657,19 @@
       });
 
       return map;
+    }
+
+    function getItemQualification(pctNum) {
+      if (pctNum >= 75) {
+        return { label: "Sangat Baik", cls: "bg-emerald-100 text-emerald-800" };
+      }
+      if (pctNum >= 50) {
+        return { label: "Baik", cls: "bg-blue-100 text-blue-800" };
+      }
+      if (pctNum >= 25) {
+        return { label: "Cukup", cls: "bg-amber-100 text-amber-800" };
+      }
+      return { label: "Kurang", cls: "bg-red-100 text-red-700" };
     }
 
     function togglePasswordVisibility(inputId, iconId) {
@@ -1152,7 +1166,7 @@
       const autoPointsMap = computeAutoPointsMap(adminQuestionsCache, activeAdminExam);
 
       if (!activeQuestions.length) {
-        tbody.innerHTML = `<tr><td colspan="7" class="py-4 px-3 text-center text-slate-500 text-xs">Belum ada soal pada paket fokus.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="8" class="py-4 px-3 text-center text-slate-500 text-xs">Belum ada soal pada paket fokus.</td></tr>`;
         return;
       }
 
@@ -1169,7 +1183,9 @@
             }
           }
         });
-        const pct = answered > 0 ? roundOneDecimal((correct / answered) * 100).toFixed(1) : "0.0";
+        const pctNum = answered > 0 ? roundOneDecimal((correct / answered) * 100) : 0;
+        const pct = pctNum.toFixed(1);
+        const qual = getItemQualification(pctNum);
         const autoPt = autoPointsMap.get(String(q.id)) ?? 0;
         return `
           <tr>
@@ -1180,6 +1196,7 @@
             <td class="py-2 px-3">${answered}</td>
             <td class="py-2 px-3 text-emerald-700 font-semibold">${correct}</td>
             <td class="py-2 px-3 font-bold">${pct}%</td>
+            <td class="py-2 px-3"><span class="px-2 py-0.5 rounded text-xs font-semibold ${qual.cls}">${qual.label}</span></td>
           </tr>
         `;
       }).join("");
@@ -1951,4 +1968,3 @@
   </script>
 </body>
 </html>
-```[cite: 2]
