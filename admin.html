@@ -3,12 +3,19 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Dasbor Admin & Guru — CBT SMPN 13 Bandar Lampung</title>
+  <title>Dasbor Admin & Guru — CBT SMP Negeri 13 Bandar Lampung</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
   <style>
+    body {
+      font-family: 'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top right, #e0f2fe 0%, #f1f5f9 45%, #e2e8f0 100%);
+    }
     .question-content img, .option-content img {
       max-width: 100%;
       max-height: 280px;
@@ -17,6 +24,10 @@
       border: 1px solid #e2e8f0;
       display: block;
     }
+    .glass-card {
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(8px);
+    }
     @media print {
       header, .no-print { display: none !important; }
       body { background: #ffffff !important; }
@@ -24,19 +35,40 @@
     }
   </style>
 </head>
-<body class="bg-slate-100 text-slate-800 min-h-screen">
-  <!-- Topbar Admin -->
-  <header class="bg-slate-900 text-white shadow sticky top-0 z-30 no-print">
-    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-2">
-      <div class="flex items-center gap-3">
-        <span class="bg-blue-500 text-white font-bold text-xs px-2.5 py-1 rounded">ADMIN CBT</span>
+<body class="text-slate-800 min-h-screen">
+  <!-- Topbar Admin Elegan -->
+  <header class="bg-gradient-to-r from-slate-950 via-slate-900 to-blue-950 text-white shadow-lg border-b border-white/10 sticky top-0 z-30 no-print">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3.5">
+        <div class="relative h-11 w-11 rounded-xl bg-white/95 p-1 shadow-md ring-1 ring-white/30 flex items-center justify-center shrink-0 overflow-hidden">
+          <img
+            id="headerSchoolLogo"
+            src=""
+            alt="Logo SMP Negeri 13 Bandar Lampung"
+            class="h-full w-full object-contain hidden"
+            onload="handleLogoLoad('headerSchoolLogo', 'headerLogoFallback')"
+            onerror="handleLogoError('headerSchoolLogo', 'headerLogoFallback')"
+          />
+          <div id="headerLogoFallback" class="h-full w-full rounded-lg bg-gradient-to-br from-blue-600 to-indigo-700 text-white font-extrabold text-xs tracking-tight flex flex-col items-center justify-center leading-none">
+            <span>SMPN</span>
+            <span class="text-[11px] text-amber-300 mt-0.5">13</span>
+          </div>
+        </div>
         <div>
-          <h1 class="font-semibold text-sm sm:text-base leading-tight">Dasbor Admin & Guru — SMPN 13 Bandar Lampung</h1>
-          <p id="connStatus" class="text-xs text-amber-300">Menghubungkan ke Supabase...</p>
+          <div class="flex items-center gap-2">
+            <span class="bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 font-bold text-[10px] tracking-wider uppercase px-2 py-0.5 rounded-full">
+              ADMIN CBT
+            </span>
+            <span class="text-[11px] text-slate-400 hidden sm:inline">• Bandar Lampung</span>
+          </div>
+          <h1 class="font-bold text-sm sm:text-base tracking-tight text-white leading-snug mt-0.5">
+            Dasbor Admin &amp; Guru — SMP Negeri 13 Bandar Lampung
+          </h1>
+          <p id="connStatus" class="text-[11px] text-amber-300 font-medium">Menghubungkan ke Supabase...</p>
         </div>
       </div>
       <div id="adminHeaderActions" class="hidden items-center gap-2">
-        <button type="button" onclick="logoutAdmin()" class="px-3 py-1.5 rounded bg-red-600 hover:bg-red-500 text-white text-xs font-semibold">
+        <button type="button" onclick="logoutAdmin()" class="px-3.5 py-1.5 rounded-lg bg-rose-600/90 hover:bg-rose-500 text-white text-xs font-semibold shadow-sm transition">
           Kunci Dasbor
         </button>
       </div>
@@ -45,17 +77,34 @@
 
   <main class="max-w-7xl mx-auto p-4 sm:p-6">
     <!-- Gerbang Login Admin/Guru -->
-    <section id="adminLoginGate" class="max-w-md mx-auto bg-white rounded-xl shadow p-6 border border-slate-200 mt-6">
-      <span class="inline-block text-[11px] font-bold uppercase tracking-wider bg-blue-100 text-blue-800 px-2.5 py-0.5 rounded mb-2">
-        Akses Khusus Guru & Proktor
-      </span>
-      <h2 class="text-lg font-bold text-slate-900 mb-1">Verifikasi Dasbor Admin</h2>
-      <p class="text-xs text-slate-500 mb-4">Masukkan Kode Akses Proktor/Guru untuk mengelola soal, peserta, dan monitoring ujian.</p>
-      <div class="space-y-3">
+    <section id="adminLoginGate" class="max-w-md mx-auto glass-card rounded-2xl shadow-xl p-7 border border-slate-200/80 mt-8">
+      <div class="flex flex-col items-center text-center mb-5">
+        <div class="h-16 w-16 rounded-2xl bg-slate-900 p-1.5 shadow-md ring-1 ring-slate-200 flex items-center justify-center overflow-hidden mb-3">
+          <img
+            id="gateSchoolLogo"
+            src=""
+            alt="Logo SMP Negeri 13 Bandar Lampung"
+            class="h-full w-full object-contain hidden"
+            onload="handleLogoLoad('gateSchoolLogo', 'gateLogoFallback')"
+            onerror="handleLogoError('gateSchoolLogo', 'gateLogoFallback')"
+          />
+          <div id="gateLogoFallback" class="h-full w-full rounded-xl bg-gradient-to-br from-blue-600 to-indigo-700 text-white font-extrabold text-sm flex flex-col items-center justify-center leading-tight">
+            <span>SMPN</span>
+            <span class="text-xs text-amber-300">13 BDL</span>
+          </div>
+        </div>
+        <span class="inline-block text-[11px] font-bold uppercase tracking-wider bg-blue-50 text-blue-700 border border-blue-200/80 px-3 py-0.5 rounded-full mb-2">
+          SMP Negeri 13 Bandar Lampung
+        </span>
+        <h2 class="text-xl font-extrabold text-slate-900 tracking-tight">Verifikasi Dasbor Admin</h2>
+        <p class="text-xs text-slate-500 mt-1">Masukkan Kode Akses Proktor/Guru untuk mengelola soal, peserta, dan monitoring ujian.</p>
+      </div>
+
+      <div class="space-y-3.5">
         <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1">Kode Akses Admin / Proktor</label>
+          <label class="block text-xs font-semibold text-slate-700 mb-1.5">Kode Akses Admin / Proktor</label>
           <div class="relative flex items-center">
-            <input id="adminPinInput" type="password" onkeydown="if(event.key==='Enter') verifyAdminGate()" placeholder="Masukkan PIN Admin" class="w-full border rounded-lg pl-3 pr-10 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            <input id="adminPinInput" type="password" onkeydown="if(event.key==='Enter') verifyAdminGate()" placeholder="Masukkan PIN Admin" class="w-full border border-slate-300 rounded-xl pl-3.5 pr-10 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition" />
             <button type="button" onclick="togglePasswordVisibility('adminPinInput', 'iconAdminPin')" aria-label="Tampilkan atau sembunyikan PIN admin" class="absolute right-2.5 text-slate-500 hover:text-slate-800 p-1">
               <svg id="iconAdminPin" xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
@@ -64,207 +113,219 @@
             </button>
           </div>
         </div>
-        <button type="button" onclick="verifyAdminGate()" class="w-full bg-blue-600 hover:bg-blue-500 text-white font-semibold py-2.5 rounded-lg text-sm">
+        <button type="button" onclick="verifyAdminGate()" class="w-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-semibold py-2.5 rounded-xl text-sm shadow-md shadow-blue-600/20 transition">
           Masuk Dasbor Admin
         </button>
       </div>
-      <p id="adminGateError" class="text-xs text-red-600 mt-3 hidden"></p>
+      <p id="adminGateError" class="text-xs text-rose-600 font-medium mt-3 text-center hidden"></p>
     </section>
 
     <!-- Konten Utama Dasbor Admin (8 Menu) -->
     <section id="adminDashboardContent" class="hidden space-y-5">
-      <div class="bg-white rounded-xl shadow p-4 border border-slate-200 no-print">
-        <div class="flex flex-wrap items-center justify-between gap-3 pb-3 mb-3 border-b">
+      <div class="glass-card rounded-2xl shadow-sm p-4 sm:p-5 border border-slate-200/90 no-print">
+        <div class="flex flex-wrap items-center justify-between gap-3 pb-3.5 mb-3.5 border-b border-slate-200/80">
           <div>
-            <h2 class="font-bold text-base text-slate-900">Panel Pengelolaan Ujian</h2>
-            <p class="text-xs text-slate-500">
-              Paket Fokus: <strong id="adminActiveExamLabel">-</strong> | Detail: <strong id="adminActiveMetaLabel">-</strong>
+            <h2 class="font-bold text-base sm:text-lg text-slate-900 tracking-tight">Panel Pengelolaan Ujian</h2>
+            <p class="text-xs text-slate-500 mt-0.5">
+              Paket Fokus: <strong id="adminActiveExamLabel" class="text-slate-800">-</strong> | Detail: <strong id="adminActiveMetaLabel" class="text-slate-800">-</strong>
             </p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
-            <button type="button" onclick="refreshAdminAll()" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold">
+            <button type="button" onclick="refreshAdminAll()" class="px-3.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold border border-slate-200 transition">
               Muat Ulang Data
             </button>
-            <button type="button" onclick="toggleConfigPanel()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold">
-              Pengaturan Supabase
+            <button type="button" onclick="toggleConfigPanel()" class="px-3.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold shadow-sm transition">
+              Pengaturan &amp; Logo
             </button>
           </div>
         </div>
 
         <div id="adminMenuTabs" class="flex flex-wrap gap-1.5">
-          <button type="button" data-tab="monitoring" onclick="switchAdminTab('monitoring')" class="admin-tab px-3 py-2 rounded-lg text-xs font-semibold bg-emerald-600 text-white">1. Monitoring Realtime</button>
-          <button type="button" data-tab="rekap" onclick="switchAdminTab('rekap')" class="admin-tab px-3 py-2 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">2. Rekap Online</button>
-          <button type="button" data-tab="analisis" onclick="switchAdminTab('analisis')" class="admin-tab px-3 py-2 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">3. Analisis Butir Soal</button>
-          <button type="button" data-tab="kartu" onclick="switchAdminTab('kartu')" class="admin-tab px-3 py-2 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">4. Kartu Peserta</button>
-          <button type="button" data-tab="akun" onclick="switchAdminTab('akun')" class="admin-tab px-3 py-2 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">5. Daftar Akun Siswa</button>
-          <button type="button" data-tab="banksoal" onclick="switchAdminTab('banksoal')" class="admin-tab px-3 py-2 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">6. Bank Soal</button>
-          <button type="button" data-tab="paket" onclick="switchAdminTab('paket')" class="admin-tab px-3 py-2 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">7. Paket Ujian</button>
-          <button type="button" data-tab="peserta" onclick="switchAdminTab('peserta')" class="admin-tab px-3 py-2 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">8. Kelola Siswa/Peserta Ujian</button>
+          <button type="button" data-tab="monitoring" onclick="switchAdminTab('monitoring')" class="admin-tab px-3 py-2 rounded-xl text-xs font-semibold bg-emerald-600 text-white shadow-sm">1. Monitoring Realtime</button>
+          <button type="button" data-tab="rekap" onclick="switchAdminTab('rekap')" class="admin-tab px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">2. Rekap Online</button>
+          <button type="button" data-tab="analisis" onclick="switchAdminTab('analisis')" class="admin-tab px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">3. Analisis Butir Soal</button>
+          <button type="button" data-tab="kartu" onclick="switchAdminTab('kartu')" class="admin-tab px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">4. Kartu Peserta</button>
+          <button type="button" data-tab="akun" onclick="switchAdminTab('akun')" class="admin-tab px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">5. Daftar Akun Siswa</button>
+          <button type="button" data-tab="banksoal" onclick="switchAdminTab('banksoal')" class="admin-tab px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">6. Bank Soal</button>
+          <button type="button" data-tab="paket" onclick="switchAdminTab('paket')" class="admin-tab px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">7. Paket Ujian</button>
+          <button type="button" data-tab="peserta" onclick="switchAdminTab('peserta')" class="admin-tab px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">8. Kelola Siswa/Peserta Ujian</button>
         </div>
       </div>
 
-      <!-- Pengaturan Supabase -->
-      <div id="supabaseConfigPanel" class="hidden bg-white rounded-xl shadow p-5 border border-slate-200 no-print">
-        <div class="flex items-center justify-between mb-2">
-          <h3 class="font-bold text-sm text-slate-900">Konfigurasi Koneksi Supabase</h3>
-          <button type="button" onclick="toggleConfigPanel()" class="text-xs text-slate-500 hover:text-slate-800">Tutup</button>
+      <!-- Pengaturan Supabase & Logo Sekolah -->
+      <div id="supabaseConfigPanel" class="hidden glass-card rounded-2xl shadow-sm p-5 border border-slate-200/90 space-y-4 no-print">
+        <div class="flex items-center justify-between border-b border-slate-200/80 pb-2">
+          <h3 class="font-bold text-sm text-slate-900">Konfigurasi Koneksi Supabase &amp; Logo Sekolah</h3>
+          <button type="button" onclick="toggleConfigPanel()" class="text-xs font-medium text-slate-500 hover:text-slate-800">Tutup</button>
         </div>
         <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
-          <input id="sbUrlInput" type="text" placeholder="https://xxxx.supabase.co" class="border rounded-lg px-3 py-2 text-sm" />
-          <input id="sbKeyInput" type="password" placeholder="Supabase Anon Public Key" class="border rounded-lg px-3 py-2 text-sm" />
+          <input id="sbUrlInput" type="text" placeholder="https://xxxx.supabase.co" class="border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white" />
+          <input id="sbKeyInput" type="password" placeholder="Supabase Anon Public Key" class="border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white" />
           <div class="flex gap-2">
-            <button type="button" onclick="saveSupabaseConfig()" class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg px-3 py-2 text-sm font-semibold">Simpan</button>
-            <button type="button" onclick="clearSupabaseConfig()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-lg px-3 py-2 text-xs font-medium">Pakai Bawaan</button>
+            <button type="button" onclick="saveSupabaseConfig()" class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl px-3 py-2 text-sm font-semibold transition">Simpan</button>
+            <button type="button" onclick="clearSupabaseConfig()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-xl px-3 py-2 text-xs font-medium transition">Pakai Bawaan</button>
+          </div>
+        </div>
+
+        <div class="pt-3 border-t border-slate-200/80">
+          <label class="block text-xs font-semibold text-slate-700 mb-1.5">Logo Sekolah (URL Gambar atau Unggah File PNG/JPG/SVG)</label>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3 items-center">
+            <input id="schoolLogoUrlInput" type="text" placeholder="https://.../logo-smpn13.png atau assets/logo.png" class="border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white" />
+            <input id="schoolLogoFileInput" type="file" accept="image/*" onchange="handleLogoFileUpload(event)" class="block w-full text-xs text-slate-600 file:mr-2.5 file:py-2 file:px-3 file:rounded-xl file:border-0 file:bg-slate-900 file:text-white hover:file:bg-slate-800" />
+            <div class="flex gap-2">
+              <button type="button" onclick="saveSchoolLogoUrl()" class="flex-1 bg-blue-600 hover:bg-blue-500 text-white rounded-xl px-3 py-2 text-xs font-semibold transition">Terapkan Logo</button>
+              <button type="button" onclick="resetSchoolLogo()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-xl px-3 py-2 text-xs font-medium transition">Reset</button>
+            </div>
           </div>
         </div>
       </div>
 
       <!-- TAB 1: MONITORING REALTIME -->
-      <div id="tab-monitoring" class="admin-panel bg-white rounded-xl shadow p-6 border border-slate-200">
+      <div id="tab-monitoring" class="admin-panel glass-card rounded-2xl shadow-sm p-6 border border-slate-200/90">
         <div class="flex flex-wrap items-center justify-between gap-3 mb-4 no-print">
           <div>
             <h3 class="font-bold text-base text-slate-900">Monitoring Realtime</h3>
             <p class="text-xs text-slate-500">Pantau status pengerjaan (1x), pelanggaran, dan reset sesi peserta bila perlu mengulang.</p>
           </div>
           <div class="flex items-center gap-2">
-            <label class="inline-flex items-center gap-1.5 text-xs font-medium text-slate-700 bg-slate-100 px-3 py-1.5 rounded-lg cursor-pointer">
+            <label class="inline-flex items-center gap-1.5 text-xs font-medium text-slate-700 bg-slate-100 border border-slate-200 px-3 py-1.5 rounded-xl cursor-pointer">
               <input id="autoRefreshToggle" type="checkbox" checked onchange="toggleAutoRefresh()" />
               Auto-Refresh (5 dtk)
             </label>
-            <button type="button" onclick="renderMonitoringTable()" class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold">
+            <button type="button" onclick="renderMonitoringTable()" class="px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold transition">
               Refresh Sekarang
             </button>
           </div>
         </div>
-        <div class="overflow-x-auto">
+        <div class="overflow-x-auto rounded-xl border border-slate-200/80">
           <table class="w-full text-left border-collapse text-sm">
             <thead>
-              <tr class="border-b bg-slate-50 text-xs uppercase text-slate-500">
-                <th class="py-2 px-3">No. Peserta / NIS</th>
-                <th class="py-2 px-3">Nama Peserta</th>
-                <th class="py-2 px-3">Status</th>
-                <th class="py-2 px-3">Pelanggaran</th>
-                <th class="py-2 px-3">Skor</th>
-                <th class="py-2 px-3">Aksi / Reset</th>
+              <tr class="border-b bg-slate-50/90 text-[11px] uppercase tracking-wider text-slate-500">
+                <th class="py-2.5 px-3">No. Peserta / NIS</th>
+                <th class="py-2.5 px-3">Nama Peserta</th>
+                <th class="py-2.5 px-3">Status</th>
+                <th class="py-2.5 px-3">Pelanggaran</th>
+                <th class="py-2.5 px-3">Skor</th>
+                <th class="py-2.5 px-3">Aksi / Reset</th>
               </tr>
             </thead>
-            <tbody id="monitoringBody" class="divide-y"></tbody>
+            <tbody id="monitoringBody" class="divide-y divide-slate-100"></tbody>
           </table>
         </div>
       </div>
 
       <!-- TAB 2: REKAP ONLINE -->
-      <div id="tab-rekap" class="admin-panel hidden bg-white rounded-xl shadow p-6 border border-slate-200">
+      <div id="tab-rekap" class="admin-panel hidden glass-card rounded-2xl shadow-sm p-6 border border-slate-200/90">
         <div class="flex flex-wrap items-center justify-between gap-3 mb-4 no-print">
           <div>
             <h3 class="font-bold text-base text-slate-900">Rekap Online</h3>
             <p class="text-xs text-slate-500">Rekapitulasi nilai seluruh paket ujian (Literasi, Numerasi, dan paket lainnya) per peserta (pembulatan 1 angka di belakang koma).</p>
           </div>
           <div class="flex gap-2">
-            <button type="button" onclick="exportRekapCsv()" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold">Unduh XLSX</button>
-            <button type="button" onclick="window.print()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold">Cetak Rekap</button>
+            <button type="button" onclick="exportRekapCsv()" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition">Unduh XLSX</button>
+            <button type="button" onclick="window.print()" class="px-3.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition">Cetak Rekap</button>
           </div>
         </div>
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4">
-          <div class="p-3 rounded-lg bg-slate-50 border">
-            <div class="text-[11px] text-slate-500">Total Peserta</div>
-            <div id="rekapTotalPeserta" class="text-lg font-bold text-slate-900">0</div>
+          <div class="p-3.5 rounded-xl bg-slate-50/90 border border-slate-200/80">
+            <div class="text-[11px] text-slate-500 font-medium">Total Peserta</div>
+            <div id="rekapTotalPeserta" class="text-xl font-extrabold text-slate-900 mt-0.5">0</div>
           </div>
-          <div class="p-3 rounded-lg bg-emerald-50 border border-emerald-200">
-            <div class="text-[11px] text-emerald-700">Selesai</div>
-            <div id="rekapSelesai" class="text-lg font-bold text-emerald-800">0</div>
+          <div class="p-3.5 rounded-xl bg-emerald-50/90 border border-emerald-200/80">
+            <div class="text-[11px] text-emerald-700 font-medium">Selesai</div>
+            <div id="rekapSelesai" class="text-xl font-extrabold text-emerald-800 mt-0.5">0</div>
           </div>
-          <div class="p-3 rounded-lg bg-red-50 border border-red-200">
-            <div class="text-[11px] text-red-700">Terkunci Pelanggaran</div>
-            <div id="rekapTerkunci" class="text-lg font-bold text-red-800">0</div>
+          <div class="p-3.5 rounded-xl bg-rose-50/90 border border-rose-200/80">
+            <div class="text-[11px] text-rose-700 font-medium">Terkunci Pelanggaran</div>
+            <div id="rekapTerkunci" class="text-xl font-extrabold text-rose-800 mt-0.5">0</div>
           </div>
-          <div class="p-3 rounded-lg bg-blue-50 border border-blue-200">
-            <div class="text-[11px] text-blue-700">Rata-rata Skor</div>
-            <div id="rekapRataRata" class="text-lg font-bold text-blue-800">0</div>
+          <div class="p-3.5 rounded-xl bg-blue-50/90 border border-blue-200/80">
+            <div class="text-[11px] text-blue-700 font-medium">Rata-rata Skor</div>
+            <div id="rekapRataRata" class="text-xl font-extrabold text-blue-800 mt-0.5">0</div>
           </div>
         </div>
-        <div class="overflow-x-auto">
+        <div class="overflow-x-auto rounded-xl border border-slate-200/80">
           <table class="w-full text-left border-collapse text-sm">
             <thead id="rekapThead"></thead>
-            <tbody id="rekapBody" class="divide-y"></tbody>
+            <tbody id="rekapBody" class="divide-y divide-slate-100"></tbody>
           </table>
         </div>
       </div>
 
       <!-- TAB 3: ANALISIS BUTIR SOAL -->
-      <div id="tab-analisis" class="admin-panel hidden bg-white rounded-xl shadow p-6 border border-slate-200">
+      <div id="tab-analisis" class="admin-panel hidden glass-card rounded-2xl shadow-sm p-6 border border-slate-200/90">
         <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
           <div>
             <h3 class="font-bold text-base text-slate-900">Analisis Butir Soal</h3>
             <p class="text-xs text-slate-500">Persentase jawaban benar per nomor soal dengan poin otomatis (total 100 dibagi jumlah soal diujikan).</p>
           </div>
-          <button type="button" onclick="renderItemAnalysis()" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold">Hitung Ulang Analisis</button>
+          <button type="button" onclick="renderItemAnalysis()" class="px-3.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-semibold border border-slate-200 transition">Hitung Ulang Analisis</button>
         </div>
-        <div class="overflow-x-auto">
+        <div class="overflow-x-auto rounded-xl border border-slate-200/80">
           <table class="w-full text-left border-collapse text-sm">
             <thead>
-              <tr class="border-b bg-slate-50 text-xs uppercase text-slate-500">
-                <th class="py-2 px-3 text-center whitespace-nowrap">No. Soal</th>
-                <th class="py-2 px-3 text-center whitespace-nowrap">Tipe</th>
-                <th class="py-2 px-3">Kunci</th>
-                <th class="py-2 px-3 text-center whitespace-nowrap">Poin Otomatis</th>
-                <th class="py-2 px-3 text-center whitespace-nowrap">Menjawab</th>
-                <th class="py-2 px-3 text-center whitespace-nowrap">Benar</th>
-                <th class="py-2 px-3 text-center whitespace-nowrap">% Ketepatan</th>
-                <th class="py-2 px-3 text-center whitespace-nowrap">Kualifikasi</th>
+              <tr class="border-b bg-slate-50/90 text-[11px] uppercase tracking-wider text-slate-500">
+                <th class="py-2.5 px-3 text-center whitespace-nowrap">No. Soal</th>
+                <th class="py-2.5 px-3 text-center whitespace-nowrap">Tipe</th>
+                <th class="py-2.5 px-3">Kunci</th>
+                <th class="py-2.5 px-3 text-center whitespace-nowrap">Poin Otomatis</th>
+                <th class="py-2.5 px-3 text-center whitespace-nowrap">Menjawab</th>
+                <th class="py-2.5 px-3 text-center whitespace-nowrap">Benar</th>
+                <th class="py-2.5 px-3 text-center whitespace-nowrap">% Ketepatan</th>
+                <th class="py-2.5 px-3 text-center whitespace-nowrap">Kualifikasi</th>
               </tr>
             </thead>
-            <tbody id="analysisBody" class="divide-y"></tbody>
+            <tbody id="analysisBody" class="divide-y divide-slate-100"></tbody>
           </table>
         </div>
       </div>
 
       <!-- TAB 4: KARTU PESERTA -->
-      <div id="tab-kartu" class="admin-panel hidden bg-white rounded-xl shadow p-6 border border-slate-200">
+      <div id="tab-kartu" class="admin-panel hidden glass-card rounded-2xl shadow-sm p-6 border border-slate-200/90">
         <div class="flex flex-wrap items-center justify-between gap-3 mb-4 no-print">
           <div>
             <h3 class="font-bold text-base text-slate-900">Kartu Peserta</h3>
             <p class="text-xs text-slate-500">Kartu login peserta berlaku selama ujian berlangsung, siap cetak.</p>
           </div>
           <div class="flex gap-2">
-            <select id="kartuFilterKelas" onchange="renderParticipantCards()" class="border rounded-lg px-3 py-1.5 text-xs bg-white">
+            <select id="kartuFilterKelas" onchange="renderParticipantCards()" class="border border-slate-300 rounded-xl px-3 py-1.5 text-xs bg-white">
               <option value="">Semua Kelas</option>
             </select>
-            <button type="button" onclick="window.print()" class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold">Cetak Kartu</button>
+            <button type="button" onclick="window.print()" class="px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold transition">Cetak Kartu</button>
           </div>
         </div>
         <div id="participantCardsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
       </div>
 
       <!-- TAB 5: DAFTAR AKUN SISWA -->
-      <div id="tab-akun" class="admin-panel hidden bg-white rounded-xl shadow p-6 border border-slate-200">
+      <div id="tab-akun" class="admin-panel hidden glass-card rounded-2xl shadow-sm p-6 border border-slate-200/90">
         <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
           <div>
             <h3 class="font-bold text-base text-slate-900">Daftar Akun Siswa</h3>
             <p class="text-xs text-slate-500">Daftar seluruh akun peserta terdaftar beserta password login.</p>
           </div>
-          <input id="searchAccountInput" type="text" oninput="renderAccountsTable()" placeholder="Cari No. Peserta, NIS, atau nama..." class="border rounded-lg px-3 py-1.5 text-xs w-64" />
+          <input id="searchAccountInput" type="text" oninput="renderAccountsTable()" placeholder="Cari No. Peserta, NIS, atau nama..." class="border border-slate-300 rounded-xl px-3 py-1.5 text-xs w-64 bg-white" />
         </div>
-        <div class="overflow-x-auto">
+        <div class="overflow-x-auto rounded-xl border border-slate-200/80">
           <table class="w-full text-left border-collapse text-sm">
             <thead>
-              <tr class="border-b bg-slate-50 text-xs uppercase text-slate-500">
-                <th class="py-2 px-3">No</th>
-                <th class="py-2 px-3">No. Peserta / NIS</th>
-                <th class="py-2 px-3">Password</th>
-                <th class="py-2 px-3">Nama Lengkap</th>
-                <th class="py-2 px-3">Kelas</th>
-                <th class="py-2 px-3">Aksi</th>
+              <tr class="border-b bg-slate-50/90 text-[11px] uppercase tracking-wider text-slate-500">
+                <th class="py-2.5 px-3">No</th>
+                <th class="py-2.5 px-3">No. Peserta / NIS</th>
+                <th class="py-2.5 px-3">Password</th>
+                <th class="py-2.5 px-3">Nama Lengkap</th>
+                <th class="py-2.5 px-3">Kelas</th>
+                <th class="py-2.5 px-3">Aksi</th>
               </tr>
             </thead>
-            <tbody id="accountsBody" class="divide-y"></tbody>
+            <tbody id="accountsBody" class="divide-y divide-slate-100"></tbody>
           </table>
         </div>
       </div>
 
       <!-- TAB 6: BANK SOAL (TERPADU SEMUA PAKET) -->
       <div id="tab-banksoal" class="admin-panel hidden space-y-5">
-        <div class="bg-white rounded-xl shadow p-6 border border-slate-200">
+        <div class="glass-card rounded-2xl shadow-sm p-6 border border-slate-200/90">
           <h3 class="font-bold text-base text-slate-900 mb-1">Bank Soal Terpadu — Import Word (.docx) + Gambar</h3>
           <p class="text-xs text-slate-500 mb-3">
             Seluruh soal dari semua paket ditampilkan menyatu di bawah. Pisahkan soal dengan <code>---SOAL---</code>, <code>===</code>, atau nomor urut (<code>1.</code>, <code>2.</code>). Tulis opsi <code>A. ...</code> s.d. <code>E. ...</code> dan kunci <code>KUNCI: A</code>. Gambar di Word otomatis terbaca.
@@ -272,29 +333,29 @@
 
           <div class="mb-3">
             <label class="block text-[11px] font-semibold text-slate-600 mb-1">Paket Tujuan Impor / Kelola</label>
-            <select id="importTargetExamSelect" onchange="onImportTargetExamChange(this.value)" class="border rounded-lg px-3 py-2 text-sm bg-white w-full md:w-96"></select>
+            <select id="importTargetExamSelect" onchange="onImportTargetExamChange(this.value)" class="border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white w-full md:w-96"></select>
           </div>
 
-          <input id="docxFileInput" type="file" accept=".docx" class="block w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-slate-900 file:text-white hover:file:bg-slate-800 mb-3" />
+          <input id="docxFileInput" type="file" accept=".docx" class="block w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:bg-slate-900 file:text-white hover:file:bg-slate-800 mb-3" />
           <div class="flex flex-wrap gap-2">
-            <button type="button" onclick="importDocxQuestions()" class="bg-blue-600 hover:bg-blue-500 text-white px-4 py-2 rounded-lg text-sm font-semibold">Proses & Tambahkan Soal</button>
-            <button type="button" onclick="deduplicateExamQuestions()" class="bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 px-3 py-2 rounded-lg text-xs font-semibold">Hapus Soal Dobel (Paket Terpilih)</button>
-            <button type="button" onclick="clearActiveExamQuestions()" class="bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 px-3 py-2 rounded-lg text-xs font-semibold">Kosongkan Soal Paket Terpilih</button>
+            <button type="button" onclick="importDocxQuestions()" class="bg-blue-600 hover:bg-blue-500 text-white px-4 py-2 rounded-xl text-sm font-semibold transition">Proses &amp; Tambahkan Soal</button>
+            <button type="button" onclick="deduplicateExamQuestions()" class="bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 px-3 py-2 rounded-xl text-xs font-semibold transition">Hapus Soal Dobel (Paket Terpilih)</button>
+            <button type="button" onclick="clearActiveExamQuestions()" class="bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 px-3 py-2 rounded-xl text-xs font-semibold transition">Kosongkan Soal Paket Terpilih</button>
           </div>
           <p id="docxStatus" class="text-xs text-emerald-700 mt-2"></p>
         </div>
 
-        <div class="bg-white rounded-xl shadow p-6 border border-slate-200">
+        <div class="glass-card rounded-2xl shadow-sm p-6 border border-slate-200/90">
           <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
             <div>
               <h3 class="font-bold text-base text-slate-900">Semua Soal di Bank Soal (<span id="bankSoalCount">0</span>)</h3>
               <p id="bankSoalLimitInfo" class="text-xs text-slate-500">Menampilkan seluruh soal dari semua paket ujian dalam satu bank soal terpadu.</p>
             </div>
             <div class="flex flex-wrap items-center gap-2">
-              <select id="bankSoalFilterExam" onchange="renderQuestionBank()" class="border rounded-lg px-3 py-1.5 text-xs bg-white">
+              <select id="bankSoalFilterExam" onchange="renderQuestionBank()" class="border border-slate-300 rounded-xl px-3 py-1.5 text-xs bg-white">
                 <option value="">Semua Paket (Menyatu)</option>
               </select>
-              <button type="button" onclick="refreshAdminAll()" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold">Muat Ulang Soal</button>
+              <button type="button" onclick="refreshAdminAll()" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-semibold border border-slate-200 transition">Muat Ulang Soal</button>
             </div>
           </div>
           <div id="questionBankList" class="space-y-3"></div>
@@ -303,15 +364,15 @@
 
       <!-- TAB 7: PAKET UJIAN / ULANGAN SEMESTER -->
       <div id="tab-paket" class="admin-panel hidden space-y-5">
-        <div class="bg-white rounded-xl shadow p-6 border border-slate-200">
+        <div class="glass-card rounded-2xl shadow-sm p-6 border border-slate-200/90">
           <h3 class="font-bold text-base text-slate-900 mb-1">Buat / Tambah Paket Ujian atau Ulangan Semester</h3>
           <p class="text-xs text-slate-500 mb-4">Pilih kelas (<strong>7</strong>, <strong>8</strong>, atau <strong>9</strong>), mata pelajaran, jumlah soal yang diujikan, dan jenis/model soal. Poin tiap soal otomatis menyesuaikan jumlah soal yang diujikan (total poin 100).</p>
 
           <div class="grid grid-cols-1 md:grid-cols-6 gap-3">
-            <input id="newExamTitle" type="text" placeholder="Judul Ujian (misal: Literasi, Numerasi & IPA Kelas 9)" class="md:col-span-2 border rounded-lg px-3 py-2 text-sm" />
+            <input id="newExamTitle" type="text" placeholder="Judul Ujian (misal: Literasi, Numerasi & IPA Kelas 9)" class="md:col-span-2 border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white" />
 
             <!-- Kelas: 7, 8, 9 atau Semua -->
-            <select id="newExamClass" class="border rounded-lg px-3 py-2 text-sm bg-white">
+            <select id="newExamClass" class="border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white">
               <option value="7">7</option>
               <option value="8">8</option>
               <option value="9" selected>9</option>
@@ -320,7 +381,7 @@
 
             <!-- Mapel -->
             <div>
-              <input id="newExamSubject" list="subjectPresetList" type="text" placeholder="Mapel / Jenis (misal: Literasi & Numerasi)" class="w-full border rounded-lg px-3 py-2 text-sm" />
+              <input id="newExamSubject" list="subjectPresetList" type="text" placeholder="Mapel / Jenis (misal: Literasi & Numerasi)" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white" />
               <datalist id="subjectPresetList">
                 <option value="IPA"></option>
                 <option value="IPS"></option>
@@ -336,27 +397,27 @@
               </datalist>
             </div>
 
-            <input id="newExamDuration" type="number" value="90" min="5" placeholder="Durasi (menit)" class="border rounded-lg px-3 py-2 text-sm" />
-            <input id="newExamMaxViol" type="number" value="3" min="1" placeholder="Maks Pelanggaran" class="border rounded-lg px-3 py-2 text-sm" />
+            <input id="newExamDuration" type="number" value="90" min="5" placeholder="Durasi (menit)" class="border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white" />
+            <input id="newExamMaxViol" type="number" value="3" min="1" placeholder="Maks Pelanggaran" class="border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white" />
           </div>
 
           <!-- Jumlah Soal Diujikan & Jenis/Model Soal -->
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mt-3 pt-3 border-t">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mt-3 pt-3 border-t border-slate-200/80">
             <div>
               <label class="block text-[11px] font-semibold text-slate-600 mb-1">Jumlah Soal Diujikan (Kosongkan = Semua Soal di Bank Paket)</label>
-              <input id="newExamQuestionLimit" type="number" min="1" placeholder="Contoh: 20 -> otomatis 5 poin/soal (total 100)" class="w-full border rounded-lg px-3 py-2 text-sm" />
+              <input id="newExamQuestionLimit" type="number" min="1" placeholder="Contoh: 20 -> otomatis 5 poin/soal (total 100)" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white" />
             </div>
             <div>
               <label class="block text-[11px] font-semibold text-slate-600 mb-1">Jenis / Model Soal (Catatan Seleksi Judul)</label>
-              <input id="newExamCategories" type="text" placeholder="Contoh: Literasi, Numerasi, IPA, IPS • PG & Isian" class="w-full border rounded-lg px-3 py-2 text-sm" />
+              <input id="newExamCategories" type="text" placeholder="Contoh: Literasi, Numerasi, IPA, IPS • PG & Isian" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white" />
             </div>
           </div>
 
           <!-- Pengaturan Jadwal Hari & Jam Pengerjaan -->
-          <div class="grid grid-cols-1 md:grid-cols-4 gap-3 mt-3 pt-3 border-t">
+          <div class="grid grid-cols-1 md:grid-cols-4 gap-3 mt-3 pt-3 border-t border-slate-200/80">
             <div>
               <label class="block text-[11px] font-semibold text-slate-600 mb-1">Hari Pengerjaan</label>
-              <select id="newExamDay" class="w-full border rounded-lg px-3 py-2 text-sm bg-white">
+              <select id="newExamDay" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white">
                 <option value="">Bebas / Tanpa Jadwal Hari</option>
                 <option value="Senin">Senin</option>
                 <option value="Selasa">Selasa</option>
@@ -369,49 +430,49 @@
             </div>
             <div>
               <label class="block text-[11px] font-semibold text-slate-600 mb-1">Jam Mulai (WIB)</label>
-              <input id="newExamStartTime" type="time" value="07:00" class="w-full border rounded-lg px-3 py-2 text-sm" />
+              <input id="newExamStartTime" type="time" value="07:00" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white" />
             </div>
             <div>
               <label class="block text-[11px] font-semibold text-slate-600 mb-1">Jam Selesai (WIB)</label>
-              <input id="newExamEndTime" type="time" value="15:00" class="w-full border rounded-lg px-3 py-2 text-sm" />
+              <input id="newExamEndTime" type="time" value="15:00" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white" />
             </div>
             <div>
               <label class="block text-[11px] font-semibold text-slate-600 mb-1">Kode / Token (Opsional)</label>
-              <input id="newExamToken" type="text" placeholder="Kosongkan bila tanpa token" class="w-full border rounded-lg px-3 py-2 text-sm uppercase" />
+              <input id="newExamToken" type="text" placeholder="Kosongkan bila tanpa token" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm uppercase bg-white" />
             </div>
           </div>
 
-          <div class="flex flex-wrap items-center gap-4 mt-3 pt-3 border-t text-xs text-slate-700">
-            <label class="inline-flex items-center gap-2 font-medium cursor-pointer bg-slate-50 border px-3 py-2 rounded-lg hover:bg-slate-100">
+          <div class="flex flex-wrap items-center gap-4 mt-3 pt-3 border-t border-slate-200/80 text-xs text-slate-700">
+            <label class="inline-flex items-center gap-2 font-medium cursor-pointer bg-slate-50 border border-slate-200 px-3 py-2 rounded-xl hover:bg-slate-100">
               <input id="newExamShuffleQ" type="checkbox" class="rounded text-emerald-600 focus:ring-emerald-500" />
               Acak Urutan Soal per Siswa
             </label>
-            <label class="inline-flex items-center gap-2 font-medium cursor-pointer bg-slate-50 border px-3 py-2 rounded-lg hover:bg-slate-100">
+            <label class="inline-flex items-center gap-2 font-medium cursor-pointer bg-slate-50 border border-slate-200 px-3 py-2 rounded-xl hover:bg-slate-100">
               <input id="newExamShuffleOpt" type="checkbox" class="rounded text-emerald-600 focus:ring-emerald-500" />
               Acak Pilihan Jawaban (PG)
             </label>
           </div>
-          <button type="button" onclick="createExamPackage()" class="mt-4 bg-emerald-600 hover:bg-emerald-500 text-white px-4 py-2 rounded-lg text-sm font-semibold">
+          <button type="button" onclick="createExamPackage()" class="mt-4 bg-emerald-600 hover:bg-emerald-500 text-white px-4 py-2 rounded-xl text-sm font-semibold transition">
             Simpan Paket Ujian
           </button>
           <p id="examPackageStatus" class="text-xs text-emerald-700 mt-2"></p>
         </div>
 
-        <div class="bg-white rounded-xl shadow p-6 border border-slate-200">
+        <div class="glass-card rounded-2xl shadow-sm p-6 border border-slate-200/90">
           <h3 class="font-bold text-base text-slate-900 mb-3">Daftar Paket Ujian / Ulangan</h3>
-          <div class="overflow-x-auto">
+          <div class="overflow-x-auto rounded-xl border border-slate-200/80">
             <table class="w-full text-left border-collapse text-sm">
               <thead>
-                <tr class="border-b bg-slate-50 text-xs uppercase text-slate-500">
-                  <th class="py-2 px-3">Judul, Mapel & Jenis Soal</th>
-                  <th class="py-2 px-3">Kelas</th>
-                  <th class="py-2 px-3">Jadwal, Durasi & Jumlah Soal</th>
-                  <th class="py-2 px-3">Pengacakan</th>
-                  <th class="py-2 px-3">Status Siswa</th>
-                  <th class="py-2 px-3">Aksi</th>
+                <tr class="border-b bg-slate-50/90 text-[11px] uppercase tracking-wider text-slate-500">
+                  <th class="py-2.5 px-3">Judul, Mapel &amp; Jenis Soal</th>
+                  <th class="py-2.5 px-3">Kelas</th>
+                  <th class="py-2.5 px-3">Jadwal, Durasi &amp; Jumlah Soal</th>
+                  <th class="py-2.5 px-3">Pengacakan</th>
+                  <th class="py-2.5 px-3">Status Siswa</th>
+                  <th class="py-2.5 px-3">Aksi</th>
                 </tr>
               </thead>
-              <tbody id="examPackagesBody" class="divide-y"></tbody>
+              <tbody id="examPackagesBody" class="divide-y divide-slate-100"></tbody>
             </table>
           </div>
         </div>
@@ -420,62 +481,62 @@
       <!-- TAB 8: KELOLA SISWA / PESERTA UJIAN -->
       <div id="tab-peserta" class="admin-panel hidden space-y-5">
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
-          <div class="bg-white rounded-xl shadow p-6 border border-slate-200">
+          <div class="glass-card rounded-2xl shadow-sm p-6 border border-slate-200/90">
             <h3 class="font-bold text-base text-slate-900 mb-1">Import Peserta Massal (Excel / CSV)</h3>
             <p class="text-xs text-slate-500 mb-3">
               Kolom didukung: <code>username</code> (No. Peserta/NIS), <code>password</code>, <code>full_name</code>, <code>class_name</code> (sesuai impor, misal <code>9.1</code> atau <code>9</code>).
             </p>
-            <input id="studentFileInput" type="file" accept=".xlsx,.xls,.csv" class="block w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-slate-900 file:text-white hover:file:bg-slate-800 mb-3" />
-            <button type="button" onclick="importStudentsExcel()" class="bg-emerald-600 hover:bg-emerald-500 text-white px-4 py-2 rounded-lg text-sm font-semibold">Import Peserta</button>
+            <input id="studentFileInput" type="file" accept=".xlsx,.xls,.csv" class="block w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:bg-slate-900 file:text-white hover:file:bg-slate-800 mb-3" />
+            <button type="button" onclick="importStudentsExcel()" class="bg-emerald-600 hover:bg-emerald-500 text-white px-4 py-2 rounded-xl text-sm font-semibold transition">Import Peserta</button>
             <p id="studentImportStatus" class="text-xs text-emerald-700 mt-2"></p>
           </div>
 
-          <div class="bg-white rounded-xl shadow p-6 border border-slate-200">
+          <div class="glass-card rounded-2xl shadow-sm p-6 border border-slate-200/90">
             <h3 class="font-bold text-base text-slate-900 mb-1">Tambah Peserta Satuan</h3>
             <p class="text-xs text-slate-500 mb-3">Tambahkan atau perbarui data satu peserta secara langsung.</p>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              <input id="manualStudentUser" type="text" placeholder="No. Peserta / NIS" class="border rounded-lg px-3 py-2 text-sm" />
-              <input id="manualStudentPass" type="text" placeholder="Password" class="border rounded-lg px-3 py-2 text-sm" />
-              <input id="manualStudentName" type="text" placeholder="Nama Lengkap" class="border rounded-lg px-3 py-2 text-sm" />
-              <input id="manualStudentClass" type="text" value="9.1" placeholder="Kelas (misal: 9.1)" class="border rounded-lg px-3 py-2 text-sm" />
+              <input id="manualStudentUser" type="text" placeholder="No. Peserta / NIS" class="border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white" />
+              <input id="manualStudentPass" type="text" placeholder="Password" class="border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white" />
+              <input id="manualStudentName" type="text" placeholder="Nama Lengkap" class="border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white" />
+              <input id="manualStudentClass" type="text" value="9.1" placeholder="Kelas (misal: 9.1)" class="border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white" />
             </div>
-            <button type="button" onclick="addManualStudent()" class="mt-3 bg-blue-600 hover:bg-blue-500 text-white px-4 py-2 rounded-lg text-sm font-semibold">Simpan Peserta</button>
+            <button type="button" onclick="addManualStudent()" class="mt-3 bg-blue-600 hover:bg-blue-500 text-white px-4 py-2 rounded-xl text-sm font-semibold transition">Simpan Peserta</button>
           </div>
         </div>
 
-        <div class="bg-white rounded-xl shadow p-6 border border-slate-200">
+        <div class="glass-card rounded-2xl shadow-sm p-6 border border-slate-200/90">
           <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
             <div>
               <h3 class="font-bold text-base text-slate-900">Kelola Data Peserta Terdaftar (<span id="kelolaPesertaCount">0</span>)</h3>
               <p id="bulkDeleteStatus" class="text-xs text-slate-500 mt-0.5">Bisa centang peserta tertentu atau hapus sekaligus per kelas / semua peserta.</p>
             </div>
             <div class="flex flex-wrap items-center gap-2">
-              <select id="bulkDeleteClassFilter" onchange="renderManageStudents()" class="border rounded-lg px-2.5 py-1.5 text-xs bg-white">
+              <select id="bulkDeleteClassFilter" onchange="renderManageStudents()" class="border border-slate-300 rounded-xl px-2.5 py-1.5 text-xs bg-white">
                 <option value="">Semua Kelas</option>
               </select>
-              <button type="button" onclick="deleteSelectedStudents()" class="px-3 py-1.5 rounded-lg bg-red-600 hover:bg-red-500 text-white text-xs font-semibold">
+              <button type="button" onclick="deleteSelectedStudents()" class="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold transition">
                 Hapus Terpilih (<span id="selectedStudentCount">0</span>)
               </button>
-              <button type="button" onclick="deleteFilteredOrAllStudents()" class="px-3 py-1.5 rounded-lg bg-red-100 hover:bg-red-200 text-red-800 border border-red-300 text-xs font-semibold">
+              <button type="button" onclick="deleteFilteredOrAllStudents()" class="px-3 py-1.5 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-800 border border-rose-300 text-xs font-semibold transition">
                 Hapus Semua Tampil
               </button>
             </div>
           </div>
-          <div class="overflow-x-auto">
+          <div class="overflow-x-auto rounded-xl border border-slate-200/80">
             <table class="w-full text-left border-collapse text-sm">
               <thead>
-                <tr class="border-b bg-slate-50 text-xs uppercase text-slate-500">
-                  <th class="py-2 px-3 w-10">
+                <tr class="border-b bg-slate-50/90 text-[11px] uppercase tracking-wider text-slate-500">
+                  <th class="py-2.5 px-3 w-10">
                     <input id="selectAllStudentsCheckbox" type="checkbox" onchange="toggleSelectAllStudents(this.checked)" aria-label="Pilih semua peserta tampil" />
                   </th>
-                  <th class="py-2 px-3">No. Peserta / NIS</th>
-                  <th class="py-2 px-3">Nama Lengkap</th>
-                  <th class="py-2 px-3">Kelas</th>
-                  <th class="py-2 px-3">Password</th>
-                  <th class="py-2 px-3">Aksi</th>
+                  <th class="py-2.5 px-3">No. Peserta / NIS</th>
+                  <th class="py-2.5 px-3">Nama Lengkap</th>
+                  <th class="py-2.5 px-3">Kelas</th>
+                  <th class="py-2.5 px-3">Password</th>
+                  <th class="py-2.5 px-3">Aksi</th>
                 </tr>
               </thead>
-              <tbody id="manageStudentsBody" class="divide-y"></tbody>
+              <tbody id="manageStudentsBody" class="divide-y divide-slate-100"></tbody>
             </table>
           </div>
         </div>
@@ -486,6 +547,7 @@
   <script>
     const DEFAULT_SB_URL = "https://wnrwmguaybmpvujkrkwk.supabase.co";
     const DEFAULT_SB_KEY = "sb_publishable_2mSgNAL6xtmjUv9wIN6pFA_qqQTUCJR";
+    const DEFAULT_SCHOOL_LOGO = "";
     const ADMIN_ACCESS_PIN = "SMPN13ADMIN";
     const AUTO_TOTAL_POINTS = 100;
 
@@ -499,6 +561,88 @@
     let autoRefreshInterval = null;
     let isFetchingMonitoring = false;
     let selectedStudentIds = new Set();
+
+    function handleLogoLoad(imgId, fallbackId) {
+      const img = document.getElementById(imgId);
+      const fb = document.getElementById(fallbackId);
+      if (img && img.getAttribute("src")) {
+        img.classList.remove("hidden");
+        if (fb) fb.classList.add("hidden");
+      }
+    }
+
+    function handleLogoError(imgId, fallbackId) {
+      const img = document.getElementById(imgId);
+      const fb = document.getElementById(fallbackId);
+      if (img) img.classList.add("hidden");
+      if (fb) fb.classList.remove("hidden");
+    }
+
+    function applySchoolLogo(src) {
+      const cleanSrc = String(src || "").trim();
+      const inputEl = document.getElementById("schoolLogoUrlInput");
+      if (inputEl && !cleanSrc.startsWith("data:image/")) {
+        inputEl.value = cleanSrc;
+      }
+
+      const targets = [
+        { img: "headerSchoolLogo", fb: "headerLogoFallback" },
+        { img: "gateSchoolLogo", fb: "gateLogoFallback" }
+      ];
+
+      targets.forEach(({ img: imgId, fb: fbId }) => {
+        const img = document.getElementById(imgId);
+        const fb = document.getElementById(fbId);
+        if (!img) return;
+        if (!cleanSrc) {
+          img.removeAttribute("src");
+          img.classList.add("hidden");
+          if (fb) fb.classList.remove("hidden");
+          return;
+        }
+        img.src = cleanSrc;
+        if (img.complete && img.naturalWidth > 0) {
+          handleLogoLoad(imgId, fbId);
+        }
+      });
+    }
+
+    function initSchoolLogoFromStorage() {
+      const savedLogo = (localStorage.getItem("CBT_SCHOOL_LOGO") || "").trim();
+      applySchoolLogo(savedLogo || DEFAULT_SCHOOL_LOGO);
+    }
+
+    function saveSchoolLogoUrl() {
+      const url = (document.getElementById("schoolLogoUrlInput")?.value || "").trim();
+      if (!url) {
+        resetSchoolLogo();
+        return;
+      }
+      localStorage.setItem("CBT_SCHOOL_LOGO", url);
+      applySchoolLogo(url);
+      alert("Logo sekolah diperbarui.");
+    }
+
+    function handleLogoFileUpload(event) {
+      const file = event?.target?.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const dataUrl = String(reader.result || "");
+        if (!dataUrl) return;
+        localStorage.setItem("CBT_SCHOOL_LOGO", dataUrl);
+        applySchoolLogo(dataUrl);
+        alert("Logo sekolah dari file berhasil diterapkan.");
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function resetSchoolLogo() {
+      localStorage.removeItem("CBT_SCHOOL_LOGO");
+      const fileInput = document.getElementById("schoolLogoFileInput");
+      if (fileInput) fileInput.value = "";
+      applySchoolLogo(DEFAULT_SCHOOL_LOGO);
+    }
 
     function escapeHtmlText(str) {
       return String(str ?? "")
@@ -699,7 +843,7 @@
         document.getElementById("connStatus").textContent = savedUrl
           ? "Terhubung ke Supabase Pro (Kustom)"
           : "Terhubung ke Supabase Pro (Otomatis)";
-        document.getElementById("connStatus").className = "text-xs text-emerald-400";
+        document.getElementById("connStatus").className = "text-[11px] text-emerald-400 font-medium";
       }
     }
 
@@ -764,8 +908,8 @@
       document.querySelectorAll(".admin-tab").forEach(btn => {
         const active = btn.dataset.tab === tabName;
         btn.className = active
-          ? "admin-tab px-3 py-2 rounded-lg text-xs font-semibold bg-emerald-600 text-white"
-          : "admin-tab px-3 py-2 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200";
+          ? "admin-tab px-3 py-2 rounded-xl text-xs font-semibold bg-emerald-600 text-white shadow-sm"
+          : "admin-tab px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition";
       });
 
       if (tabName === "monitoring") renderMonitoringTable();
@@ -1003,14 +1147,14 @@
           <tr>
             <td class="py-2 px-3 font-mono text-xs">${escapeHtmlText(s.username)}</td>
             <td class="py-2 px-3">${escapeHtmlText(s.full_name)}</td>
-            <td class="py-2 px-3"><span class="px-2 py-0.5 rounded text-xs font-semibold ${badgeClass}">${statusLabel}</span></td>
+            <td class="py-2 px-3"><span class="px-2.5 py-0.5 rounded-full text-xs font-semibold ${badgeClass}">${statusLabel}</span></td>
             <td class="py-2 px-3 font-semibold text-red-600">${s.violation_count || 0}</td>
             <td class="py-2 px-3 font-bold">${formatPointValue(s.score ?? 0)}</td>
             <td class="py-2 px-3 flex flex-wrap gap-1.5">
               ${s.status === "locked_cheating"
-                ? `<button type="button" onclick="unlockStudentSession('${s.id}')" class="px-2.5 py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold">Buka Kunci</button>`
+                ? `<button type="button" onclick="unlockStudentSession('${s.id}')" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold">Buka Kunci</button>`
                 : ""}
-              <button type="button" onclick="resetStudentSession('${s.id}', '${escapeJsAttr(s.full_name)}')" class="px-2.5 py-1 rounded bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 text-xs font-semibold">
+              <button type="button" onclick="resetStudentSession('${s.id}', '${escapeJsAttr(s.full_name)}')" class="px-2.5 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 text-xs font-semibold">
                 Reset Sesi
               </button>
             </td>
@@ -1036,19 +1180,19 @@
 
       if (thead) {
         const dynamicHeaders = examCols.map(c =>
-          `<th class="py-2 px-3">${escapeHtmlText(c.label)}</th>`
+          `<th class="py-2.5 px-3">${escapeHtmlText(c.label)}</th>`
         ).join("");
         thead.innerHTML = `
-          <tr class="border-b bg-slate-50 text-xs uppercase text-slate-500">
-            <th class="py-2 px-3">No</th>
-            <th class="py-2 px-3">No. Peserta / NIS</th>
-            <th class="py-2 px-3">Nama Peserta</th>
-            <th class="py-2 px-3">Kelas</th>
+          <tr class="border-b bg-slate-50/90 text-[11px] uppercase tracking-wider text-slate-500">
+            <th class="py-2.5 px-3">No</th>
+            <th class="py-2.5 px-3">No. Peserta / NIS</th>
+            <th class="py-2.5 px-3">Nama Peserta</th>
+            <th class="py-2.5 px-3">Kelas</th>
             ${dynamicHeaders}
-            <th class="py-2 px-3">Rata-rata</th>
-            <th class="py-2 px-3">Status</th>
-            <th class="py-2 px-3">Pelanggaran</th>
-            <th class="py-2 px-3">Aksi</th>
+            <th class="py-2.5 px-3">Rata-rata</th>
+            <th class="py-2.5 px-3">Status</th>
+            <th class="py-2.5 px-3">Pelanggaran</th>
+            <th class="py-2.5 px-3">Aksi</th>
           </tr>
         `;
       }
@@ -1085,17 +1229,16 @@
             <td class="py-2 px-3">${idx + 1}</td>
             <td class="py-2 px-3 font-mono text-xs">${escapeHtmlText(r.username)}</td>
             <td class="py-2 px-3">${escapeHtmlText(r.full_name)}</td>
-            <td class="py-2 px-3">${escapeHtmlText(r.class_name)}</td>
-            ${scoreCells}
+            <td class="py-2 px-3">${escapeHtmlText(r.class_name)}</td>${scoreCells}
             <td class="py-2 px-3 font-bold text-blue-700">${avgText}</td>
             <td class="py-2 px-3 text-xs font-semibold">${escapeHtmlText(r.status || "-")}</td>
             <td class="py-2 px-3">${r.violation_count || 0}</td>
             <td class="py-2 px-3">
               <div class="flex flex-wrap items-center gap-1.5">
-                <button type="button" onclick="${resetAction}" class="px-2 py-0.5 rounded bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 text-xs font-semibold">
+                <button type="button" onclick="${resetAction}" class="px-2 py-0.5 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 text-xs font-semibold">
                   Reset
                 </button>
-                <button type="button" onclick="${deleteAction}" class="px-2 py-0.5 rounded bg-red-600 hover:bg-red-500 text-white text-xs font-semibold">
+                <button type="button" onclick="${deleteAction}" class="px-2 py-0.5 rounded-lg bg-red-600 hover:bg-red-500 text-white text-xs font-semibold">
                   Hapus
                 </button>
               </div>
@@ -1196,7 +1339,7 @@
             <td class="py-2 px-3 text-center whitespace-nowrap">${answered}</td>
             <td class="py-2 px-3 text-emerald-700 font-semibold text-center whitespace-nowrap">${correct}</td>
             <td class="py-2 px-3 font-bold text-center whitespace-nowrap">${pct}%</td>
-            <td class="py-2 px-3 text-center whitespace-nowrap"><span class="inline-block px-2.5 py-0.5 rounded text-xs font-semibold whitespace-nowrap ${qual.cls}">${qual.label}</span></td>
+            <td class="py-2 px-3 text-center whitespace-nowrap"><span class="inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold whitespace-nowrap ${qual.cls}">${qual.label}</span></td>
           </tr>
         `;
       }).join("");
@@ -1206,21 +1349,29 @@
       const grid = document.getElementById("participantCardsGrid");
       const filterGrade = (document.getElementById("kartuFilterKelas")?.value || "").trim();
       const examToken = String(activeAdminExam?.token || "").trim() || "Tanpa token";
+      const currentLogoSrc = document.getElementById("headerSchoolLogo")?.getAttribute("src") || "";
       const filtered = studentListCache
         .filter(s => !filterGrade || formatImportedClass(s.class_name) === filterGrade)
         .sort(compareParticipantNumber);
 
       grid.innerHTML = filtered.length ? filtered.map(s => `
-        <div class="border rounded-xl p-4 bg-slate-50 print-break">
-          <div class="flex items-center justify-between border-b pb-2 mb-2">
-            <span class="text-[11px] font-bold uppercase text-blue-700">Kartu Peserta CBT</span>
-            <span class="text-[11px] font-semibold text-slate-500">SMPN 13 Bandar Lampung</span>
+        <div class="border border-slate-200 rounded-2xl p-4 bg-white shadow-sm print-break">
+          <div class="flex items-center justify-between gap-2 border-b border-slate-100 pb-2.5 mb-2.5">
+            <div class="flex items-center gap-2">
+              ${currentLogoSrc
+                ? `<img src="${escapeHtmlText(currentLogoSrc)}" alt="Logo Sekolah" class="h-7 w-7 object-contain rounded" />`
+                : `<span class="h-7 w-7 rounded-lg bg-blue-600 text-white font-extrabold text-[10px] flex items-center justify-center">13</span>`}
+              <div>
+                <div class="text-[10px] font-bold uppercase tracking-wider text-blue-700">Kartu Peserta CBT</div>
+                <div class="text-[11px] font-semibold text-slate-600">SMPN 13 Bandar Lampung</div>
+              </div>
+            </div>
           </div>
           <div class="text-sm font-bold text-slate-900">${escapeHtmlText(s.full_name)}</div>
-          <div class="text-xs text-slate-600 mt-1 space-y-0.5">
-            <div>No. Peserta / NIS: <strong class="font-mono">${escapeHtmlText(s.username)}</strong></div>
-            <div>Password: <strong class="font-mono">${escapeHtmlText(s.password)}</strong></div>
-            <div>Kelas: <strong>${escapeHtmlText(formatImportedClass(s.class_name) || "-")}</strong></div>
+          <div class="text-xs text-slate-600 mt-1.5 space-y-0.5">
+            <div>No. Peserta / NIS: <strong class="font-mono text-slate-900">${escapeHtmlText(s.username)}</strong></div>
+            <div>Password: <strong class="font-mono text-slate-900">${escapeHtmlText(s.password)}</strong></div>
+            <div>Kelas: <strong class="text-slate-900">${escapeHtmlText(formatImportedClass(s.class_name) || "-")}</strong></div>
             <div>Kode Token: <strong class="font-mono text-blue-700">${escapeHtmlText(examToken)}</strong></div>
           </div>
         </div>
@@ -1247,7 +1398,7 @@
           <td class="py-2 px-3">${escapeHtmlText(s.full_name)}</td>
           <td class="py-2 px-3">${escapeHtmlText(formatImportedClass(s.class_name) || "-")}</td>
           <td class="py-2 px-3">
-            <button type="button" onclick="deleteStudentRecord('${s.id ?? ""}', '${escapeJsAttr(s.username)}', '${escapeJsAttr(s.full_name)}')" class="px-2.5 py-1 rounded bg-red-600 hover:bg-red-500 text-white text-xs font-semibold">
+            <button type="button" onclick="deleteStudentRecord('${s.id ?? ""}', '${escapeJsAttr(s.username)}', '${escapeJsAttr(s.full_name)}')" class="px-2.5 py-1 rounded-lg bg-red-600 hover:bg-red-500 text-white text-xs font-semibold">
               Hapus
             </button>
           </td>
@@ -1296,8 +1447,8 @@
       if (limitInfoEl) {
         const packageCount = examListCache.length;
         limitInfoEl.textContent = filterExamId
-          ? `Menampilkan ${visibleQuestions.length} soal pada paket terpilih (total bank: ${allQuestionsCache.length} soal di ${packageCount} paket).`
-          : `Menampilkan seluruh ${allQuestionsCache.length} soal menyatu dari ${packageCount} paket ujian.`;
+          ? `Menampilkan ${visibleQuestions.length} soal pada paket terpilih (total bank: ${allQuestionsCache.length} soal di${packageCount} paket).`
+          : `Menampilkan seluruh ${allQuestionsCache.length} soal menyatu dari${packageCount} paket ujian.`;
       }
 
       listEl.innerHTML = visibleQuestions.length ? visibleQuestions.map((q, globalIdx) => {
@@ -1309,22 +1460,22 @@
         const ptVal = isIncluded ? (pointsByQuestionId.get(String(q.id)) ?? 0) : 0;
 
         return `
-          <div class="border rounded-xl p-4 ${isIncluded ? 'bg-slate-50/60' : 'bg-slate-100/80 opacity-65'}">
+          <div class="border border-slate-200 rounded-xl p-4 ${isIncluded ? 'bg-white' : 'bg-slate-100/80 opacity-65'}">
             <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
               <div class="flex flex-wrap items-center gap-1.5">
-                <span class="text-xs font-bold bg-indigo-100 text-indigo-800 px-2.5 py-0.5 rounded">
+                <span class="text-xs font-bold bg-indigo-100 text-indigo-800 px-2.5 py-0.5 rounded-lg">
                   Paket: ${escapeHtmlText(examLabel)}
                 </span>
-                <span class="text-xs font-bold bg-blue-100 text-blue-800 px-2.5 py-0.5 rounded">
+                <span class="text-xs font-bold bg-blue-100 text-blue-800 px-2.5 py-0.5 rounded-lg">
                   No. ${globalIdx + 1} (Paket #${localIdx + 1}) • ${(q.question_type || "pg").toUpperCase()}${isIncluded ? ` • ${formatPointValue(ptVal)} Poin` : ""}
                 </span>
                 ${limit
-                  ? `<span class="text-[11px] font-semibold px-2 py-0.5 rounded ${isIncluded ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-600'}">${isIncluded ? 'Diujikan' : 'Cadangan'}</span>`
+                  ? `<span class="text-[11px] font-semibold px-2 py-0.5 rounded-lg ${isIncluded ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-600'}">${isIncluded ? 'Diujikan' : 'Cadangan'}</span>`
                   : ""}
               </div>
               <div class="flex items-center gap-3">
                 <span class="text-xs font-semibold text-emerald-700">Kunci: ${escapeHtmlText(q.correct_answer || "-")}</span>
-                <button type="button" onclick="deleteSingleQuestion('${q.id}', ${globalIdx + 1}, '${q.exam_id}')" class="px-2.5 py-1 rounded bg-red-600 hover:bg-red-500 text-white text-xs font-semibold">
+                <button type="button" onclick="deleteSingleQuestion('${q.id}', ${globalIdx + 1}, '${q.exam_id}')" class="px-2.5 py-1 rounded-lg bg-red-600 hover:bg-red-500 text-white text-xs font-semibold">
                   Hapus Soal
                 </button>
               </div>
@@ -1618,7 +1769,7 @@
       document.getElementById("newExamShuffleOpt").checked = false;
       const ptPreview = questionLimit ? ` (${formatPointValue(AUTO_TOTAL_POINTS / questionLimit)} poin/soal)` : "";
       const tokenInfo = token ? ` • Token: ${token}` : " • Tanpa token";
-      statusEl.textContent = `Paket "${title}" (Kelas ${targetClass} • ${questionLimit ? questionLimit + " soal" : "semua soal"}${ptPreview}${tokenInfo}) berhasil disimpan & aktif.`;
+      statusEl.textContent = `Paket "${title}" (Kelas ${targetClass} •${questionLimit ? questionLimit + " soal" : "semua soal"}${ptPreview}${tokenInfo}) berhasil disimpan & aktif.`;
       refreshAdminAll();
     }
 
@@ -1651,28 +1802,28 @@
             </td>
             <td class="py-2 px-3">
               <div class="flex flex-wrap gap-1">
-                <button type="button" onclick="toggleExamShuffle('${ex.id}', 'shuffle_questions', ${!shufQ})"
-                  class="px-2 py-0.5 rounded text-[11px] font-semibold border ${shufQ ? 'bg-indigo-100 text-indigo-800 border-indigo-300' : 'bg-slate-100 text-slate-500 border-slate-200'}">
+                <button type="button" onclick="toggleExamShuffle('${ex.id}', 'shuffle_questions',${!shufQ})"
+                  class="px-2 py-0.5 rounded-lg text-[11px] font-semibold border ${shufQ ? 'bg-indigo-100 text-indigo-800 border-indigo-300' : 'bg-slate-100 text-slate-500 border-slate-200'}">
                   Acak Soal: ${shufQ ? 'ON' : 'OFF'}
                 </button>
-                <button type="button" onclick="toggleExamShuffle('${ex.id}', 'shuffle_options', ${!shufO})"
-                  class="px-2 py-0.5 rounded text-[11px] font-semibold border ${shufO ? 'bg-purple-100 text-purple-800 border-purple-300' : 'bg-slate-100 text-slate-500 border-slate-200'}">
+                <button type="button" onclick="toggleExamShuffle('${ex.id}', 'shuffle_options',${!shufO})"
+                  class="px-2 py-0.5 rounded-lg text-[11px] font-semibold border ${shufO ? 'bg-purple-100 text-purple-800 border-purple-300' : 'bg-slate-100 text-slate-500 border-slate-200'}">
                   Acak Opsi: ${shufO ? 'ON' : 'OFF'}
                 </button>
               </div>
             </td>
             <td class="py-2 px-3">
-              <button type="button" onclick="toggleExamActiveStatus('${ex.id}', ${!isAct})"
-                class="px-2.5 py-0.5 rounded text-xs font-semibold cursor-pointer ${isAct ? 'bg-emerald-100 text-emerald-700 hover:bg-emerald-200' : 'bg-slate-200 text-slate-600 hover:bg-slate-300'}">
+              <button type="button" onclick="toggleExamActiveStatus('${ex.id}',${!isAct})"
+                class="px-2.5 py-0.5 rounded-full text-xs font-semibold cursor-pointer ${isAct ? 'bg-emerald-100 text-emerald-700 hover:bg-emerald-200' : 'bg-slate-200 text-slate-600 hover:bg-slate-300'}">
                 ${isAct ? 'Aktif (Tampil)' : 'Nonaktif'}
               </button>
             </td>
             <td class="py-2 px-3">
               <div class="flex flex-wrap items-center gap-1.5">
-                <button type="button" onclick="focusAdminExam('${ex.id}')" class="px-2.5 py-1 rounded ${isFocus ? 'bg-slate-900 text-white' : 'bg-blue-600 hover:bg-blue-500 text-white'} text-xs font-semibold">
+                <button type="button" onclick="focusAdminExam('${ex.id}')" class="px-2.5 py-1 rounded-lg ${isFocus ? 'bg-slate-900 text-white' : 'bg-blue-600 hover:bg-blue-500 text-white'} text-xs font-semibold">
                   ${isFocus ? 'Sedang Dipilih' : 'Kelola Soal/Rekap'}
                 </button>
-                <button type="button" onclick="deleteExamPackage('${ex.id}', '${escapeJsAttr(ex.title)}')" class="px-2.5 py-1 rounded bg-red-600 hover:bg-red-500 text-white text-xs font-semibold">
+                <button type="button" onclick="deleteExamPackage('${ex.id}', '${escapeJsAttr(ex.title)}')" class="px-2.5 py-1 rounded-lg bg-red-600 hover:bg-red-500 text-white text-xs font-semibold">
                   Hapus
                 </button>
               </div>
@@ -1766,205 +1917,4 @@
         if (error) throw error;
 
         fileInput.value = "";
-        statusEl.textContent = `Berhasil mengimpor ${formatted.length} peserta (kelas sesuai data impor).`;
-        refreshAdminAll();
-      } catch (err) {
-        statusEl.textContent = "Gagal impor peserta: " + (err?.message || String(err));
-      }
-    }
-
-    async function addManualStudent() {
-      if (!sbClient) return alert("Koneksi Supabase belum siap.");
-      const username = document.getElementById("manualStudentUser").value.trim();
-      const password = document.getElementById("manualStudentPass").value.trim();
-      const fullName = document.getElementById("manualStudentName").value.trim();
-      const className = formatImportedClass(document.getElementById("manualStudentClass").value.trim());
-
-      if (!username || !password || !fullName) {
-        return alert("No. Peserta/NIS, Password, dan Nama Lengkap wajib diisi.");
-      }
-
-      const { error } = await sbClient
-        .from("students")
-        .upsert({ username, password, full_name: fullName, class_name: className }, { onConflict: "username" });
-
-      if (error) return alert("Gagal menyimpan peserta: " + error.message);
-
-      document.getElementById("manualStudentUser").value = "";
-      document.getElementById("manualStudentPass").value = "";
-      document.getElementById("manualStudentName").value = "";
-      refreshAdminAll();
-    }
-
-    function getFilteredManageStudents() {
-      const clsFilter = (document.getElementById("bulkDeleteClassFilter")?.value || "").trim();
-      return [...studentListCache]
-        .filter(s => !clsFilter || formatImportedClass(s.class_name) === clsFilter)
-        .sort(compareParticipantNumber);
-    }
-
-    function updateSelectedStudentCounter() {
-      const selEl = document.getElementById("selectedStudentCount");
-      if (selEl) selEl.textContent = String(selectedStudentIds.size);
-
-      const visibleList = getFilteredManageStudents();
-      const selectAllEl = document.getElementById("selectAllStudentsCheckbox");
-      if (selectAllEl) {
-        selectAllEl.checked = visibleList.length > 0 && visibleList.every(s => selectedStudentIds.has(String(s.id)));
-      }
-    }
-
-    function toggleSelectStudent(studentId, checked) {
-      const key = String(studentId);
-      if (checked) selectedStudentIds.add(key);
-      else selectedStudentIds.delete(key);
-      updateSelectedStudentCounter();
-    }
-
-    function toggleSelectAllStudents(checked) {
-      const visibleList = getFilteredManageStudents();
-      visibleList.forEach(s => {
-        const key = String(s.id);
-        if (checked) selectedStudentIds.add(key);
-        else selectedStudentIds.delete(key);
-      });
-      renderManageStudents();
-    }
-
-    function renderManageStudents() {
-      const tbody = document.getElementById("manageStudentsBody");
-      const sorted = getFilteredManageStudents();
-      document.getElementById("kelolaPesertaCount").textContent = sorted.length;
-
-      tbody.innerHTML = sorted.length ? sorted.map(s => {
-        const isChecked = selectedStudentIds.has(String(s.id));
-        return `
-          <tr>
-            <td class="py-2 px-3">
-              <input type="checkbox" ${isChecked ? "checked" : ""} onchange="toggleSelectStudent('${s.id}', this.checked)" aria-label="Pilih ${escapeJsAttr(s.full_name)}" />
-            </td>
-            <td class="py-2 px-3 font-mono text-xs">${escapeHtmlText(s.username)}</td>
-            <td class="py-2 px-3">${escapeHtmlText(s.full_name)}</td>
-            <td class="py-2 px-3">${escapeHtmlText(formatImportedClass(s.class_name) || "-")}</td>
-            <td class="py-2 px-3 font-mono text-xs">${escapeHtmlText(s.password)}</td>
-            <td class="py-2 px-3">
-              <button type="button" onclick="deleteStudentRecord('${s.id ?? ""}', '${escapeJsAttr(s.username)}', '${escapeJsAttr(s.full_name)}')" class="px-2.5 py-1 rounded bg-red-600 hover:bg-red-500 text-white text-xs font-semibold">
-                Hapus
-              </button>
-            </td>
-          </tr>
-        `;
-      }).join("") : `<tr><td colspan="6" class="py-4 px-3 text-center text-slate-500 text-xs">Belum ada peserta terdaftar.</td></tr>`;
-
-      updateSelectedStudentCounter();
-    }
-
-    async function deleteStudentsBatch(targets) {
-      if (!sbClient || !Array.isArray(targets) || !targets.length) return;
-      const statusEl = document.getElementById("bulkDeleteStatus");
-      const batchSize = 100;
-
-      const ids = targets.map(t => t.id).filter(Boolean);
-      const usernames = targets.filter(t => !t.id && t.username).map(t => t.username);
-
-      for (let i = 0; i < ids.length; i += batchSize) {
-        const chunk = ids.slice(i, i + batchSize);
-        if (statusEl) statusEl.textContent = `Menghapus sesi & peserta (${Math.min(i + batchSize, ids.length)}/${ids.length})...`;
-
-        const { error: sessErr } = await sbClient.from("exam_sessions").delete().in("student_id", chunk);
-        if (sessErr) throw sessErr;
-
-        const { error: stErr } = await sbClient.from("students").delete().in("id", chunk);
-        if (stErr) throw stErr;
-      }
-
-      for (let i = 0; i < usernames.length; i += batchSize) {
-        const chunk = usernames.slice(i, i + batchSize);
-        const { error: stErr } = await sbClient.from("students").delete().in("username", chunk);
-        if (stErr) throw stErr;
-      }
-
-      ids.forEach(id => selectedStudentIds.delete(String(id)));
-    }
-
-    async function deleteSelectedStudents() {
-      if (!sbClient) return alert("Koneksi Supabase belum siap.");
-      const targets = studentListCache.filter(s => selectedStudentIds.has(String(s.id)));
-      if (!targets.length) {
-        return alert("Centang minimal satu peserta terlebih dahulu.");
-      }
-      if (!confirm(`Yakin ingin menghapus ${targets.length} peserta terpilih beserta riwayat sesi ujiannya?`)) return;
-
-      const statusEl = document.getElementById("bulkDeleteStatus");
-      try {
-        await deleteStudentsBatch(targets);
-        if (statusEl) statusEl.textContent = `Berhasil menghapus ${targets.length} peserta terpilih.`;
-        refreshAdminAll();
-      } catch (err) {
-        const msg = "Gagal menghapus peserta terpilih: " + (err?.message || String(err));
-        if (statusEl) statusEl.textContent = msg;
-        alert(msg);
-      }
-    }
-
-    async function deleteFilteredOrAllStudents() {
-      if (!sbClient) return alert("Koneksi Supabase belum siap.");
-      const clsFilter = (document.getElementById("bulkDeleteClassFilter")?.value || "").trim();
-      const targets = getFilteredManageStudents();
-      if (!targets.length) {
-        return alert("Tidak ada peserta yang ditampilkan untuk dihapus.");
-      }
-
-      const scopeLabel = clsFilter ? `Kelas ${clsFilter} (${targets.length} peserta)` : `SEMUA peserta (${targets.length} peserta)`;
-      if (!confirm(`PERINGATAN: Yakin ingin menghapus ${scopeLabel} beserta seluruh riwayat sesi/nilai ujiannya?`)) return;
-
-      const statusEl = document.getElementById("bulkDeleteStatus");
-      try {
-        await deleteStudentsBatch(targets);
-        if (statusEl) statusEl.textContent = `Berhasil menghapus ${scopeLabel}.`;
-        refreshAdminAll();
-      } catch (err) {
-        const msg = "Gagal menghapus peserta sekaligus: " + (err?.message || String(err));
-        if (statusEl) statusEl.textContent = msg;
-        alert(msg);
-      }
-    }
-
-    async function deleteStudentRecord(studentId, username, fullName = "") {
-      if (!sbClient || (!studentId && !username)) return;
-      const label = fullName ? `${fullName} (${username})` : username;
-      if (!confirm(`Yakin ingin menghapus akun siswa "${label}" beserta riwayat sesi ujiannya?`)) return;
-
-      try {
-        let resolvedId = studentId;
-        if (!resolvedId && username) {
-          const { data: stRow } = await sbClient.from("students").select("id").eq("username", username).maybeSingle();
-          resolvedId = stRow?.id || "";
-        }
-
-        if (resolvedId) {
-          const { error: sessErr } = await sbClient.from("exam_sessions").delete().eq("student_id", resolvedId);
-          if (sessErr) throw sessErr;
-        }
-
-        const query = resolvedId
-          ? sbClient.from("students").delete().eq("id", resolvedId)
-          : sbClient.from("students").delete().eq("username", username);
-
-        const { error } = await query;
-        if (error) throw error;
-
-        selectedStudentIds.delete(String(resolvedId));
-        refreshAdminAll();
-      } catch (err) {
-        alert("Gagal menghapus siswa: " + (err?.message || String(err)));
-      }
-    }
-
-    initSupabaseFromStorage();
-    if (sessionStorage.getItem("CBT_ADMIN_AUTH") === "1") {
-      unlockAdminUI();
-    }
-  </script>
-</body>
-</html>
+        statusEl.textContent = `Berhasil meng
