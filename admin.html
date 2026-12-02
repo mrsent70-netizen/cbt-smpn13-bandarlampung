@@ -547,7 +547,7 @@
   <script>
     const DEFAULT_SB_URL = "https://wnrwmguaybmpvujkrkwk.supabase.co";
     const DEFAULT_SB_KEY = "sb_publishable_2mSgNAL6xtmjUv9wIN6pFA_qqQTUCJR";
-    const DEFAULT_SCHOOL_LOGO = "";
+    const DEFAULT_SCHOOL_LOGO = "https://i.ibb.co.com/Zz9dbRD/logosmp13.png";
     const ADMIN_ACCESS_PIN = "SMPN13ADMIN";
     const AUTO_TOTAL_POINTS = 100;
 
@@ -1229,7 +1229,8 @@
             <td class="py-2 px-3">${idx + 1}</td>
             <td class="py-2 px-3 font-mono text-xs">${escapeHtmlText(r.username)}</td>
             <td class="py-2 px-3">${escapeHtmlText(r.full_name)}</td>
-            <td class="py-2 px-3">${escapeHtmlText(r.class_name)}</td>${scoreCells}
+            <td class="py-2 px-3">${escapeHtmlText(r.class_name)}</td>
+            ${scoreCells}
             <td class="py-2 px-3 font-bold text-blue-700">${avgText}</td>
             <td class="py-2 px-3 text-xs font-semibold">${escapeHtmlText(r.status || "-")}</td>
             <td class="py-2 px-3">${r.violation_count || 0}</td>
@@ -1447,8 +1448,8 @@
       if (limitInfoEl) {
         const packageCount = examListCache.length;
         limitInfoEl.textContent = filterExamId
-          ? `Menampilkan ${visibleQuestions.length} soal pada paket terpilih (total bank: ${allQuestionsCache.length} soal di${packageCount} paket).`
-          : `Menampilkan seluruh ${allQuestionsCache.length} soal menyatu dari${packageCount} paket ujian.`;
+          ? `Menampilkan ${visibleQuestions.length} soal pada paket terpilih (total bank: ${allQuestionsCache.length} soal di ${packageCount} paket).`
+          : `Menampilkan seluruh ${allQuestionsCache.length} soal menyatu dari ${packageCount} paket ujian.`;
       }
 
       listEl.innerHTML = visibleQuestions.length ? visibleQuestions.map((q, globalIdx) => {
@@ -1769,7 +1770,7 @@
       document.getElementById("newExamShuffleOpt").checked = false;
       const ptPreview = questionLimit ? ` (${formatPointValue(AUTO_TOTAL_POINTS / questionLimit)} poin/soal)` : "";
       const tokenInfo = token ? ` • Token: ${token}` : " • Tanpa token";
-      statusEl.textContent = `Paket "${title}" (Kelas ${targetClass} •${questionLimit ? questionLimit + " soal" : "semua soal"}${ptPreview}${tokenInfo}) berhasil disimpan & aktif.`;
+      statusEl.textContent = `Paket "${title}" (Kelas ${targetClass} • ${questionLimit ? questionLimit + " soal" : "semua soal"}${ptPreview}${tokenInfo}) berhasil disimpan & aktif.`;
       refreshAdminAll();
     }
 
@@ -1802,18 +1803,18 @@
             </td>
             <td class="py-2 px-3">
               <div class="flex flex-wrap gap-1">
-                <button type="button" onclick="toggleExamShuffle('${ex.id}', 'shuffle_questions',${!shufQ})"
+                <button type="button" onclick="toggleExamShuffle('${ex.id}', 'shuffle_questions', ${!shufQ})"
                   class="px-2 py-0.5 rounded-lg text-[11px] font-semibold border ${shufQ ? 'bg-indigo-100 text-indigo-800 border-indigo-300' : 'bg-slate-100 text-slate-500 border-slate-200'}">
                   Acak Soal: ${shufQ ? 'ON' : 'OFF'}
                 </button>
-                <button type="button" onclick="toggleExamShuffle('${ex.id}', 'shuffle_options',${!shufO})"
+                <button type="button" onclick="toggleExamShuffle('${ex.id}', 'shuffle_options', ${!shufO})"
                   class="px-2 py-0.5 rounded-lg text-[11px] font-semibold border ${shufO ? 'bg-purple-100 text-purple-800 border-purple-300' : 'bg-slate-100 text-slate-500 border-slate-200'}">
                   Acak Opsi: ${shufO ? 'ON' : 'OFF'}
                 </button>
               </div>
             </td>
             <td class="py-2 px-3">
-              <button type="button" onclick="toggleExamActiveStatus('${ex.id}',${!isAct})"
+              <button type="button" onclick="toggleExamActiveStatus('${ex.id}', ${!isAct})"
                 class="px-2.5 py-0.5 rounded-full text-xs font-semibold cursor-pointer ${isAct ? 'bg-emerald-100 text-emerald-700 hover:bg-emerald-200' : 'bg-slate-200 text-slate-600 hover:bg-slate-300'}">
                 ${isAct ? 'Aktif (Tampil)' : 'Nonaktif'}
               </button>
@@ -1917,4 +1918,206 @@
         if (error) throw error;
 
         fileInput.value = "";
-        statusEl.textContent = `Berhasil meng
+        statusEl.textContent = `Berhasil mengimpor ${formatted.length} peserta (kelas sesuai data impor).`;
+        refreshAdminAll();
+      } catch (err) {
+        statusEl.textContent = "Gagal impor peserta: " + (err?.message || String(err));
+      }
+    }
+
+    async function addManualStudent() {
+      if (!sbClient) return alert("Koneksi Supabase belum siap.");
+      const username = document.getElementById("manualStudentUser").value.trim();
+      const password = document.getElementById("manualStudentPass").value.trim();
+      const fullName = document.getElementById("manualStudentName").value.trim();
+      const className = formatImportedClass(document.getElementById("manualStudentClass").value.trim());
+
+      if (!username || !password || !fullName) {
+        return alert("No. Peserta/NIS, Password, dan Nama Lengkap wajib diisi.");
+      }
+
+      const { error } = await sbClient
+        .from("students")
+        .upsert({ username, password, full_name: fullName, class_name: className }, { onConflict: "username" });
+
+      if (error) return alert("Gagal menyimpan peserta: " + error.message);
+
+      document.getElementById("manualStudentUser").value = "";
+      document.getElementById("manualStudentPass").value = "";
+      document.getElementById("manualStudentName").value = "";
+      refreshAdminAll();
+    }
+
+    function getFilteredManageStudents() {
+      const clsFilter = (document.getElementById("bulkDeleteClassFilter")?.value || "").trim();
+      return [...studentListCache]
+        .filter(s => !clsFilter || formatImportedClass(s.class_name) === clsFilter)
+        .sort(compareParticipantNumber);
+    }
+
+    function updateSelectedStudentCounter() {
+      const selEl = document.getElementById("selectedStudentCount");
+      if (selEl) selEl.textContent = String(selectedStudentIds.size);
+
+      const visibleList = getFilteredManageStudents();
+      const selectAllEl = document.getElementById("selectAllStudentsCheckbox");
+      if (selectAllEl) {
+        selectAllEl.checked = visibleList.length > 0 && visibleList.every(s => selectedStudentIds.has(String(s.id)));
+      }
+    }
+
+    function toggleSelectStudent(studentId, checked) {
+      const key = String(studentId);
+      if (checked) selectedStudentIds.add(key);
+      else selectedStudentIds.delete(key);
+      updateSelectedStudentCounter();
+    }
+
+    function toggleSelectAllStudents(checked) {
+      const visibleList = getFilteredManageStudents();
+      visibleList.forEach(s => {
+        const key = String(s.id);
+        if (checked) selectedStudentIds.add(key);
+        else selectedStudentIds.delete(key);
+      });
+      renderManageStudents();
+    }
+
+    function renderManageStudents() {
+      const tbody = document.getElementById("manageStudentsBody");
+      const sorted = getFilteredManageStudents();
+      document.getElementById("kelolaPesertaCount").textContent = sorted.length;
+
+      tbody.innerHTML = sorted.length ? sorted.map(s => {
+        const isChecked = selectedStudentIds.has(String(s.id));
+        return `
+          <tr>
+            <td class="py-2 px-3">
+              <input type="checkbox" ${isChecked ? "checked" : ""} onchange="toggleSelectStudent('${s.id}', this.checked)" aria-label="Pilih ${escapeJsAttr(s.full_name)}" />
+            </td>
+            <td class="py-2 px-3 font-mono text-xs">${escapeHtmlText(s.username)}</td>
+            <td class="py-2 px-3">${escapeHtmlText(s.full_name)}</td>
+            <td class="py-2 px-3">${escapeHtmlText(formatImportedClass(s.class_name) || "-")}</td>
+            <td class="py-2 px-3 font-mono text-xs">${escapeHtmlText(s.password)}</td>
+            <td class="py-2 px-3">
+              <button type="button" onclick="deleteStudentRecord('${s.id ?? ""}', '${escapeJsAttr(s.username)}', '${escapeJsAttr(s.full_name)}')" class="px-2.5 py-1 rounded-lg bg-red-600 hover:bg-red-500 text-white text-xs font-semibold">
+                Hapus
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join("") : `<tr><td colspan="6" class="py-4 px-3 text-center text-slate-500 text-xs">Belum ada peserta terdaftar.</td></tr>`;
+
+      updateSelectedStudentCounter();
+    }
+
+    async function deleteStudentsBatch(targets) {
+      if (!sbClient || !Array.isArray(targets) || !targets.length) return;
+      const statusEl = document.getElementById("bulkDeleteStatus");
+      const batchSize = 100;
+
+      const ids = targets.map(t => t.id).filter(Boolean);
+      const usernames = targets.filter(t => !t.id && t.username).map(t => t.username);
+
+      for (let i = 0; i < ids.length; i += batchSize) {
+        const chunk = ids.slice(i, i + batchSize);
+        if (statusEl) statusEl.textContent = `Menghapus sesi & peserta (${Math.min(i + batchSize, ids.length)}/${ids.length})...`;
+
+        const { error: sessErr } = await sbClient.from("exam_sessions").delete().in("student_id", chunk);
+        if (sessErr) throw sessErr;
+
+        const { error: stErr } = await sbClient.from("students").delete().in("id", chunk);
+        if (stErr) throw stErr;
+      }
+
+      for (let i = 0; i < usernames.length; i += batchSize) {
+        const chunk = usernames.slice(i, i + batchSize);
+        const { error: stErr } = await sbClient.from("students").delete().in("username", chunk);
+        if (stErr) throw stErr;
+      }
+
+      ids.forEach(id => selectedStudentIds.delete(String(id)));
+    }
+
+    async function deleteSelectedStudents() {
+      if (!sbClient) return alert("Koneksi Supabase belum siap.");
+      const targets = studentListCache.filter(s => selectedStudentIds.has(String(s.id)));
+      if (!targets.length) {
+        return alert("Centang minimal satu peserta terlebih dahulu.");
+      }
+      if (!confirm(`Yakin ingin menghapus ${targets.length} peserta terpilih beserta riwayat sesi ujiannya?`)) return;
+
+      const statusEl = document.getElementById("bulkDeleteStatus");
+      try {
+        await deleteStudentsBatch(targets);
+        if (statusEl) statusEl.textContent = `Berhasil menghapus ${targets.length} peserta terpilih.`;
+        refreshAdminAll();
+      } catch (err) {
+        const msg = "Gagal menghapus peserta terpilih: " + (err?.message || String(err));
+        if (statusEl) statusEl.textContent = msg;
+        alert(msg);
+      }
+    }
+
+    async function deleteFilteredOrAllStudents() {
+      if (!sbClient) return alert("Koneksi Supabase belum siap.");
+      const clsFilter = (document.getElementById("bulkDeleteClassFilter")?.value || "").trim();
+      const targets = getFilteredManageStudents();
+      if (!targets.length) {
+        return alert("Tidak ada peserta yang ditampilkan untuk dihapus.");
+      }
+
+      const scopeLabel = clsFilter ? `Kelas ${clsFilter} (${targets.length} peserta)` : `SEMUA peserta (${targets.length} peserta)`;
+      if (!confirm(`PERINGATAN: Yakin ingin menghapus ${scopeLabel} beserta seluruh riwayat sesi/nilai ujiannya?`)) return;
+
+      const statusEl = document.getElementById("bulkDeleteStatus");
+      try {
+        await deleteStudentsBatch(targets);
+        if (statusEl) statusEl.textContent = `Berhasil menghapus ${scopeLabel}.`;
+        refreshAdminAll();
+      } catch (err) {
+        const msg = "Gagal menghapus peserta sekaligus: " + (err?.message || String(err));
+        if (statusEl) statusEl.textContent = msg;
+        alert(msg);
+      }
+    }
+
+    async function deleteStudentRecord(studentId, username, fullName = "") {
+      if (!sbClient || (!studentId && !username)) return;
+      const label = fullName ? `${fullName} (${username})` : username;
+      if (!confirm(`Yakin ingin menghapus akun siswa "${label}" beserta riwayat sesi ujiannya?`)) return;
+
+      try {
+        let resolvedId = studentId;
+        if (!resolvedId && username) {
+          const { data: stRow } = await sbClient.from("students").select("id").eq("username", username).maybeSingle();
+          resolvedId = stRow?.id || "";
+        }
+
+        if (resolvedId) {
+          const { error: sessErr } = await sbClient.from("exam_sessions").delete().eq("student_id", resolvedId);
+          if (sessErr) throw sessErr;
+        }
+
+        const query = resolvedId
+          ? sbClient.from("students").delete().eq("id", resolvedId)
+          : sbClient.from("students").delete().eq("username", username);
+
+        const { error } = await query;
+        if (error) throw error;
+
+        selectedStudentIds.delete(String(resolvedId));
+        refreshAdminAll();
+      } catch (err) {
+        alert("Gagal menghapus siswa: " + (err?.message || String(err)));
+      }
+    }
+
+    initSchoolLogoFromStorage();
+    initSupabaseFromStorage();
+    if (sessionStorage.getItem("CBT_ADMIN_AUTH") === "1") {
+      unlockAdminUI();
+    }
+  </script>
+</body>
+</html>
