@@ -1485,8 +1485,28 @@
     function renderParticipantCards() {
       const grid = document.getElementById("participantCardsGrid");
       const filterGrade = (document.getElementById("kartuFilterKelas")?.value || "").trim();
-      const examToken = String(activeAdminExam?.token || "").trim() || "Tanpa token";
       const currentLogoSrc = document.getElementById("headerSchoolLogo")?.getAttribute("src") || "";
+
+      const activeExams = examListCache.filter(ex => Boolean(ex.is_active));
+      const tokenSourceExams = activeExams.length ? activeExams : (activeAdminExam ? [activeAdminExam] : examListCache);
+
+      const tokenEntries = tokenSourceExams.map((ex, idx) => {
+        const label = String(ex?.subject || ex?.title || `Paket ${idx + 1}`).trim();
+        const title = String(ex?.title || "").trim();
+        const pkgName = title && title.toLowerCase() !== label.toLowerCase() ? `${label} - ${title}` : label;
+        const tok = String(ex?.token || "").trim() || "Tanpa token";
+        return { pkgName, tok };
+      });
+
+      const tokenHtml = tokenEntries.length
+        ? tokenEntries.map((item, i) => `
+            <div class="flex items-center justify-between gap-2 text-[11px]">
+              <span class="text-slate-600 truncate">Paket ${i + 1} (${escapeHtmlText(item.pkgName)}):</span>
+              <strong class="font-mono text-blue-700 shrink-0">${escapeHtmlText(item.tok)}</strong>
+            </div>
+          `).join("")
+        : `<div class="text-xs">Kode Token: <strong class="font-mono text-blue-700">Tanpa token</strong></div>`;
+
       const filtered = studentListCache
         .filter(s => !filterGrade || formatImportedClass(s.class_name) === filterGrade)
         .sort(compareParticipantNumber);
@@ -1509,7 +1529,10 @@
             <div>No. Peserta / NIS: <strong class="font-mono text-slate-900">${escapeHtmlText(s.username)}</strong></div>
             <div>Password: <strong class="font-mono text-slate-900">${escapeHtmlText(s.password)}</strong></div>
             <div>Kelas: <strong class="text-slate-900">${escapeHtmlText(formatImportedClass(s.class_name) || "-")}</strong></div>
-            <div>Kode Token: <strong class="font-mono text-blue-700">${escapeHtmlText(examToken)}</strong></div>
+          </div>
+          <div class="mt-2 pt-2 border-t border-slate-100 space-y-1">
+            <div class="text-[11px] font-semibold text-slate-700">Token Ujian Otomatis (${tokenEntries.length} Paket):</div>
+            ${tokenHtml}
           </div>
         </div>
       `).join("") : `<p class="text-xs text-slate-500 col-span-3">Tidak ada data peserta.</p>`;
