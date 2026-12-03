@@ -221,9 +221,10 @@
             <h3 class="font-bold text-base text-slate-900">Rekap Online</h3>
             <p class="text-xs text-slate-500">Rekapitulasi nilai seluruh paket ujian (Literasi, Numerasi, dan paket lainnya) per peserta (pembulatan 1 angka di belakang koma).</p>
           </div>
-          <div class="flex gap-2">
+          <div class="flex flex-wrap gap-2">
             <button type="button" onclick="exportRekapCsv()" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition">Unduh XLSX</button>
             <button type="button" onclick="window.print()" class="px-3.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition">Cetak Rekap</button>
+            <button type="button" onclick="deleteAllRekapSessions()" class="px-3.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold transition">Hapus Semua Rekap</button>
           </div>
         </div>
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4">
@@ -259,7 +260,11 @@
             <h3 class="font-bold text-base text-slate-900">Analisis Butir Soal</h3>
             <p class="text-xs text-slate-500">Persentase jawaban benar per nomor soal dengan poin otomatis (total 100 dibagi jumlah soal diujikan).</p>
           </div>
-          <button type="button" onclick="renderItemAnalysis()" class="px-3.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-semibold border border-slate-200 transition">Hitung Ulang Analisis</button>
+          <div class="flex flex-wrap gap-2 no-print">
+            <button type="button" onclick="renderItemAnalysis()" class="px-3.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-semibold border border-slate-200 transition">Hitung Ulang Analisis</button>
+            <button type="button" onclick="exportItemAnalysisXlsx()" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition">Unduh Laporan XLSX</button>
+            <button type="button" onclick="window.print()" class="px-3.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition">Cetak Laporan</button>
+          </div>
         </div>
         <div class="overflow-x-auto rounded-xl border border-slate-200/80">
           <table class="w-full text-left border-collapse text-sm">
@@ -328,7 +333,7 @@
         <div class="glass-card rounded-2xl shadow-sm p-6 border border-slate-200/90">
           <h3 class="font-bold text-base text-slate-900 mb-1">Bank Soal Terpadu — Import Word (.docx) + Gambar</h3>
           <p class="text-xs text-slate-500 mb-3">
-            Seluruh soal dari semua paket ditampilkan menyatu di bawah. Pisahkan soal dengan <code>---SOAL---</code>, <code>===</code>, atau nomor urut (<code>1.</code>, <code>2.</code>). Tulis opsi <code>A. ...</code> s.d. <code>E. ...</code> dan kunci <code>KUNCI: A</code>. Gambar di Word otomatis terbaca.
+            Seluruh soal dari semua paket ditampilkan menyatu di bawah. Pisahkan soal dengan <code>---SOAL---</code>, <code>===</code>, atau nomor urut (<code>1.</code>, <code>2.</code>). Tulis opsi <code>A. ...</code> s.d. <code>E. ...</code> dan kunci <code>KUNCI: A</code>. Gambar &amp; daftar nomor pernyataan di Word otomatis terbaca.
           </p>
 
           <div class="mb-3">
@@ -1123,6 +1128,42 @@
       refreshAdminAll();
     }
 
+    async function deleteAllRekapSessions() {
+      if (!sbClient) return alert("Koneksi Supabase belum siap.");
+      const { rows } = getAllExamsRekapMatrix();
+      if (!rows.length) {
+        return alert("Tidak ada data rekap nilai untuk dihapus.");
+      }
+
+      const targetIds = [];
+      rows.forEach(r => {
+        r.allSessions.forEach(s => {
+          if (s && s.id) targetIds.push(s.id);
+        });
+      });
+
+      if (!targetIds.length) {
+        return alert("Tidak ada sesi rekap valid yang ditemukan.");
+      }
+
+      if (!confirm(`PERINGATAN: Yakin ingin menghapus TOTAL seluruh data rekap/nilai (${rows.length} peserta / ${targetIds.length} sesi ujian) secara permanen?`)) {
+        return;
+      }
+
+      try {
+        const batchSize = 100;
+        for (let i = 0; i < targetIds.length; i += batchSize) {
+          const chunk = targetIds.slice(i, i + batchSize);
+          const { error } = await sbClient.from("exam_sessions").delete().in("id", chunk);
+          if (error) throw error;
+        }
+        alert(`Berhasil menghapus total ${rows.length} data rekap peserta.`);
+        refreshAdminAll();
+      } catch (err) {
+        alert("Gagal menghapus semua rekap nilai: " + (err?.message || String(err)));
+      }
+    }
+
     async function renderMonitoringTable() {
       if (sbClient && !isFetchingMonitoring) {
         isFetchingMonitoring = true;
@@ -1344,6 +1385,92 @@
           </tr>
         `;
       }).join("");
+    }
+
+    function exportItemAnalysisXlsx() {
+      if (!window.XLSX) return alert("Pustaka Excel (XLSX) belum termuat.");
+
+      const sessions = activeAdminExam
+        ? sessionsCache.filter(s => s.exam_id === activeAdminExam.id)
+        : sessionsCache;
+      const activeQuestions = getSelectedQuestionsForExam(adminQuestionsCache, activeAdminExam);
+      const autoPointsMap = computeAutoPointsMap(adminQuestionsCache, activeAdminExam);
+
+      if (!activeQuestions.length) {
+        return alert("Belum ada soal pada paket fokus untuk diunduh laporannya.");
+      }
+
+      const sheetData = activeQuestions.map((q, i) => {
+        let answered = 0;
+        let correct = 0;
+        sessions.forEach(s => {
+          const ans = s.answers?.[q.id];
+          if (ans !== undefined && String(ans).trim() !== "") {
+            answered++;
+            if (
+              q.correct_answer != null &&
+              String(ans).trim().toLowerCase() === String(q.correct_answer).trim().toLowerCase()
+            ) {
+              correct++;
+            }
+          }
+        });
+
+        const pctNum = answered > 0 ? roundOneDecimal((correct / answered) * 100) : 0;
+        const qual = getItemQualification(pctNum);
+        const autoPt = roundOneDecimal(autoPointsMap.get(String(q.id)) ?? 0);
+        const plainStem = String(q.question_html || "")
+          .replace(/<[^>]+>/g, " ")
+          .replace(/\s+/g, " ")
+          .trim();
+
+        return {
+          "No. Soal": i + 1,
+          "Tipe": String(q.question_type || "pg").toUpperCase(),
+          "Cuplikan Soal": plainStem.slice(0, 120),
+          "Kunci Jawaban": String(q.correct_answer || "-"),
+          "Poin Otomatis": autoPt,
+          "Jumlah Menjawab": answered,
+          "Jumlah Benar": correct,
+          "Jumlah Salah": Math.max(0, answered - correct),
+          "Ketepatan (%)": pctNum,
+          "Kualifikasi": qual.label
+        };
+      });
+
+      const headers = [
+        "No. Soal",
+        "Tipe",
+        "Cuplikan Soal",
+        "Kunci Jawaban",
+        "Poin Otomatis",
+        "Jumlah Menjawab",
+        "Jumlah Benar",
+        "Jumlah Salah",
+        "Ketepatan (%)",
+        "Kualifikasi"
+      ];
+
+      const ws = XLSX.utils.json_to_sheet(sheetData, { header: headers });
+      ws["!cols"] = [
+        { wch: 10 },
+        { wch: 10 },
+        { wch: 45 },
+        { wch: 24 },
+        { wch: 15 },
+        { wch: 17 },
+        { wch: 15 },
+        { wch: 15 },
+        { wch: 15 },
+        { wch: 16 }
+      ];
+
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "Analisis Butir Soal");
+
+      const examLabel = String(activeAdminExam?.title || activeAdminExam?.subject || "paket_ujian")
+        .replace(/[^a-zA-Z0-9_-]+/g, "_");
+      XLSX.writeFile(wb, `laporan_analisis_butir_soal_${examLabel}.xlsx`);
     }
 
     function renderParticipantCards() {
@@ -1569,6 +1696,33 @@
       refreshAdminAll();
     }
 
+    function flattenWordListsToNumberedParagraphs(container) {
+      const lists = Array.from(container.querySelectorAll("ol, ul"));
+      lists.forEach(list => {
+        if (list.parentElement && list.parentElement.closest("ol, ul")) return;
+        const isOrdered = list.tagName.toLowerCase() === "ol";
+        const startNum = parseInt(list.getAttribute("start") || "1", 10) || 1;
+        const fragment = document.createDocumentFragment();
+        const items = Array.from(list.children).filter(el => el.tagName.toLowerCase() === "li");
+
+        items.forEach((li, idx) => {
+          const p = document.createElement("p");
+          const rawText = (li.textContent || "").trim();
+          const hasExplicitPrefix = /^(\d+[.)]|[A-Ea-e][.)])\s*/.test(rawText);
+          if (hasExplicitPrefix) {
+            p.innerHTML = li.innerHTML;
+          } else if (isOrdered) {
+            p.innerHTML = `${startNum + idx}. ${li.innerHTML}`;
+          } else {
+            p.innerHTML = `• ${li.innerHTML}`;
+          }
+          fragment.appendChild(p);
+        });
+
+        list.replaceWith(fragment);
+      });
+    }
+
     async function importDocxQuestions() {
       const targetExam = getTargetImportExam();
       if (!sbClient) return alert("Koneksi Supabase belum siap.");
@@ -1585,6 +1739,8 @@
         const result = await mammoth.convertToHtml({ arrayBuffer });
         const tempDiv = document.createElement("div");
         tempDiv.innerHTML = result.value || "";
+
+        flattenWordListsToNumberedParagraphs(tempDiv);
 
         const expandedEls = [];
         Array.from(tempDiv.children).forEach(el => {
@@ -1625,6 +1781,7 @@
           let correctAnswer = "";
           let questionType = "pg";
           const stemEls = [];
+          let removedMainQuestionNumber = false;
 
           els.forEach(el => {
             let rawText = (el.textContent || "").replace(/\u00a0/g, " ").trim();
@@ -1642,11 +1799,19 @@
               const imgs = Array.from(el.querySelectorAll("img")).map(img => img.outerHTML).join("");
               options.push({ text: optText, img: imgs });
             } else {
-              const cleaned = rawText.replace(/^(\d+)[.)]\s*/, "");
               const clone = el.cloneNode(true);
-              if (clone.textContent && /^\d+[.)]\s*/.test(clone.textContent.trim())) {
+              const startsWithNumber = /^\d+[.)]\s*/.test(rawText);
+
+              if (!removedMainQuestionNumber && startsWithNumber) {
                 clone.innerHTML = clone.innerHTML.replace(/^\s*\d+[.)]\s*/, "");
+                removedMainQuestionNumber = true;
+              } else if (rawText) {
+                removedMainQuestionNumber = true;
               }
+
+              clone.innerHTML = clone.innerHTML.replace(/\t+/g, " &nbsp;&nbsp;&nbsp; ");
+
+              const cleaned = (clone.textContent || "").trim();
               if (cleaned || clone.querySelector("img")) {
                 stemEls.push(clone.outerHTML);
               }
