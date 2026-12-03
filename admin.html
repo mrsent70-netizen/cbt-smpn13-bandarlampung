@@ -999,16 +999,25 @@
         .sort(compareParticipantNumber);
     }
 
-    function getExamColumnLabel(exam, idx) {
-      const raw = String(exam?.subject || exam?.title || `Paket ${idx + 1}`).trim();
-      return raw || `Paket ${idx + 1}`;
+    function getExamColumnLabel(exam, idx, allExams = examListCache) {
+      const baseLabel = String(exam?.subject || exam?.title || `Paket ${idx + 1}`).trim() || `Paket ${idx + 1}`;
+      const duplicateCount = (Array.isArray(allExams) ? allExams : []).filter(item => {
+        const itemLabel = String(item?.subject || item?.title || "").trim();
+        return itemLabel && itemLabel.toLowerCase() === baseLabel.toLowerCase();
+      }).length;
+
+      const titleText = String(exam?.title || "").trim();
+      if (duplicateCount > 1 && titleText && titleText.toLowerCase() !== baseLabel.toLowerCase()) {
+        return `${baseLabel} (${titleText})`;
+      }
+      return baseLabel;
     }
 
     function getAllExamsRekapMatrix() {
       const exams = [...examListCache].sort((a, b) => Number(a.id) - Number(b.id));
       const examCols = exams.map((ex, idx) => ({
         exam: ex,
-        label: getExamColumnLabel(ex, idx),
+        label: getExamColumnLabel(ex, idx, exams),
         key: `exam_${String(ex.id)}`
       }));
 
