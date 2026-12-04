@@ -154,6 +154,33 @@
         </button>
       </div>
 
+      <!-- Pemilihan Kelas 7, 8, 9 & Urutan Paket + Jam -->
+      <div class="glass-card rounded-2xl shadow-sm p-5 border border-slate-200/90">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div>
+            <h3 class="font-bold text-base text-slate-900">Urutan Paket Ujian per Kelas</h3>
+            <p class="text-xs text-slate-500">Klik Kelas 7, Kelas 8, atau Kelas 9 untuk melihat daftar paket beserta jam pelaksanaannya.</p>
+          </div>
+          <span id="selectedClassScheduleBadge" class="text-xs font-bold px-3 py-1 rounded-full bg-blue-50 text-blue-700 border border-blue-200">
+            Kelas 9
+          </span>
+        </div>
+
+        <div class="flex flex-wrap gap-2 mb-4">
+          <button type="button" data-grade-btn="7" onclick="selectGradeSchedule('7')" class="grade-schedule-btn px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+            Kelas 7
+          </button>
+          <button type="button" data-grade-btn="8" onclick="selectGradeSchedule('8')" class="grade-schedule-btn px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+            Kelas 8
+          </button>
+          <button type="button" data-grade-btn="9" onclick="selectGradeSchedule('9')" class="grade-schedule-btn px-4 py-2 rounded-xl text-xs font-bold bg-blue-600 text-white shadow-sm transition">
+            Kelas 9
+          </button>
+        </div>
+
+        <div id="gradeOrderedScheduleList" class="space-y-2"></div>
+      </div>
+
       <div>
         <h3 class="font-bold text-base text-slate-900 mb-3">Daftar Paket Ujian Tersedia</h3>
         <div id="examPackagesGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
@@ -259,6 +286,21 @@
     const DEFAULT_SCHOOL_LOGO = "https://i.ibb.co.com/Zz9dbRD/logosmp13.png";
     const AUTO_TOTAL_POINTS = 100;
 
+    const SAS_SCHEDULE_BY_GRADE = [
+      { hari: "Senin, 30 Nov 2026", jam: "07.30–09.30", mapel: "Bahasa Indonesia", kelas: ["7", "8", "9"] },
+      { hari: "Senin, 30 Nov 2026", jam: "10.00–11.30", mapel: "Pendidikan Kewarganegaraan", kelas: ["7", "8", "9"] },
+      { hari: "Selasa, 1 Des 2026", jam: "07.30–09.30", mapel: "Matematika", kelas: ["7", "8", "9"] },
+      { hari: "Selasa, 1 Des 2026", jam: "10.00–11.30", mapel: "Pendidikan Agama", kelas: ["7", "8", "9"] },
+      { hari: "Rabu, 2 Des 2026", jam: "07.30–09.30", mapel: "Bahasa Inggris", kelas: ["7", "8", "9"] },
+      { hari: "Rabu, 2 Des 2026", jam: "10.00–11.30", mapel: "Pendidikan Jasmani Olahraga dan Kesehatan", kelas: ["7", "8", "9"] },
+      { hari: "Kamis, 3 Des 2026", jam: "07.30–09.30", mapel: "Ilmu Pengetahuan Alam (IPA)", kelas: ["7", "8", "9"] },
+      { hari: "Kamis, 3 Des 2026", jam: "10.00–11.30", mapel: "Bahasa Lampung", kelas: ["7", "8", "9"] },
+      { hari: "Jum'at, 4 Des 2026", jam: "07.30–09.00", mapel: "Prakarya", kelas: ["7", "8", "9"] },
+      { hari: "Jum'at, 4 Des 2026", jam: "09.30–11.00", mapel: "Pendidikan Anti Korupsi", kelas: ["7", "8", "9"] },
+      { hari: "Senin, 7 Des 2026", jam: "07.30–09.00", mapel: "Ilmu Pengetahuan Sosial (IPS)", kelas: ["7", "8", "9"] },
+      { hari: "Senin, 7 Des 2026", jam: "09.30–11.00", mapel: "Informatika", kelas: ["7", "8", "9"] }
+    ];
+
     let sbClient = null;
     let currentStudent = null;
     let currentExam = null;
@@ -270,6 +312,8 @@
     let timerInterval = null;
     let remainingSeconds = 0;
     let isSubmittingExam = false;
+    let selectedGradeFilter = "9";
+    let latestAvailableExams = [];
 
     function handleLogoLoad(imgId, fallbackId) {
       const img = document.getElementById(imgId);
@@ -365,6 +409,61 @@
       return copy;
     }
 
+    function extractGradeFromStudentClass(className) {
+      const match = String(className || "").match(/\b(7|8|9)\b/) || String(className || "").match(/(7|8|9)/);
+      return match ? match[1] : "9";
+    }
+
+    function selectGradeSchedule(grade) {
+      selectedGradeFilter = String(grade || "9");
+      document.querySelectorAll(".grade-schedule-btn").forEach(btn => {
+        const isActive = btn.dataset.gradeBtn === selectedGradeFilter;
+        btn.className = isActive
+          ? "grade-schedule-btn px-4 py-2 rounded-xl text-xs font-bold bg-blue-600 text-white shadow-sm transition"
+          : "grade-schedule-btn px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition";
+      });
+
+      const badge = document.getElementById("selectedClassScheduleBadge");
+      if (badge) badge.textContent = `Kelas ${selectedGradeFilter}`;
+
+      renderGradeOrderedSchedule();
+    }
+
+    function renderGradeOrderedSchedule() {
+      const container = document.getElementById("gradeOrderedScheduleList");
+      if (!container) return;
+
+      const list = SAS_SCHEDULE_BY_GRADE.filter(item => item.kelas.includes(selectedGradeFilter));
+
+      container.innerHTML = list.map((item, idx) => {
+        const mapelLower = item.mapel.toLowerCase();
+        const shortCode = mapelLower.includes("(ipa)") ? "ipa" : (mapelLower.includes("(ips)") ? "ips" : mapelLower);
+        const matchedExam = latestAvailableExams.find(ex => {
+          const label = `${ex.subject || ""} ${ex.title || ""}`.toLowerCase();
+          return label.includes(mapelLower) || label.includes(shortCode) || mapelLower.includes(String(ex.subject || "").toLowerCase());
+        });
+
+        return `
+          <div class="flex flex-wrap items-center justify-between gap-2 border border-slate-200 rounded-xl px-4 py-2.5 bg-white">
+            <div class="text-sm">
+              <span class="font-extrabold text-blue-700 mr-1">${idx + 1}.</span>
+              <strong class="text-slate-900">${escapeHtml(item.mapel)}</strong>
+              <span class="text-slate-700 font-semibold">pukul ${escapeHtml(item.jam)}</span>
+              <span class="text-xs text-slate-500 ml-1">(${escapeHtml(item.hari)})</span>
+            </div>
+            <div class="flex items-center gap-2">
+              ${matchedExam
+                ? `<button type="button" onclick="startExam('${matchedExam.id}')" class="px-3 py-1 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold transition">
+                     Buka Paket
+                   </button>`
+                : `<span class="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-500">Jadwal Kelas ${selectedGradeFilter}</span>`
+              }
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
     async function loginStudent() {
       if (!sbClient) return alert("Koneksi Supabase belum siap.");
       const username = document.getElementById("studentUsernameInput").value.trim();
@@ -422,6 +521,7 @@
       document.getElementById("lobbyStudentName").textContent = currentStudent.full_name;
       document.getElementById("lobbyStudentDetails").textContent = `No. Peserta / NIS: ${currentStudent.username} • ${clsText}`;
 
+      selectGradeSchedule(extractGradeFromStudentClass(currentStudent.class_name));
       loadStudentExams();
     }
 
@@ -452,6 +552,9 @@
       ]);
 
       const availableExams = (exRes.data || []).filter(ex => isExamEligibleForStudent(ex, currentStudent));
+      latestAvailableExams = availableExams;
+      renderGradeOrderedSchedule();
+
       const sessionsByExam = new Map((sessRes.data || []).map(s => [String(s.exam_id), s]));
 
       if (!availableExams.length) {
@@ -801,6 +904,7 @@
 
     initStudentLogo();
     initSupabaseStudent();
+    selectGradeSchedule("9");
     const savedStudentRaw = sessionStorage.getItem("CBT_STUDENT_DATA");
     if (savedStudentRaw) {
       try {
@@ -815,3 +919,6 @@
   </script>
 </body>
 </html>
+```[cite: 2]
+
+Silakan langsung diuji, Pak Sentot—jika ada penyesuaian nama paket atau urutan jam tertentu, beri tahu saja.
