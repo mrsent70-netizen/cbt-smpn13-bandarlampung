@@ -404,7 +404,7 @@
       const s = String(val ?? "").trim().toLowerCase();
       if (!s) return "";
       if (s === "semua" || s === "all") return "Semua";
-      const match = s.match(/^(?:kelas\s*)?(7|8|9)(?:[\s.\-_/]|$)/i) || s.match(/\b(7|8|9)\b/);
+      const match = s.match(/^(?:kelas\s*)?(7|8|9)(?:[\s.\-_/]|$)/i) || s.match(/ (7|8|9) /);
       return match ? match[1] : "";
     }
 
@@ -612,7 +612,7 @@
                 </div>
               ` : ""}
             </div>
-            <button type="button" onclick="startExam('${ex.id}')" ${isCompleted || isLocked ? "disabled" : ""}
+            <button type="button" id="startBtn_${ex.id}" onclick="startExam('${ex.id}')" ${isCompleted || isLocked ? "disabled" : ""}
               class="w-full py-2 rounded-xl text-xs font-semibold transition ${isCompleted || isLocked
                 ? "bg-slate-200 text-slate-500 cursor-not-allowed"
                 : "bg-blue-600 hover:bg-blue-500 text-white shadow-sm"}">
@@ -623,45 +623,91 @@
       }).join("");
     }
 
+    let startingExamId = null;
+
     async function startExam(examId) {
-      if (!sbClient || !currentStudent) return;
-      const { data: exam, error: exErr } = await sbClient.from("exams").select("*").eq("id", examId).single();
-      if (exErr || !exam) return alert("Paket ujian tidak ditemukan.");
+      if (!sbClient || !currentStudent || startingExamId) return;
+
+      const cachedExam = latestAvailableExams.find(ex => String(ex.id) === String(examId)) || null;
+      const precheckExam = cachedExam;
+
+      if (precheckExam && !isExamEligibleForStudent(precheckExam, currentStudent)) {
+        return alert("Paket ujian ini bukan untuk jenjang kelas Anda.");
+      }
+
+      const precheckToken = String(precheckExam?.token || "").trim().toUpperCase();
+      const enteredToken = String(document.getElementById(`tokenInput_${examId}`)?.value || "").trim().toUpperCase();
+      if (precheckToken && enteredToken !== precheckToken) {
+        return alert("Kode token ujian tidak sesuai.");
+      }
+
+      startingExamId = String(examId);
+      const btnEl = document.getElementById(`startBtn_${examId}`);
+      const origBtnText = btnEl ? btnEl.textContent : "";
+      if (btnEl) {
+        btnEl.disabled = true;
+        btnEl.textContent = "Memuat soal...";
+      }
+
+      const resetStartBtn = () => {
+        startingExamId = null;
+        if (btnEl) {
+          btnEl.disabled = false;
+          btnEl.textContent = origBtnText || "Mulai Ujian";
+        }
+      };
+
+      const examPromise = cachedExam
+        ? Promise.resolve({ data: cachedExam, error: null })
+        : sbClient.from("exams").select("*").eq("id", examId).single();
+
+      const sessPromise = sbClient
+        .from("exam_sessions")
+        .select("*")
+        .eq("exam_id", examId)
+        .eq("student_id", currentStudent.id)
+        .maybeSingle();
+
+      const qPromise = sbClient
+        .from("questions")
+        .select("*")
+        .eq("exam_id", examId)
+        .order("question_number")
+        .order("id");
+
+      const [{ data: exam, error: exErr }, { data: existingSess }, { data: qRows, error: qErr }] = await Promise.all([
+        examPromise,
+        sessPromise,
+        qPromise
+      ]);
+
+      if (exErr || !exam) {
+        resetStartBtn();
+        return alert("Paket ujian tidak ditemukan.");
+      }
 
       if (!isExamEligibleForStudent(exam, currentStudent)) {
+        resetStartBtn();
         return alert("Paket ujian ini bukan untuk jenjang kelas Anda.");
       }
 
       const requiredToken = String(exam.token || "").trim().toUpperCase();
-      if (requiredToken) {
-        const entered = String(document.getElementById(`tokenInput_${examId}`)?.value || "").trim().toUpperCase();
-        if (entered !== requiredToken) {
-          return alert("Kode token ujian tidak sesuai.");
-        }
+      if (requiredToken && enteredToken !== requiredToken) {
+        resetStartBtn();
+        return alert("Kode token ujian tidak sesuai.");
       }
 
-      const { data: existingSess } = await sbClient
-        .from("exam_sessions")
-        .select("*")
-        .eq("exam_id", exam.id)
-        .eq("student_id", currentStudent.id)
-        .maybeSingle();
-
       if (existingSess?.status === "completed") {
+        resetStartBtn();
         return alert("Anda sudah menyelesaikan paket ujian ini.");
       }
       if (existingSess?.status === "locked_cheating") {
+        resetStartBtn();
         return alert("Sesi ujian terkunci karena pelanggaran. Hubungi proktor/admin.");
       }
 
-      const { data: qRows, error: qErr } = await sbClient
-        .from("questions")
-        .select("*")
-        .eq("exam_id", exam.id)
-        .order("question_number")
-        .order("id");
-
       if (qErr || !qRows || !qRows.length) {
+        resetStartBtn();
         return alert("Soal untuk paket ujian ini belum tersedia.");
       }
 
@@ -695,11 +741,16 @@
           })
           .select()
           .single();
-        if (insErr) return alert("Gagal memulai sesi ujian: " + insErr.message);
+        if (insErr) {
+          resetStartBtn();
+          return alert("Gagal memulai sesi ujian: " + insErr.message);
+        }
         currentSession = createdSess;
       } else {
         currentSession = existingSess;
       }
+
+      startingExamId = null;
 
       currentExam = exam;
       examQuestions = preparedQuestions;
