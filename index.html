@@ -154,35 +154,26 @@
         </button>
       </div>
 
-      <!-- Pemilihan Kelas 7, 8, 9 & Urutan Paket + Jam -->
+      <!-- Jadwal Ujian Khusus Jenjang Kelas Siswa Login -->
       <div class="glass-card rounded-2xl shadow-sm p-5 border border-slate-200/90">
         <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
           <div>
-            <h3 class="font-bold text-base text-slate-900">Urutan Paket Ujian per Kelas</h3>
-            <p class="text-xs text-slate-500">Klik Kelas 7, Kelas 8, atau Kelas 9 untuk melihat daftar paket beserta jam pelaksanaannya.</p>
+            <h3 class="font-bold text-base text-slate-900">Urutan Paket &amp; Jadwal Ujian Kelas Anda</h3>
+            <p class="text-xs text-slate-500">Daftar jadwal dan paket ujian yang tampil disesuaikan otomatis dengan jenjang kelas akun Anda.</p>
           </div>
           <span id="selectedClassScheduleBadge" class="text-xs font-bold px-3 py-1 rounded-full bg-blue-50 text-blue-700 border border-blue-200">
-            Kelas 9
+            Kelas -
           </span>
-        </div>
-
-        <div class="flex flex-wrap gap-2 mb-4">
-          <button type="button" data-grade-btn="7" onclick="selectGradeSchedule('7')" class="grade-schedule-btn px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
-            Kelas 7
-          </button>
-          <button type="button" data-grade-btn="8" onclick="selectGradeSchedule('8')" class="grade-schedule-btn px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
-            Kelas 8
-          </button>
-          <button type="button" data-grade-btn="9" onclick="selectGradeSchedule('9')" class="grade-schedule-btn px-4 py-2 rounded-xl text-xs font-bold bg-blue-600 text-white shadow-sm transition">
-            Kelas 9
-          </button>
         </div>
 
         <div id="gradeOrderedScheduleList" class="space-y-2"></div>
       </div>
 
       <div>
-        <h3 class="font-bold text-base text-slate-900 mb-3">Daftar Paket Ujian Tersedia</h3>
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <h3 class="font-bold text-base text-slate-900">Daftar Paket Ujian Tersedia</h3>
+          <span id="availableExamGradeTag" class="text-xs font-semibold text-slate-500"></span>
+        </div>
         <div id="examPackagesGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
       </div>
     </section>
@@ -312,7 +303,7 @@
     let timerInterval = null;
     let remainingSeconds = 0;
     let isSubmittingExam = false;
-    let selectedGradeFilter = "9";
+    let selectedGradeFilter = "";
     let latestAvailableExams = [];
 
     function handleLogoLoad(imgId, fallbackId) {
@@ -409,38 +400,43 @@
       return copy;
     }
 
-    function extractGradeFromStudentClass(className) {
-      const match = String(className || "").match(/\b(7|8|9)\b/) || String(className || "").match(/(7|8|9)/);
-      return match ? match[1] : "9";
+    function normalizeGradeLevel(val) {
+      const s = String(val ?? "").trim().toLowerCase();
+      if (!s) return "";
+      if (s === "semua" || s === "all") return "Semua";
+      const match = s.match(/^(?:kelas\s*)?(7|8|9)(?:[\s.\-_/]|$)/i) || s.match(/\b(7|8|9)\b/);
+      return match ? match[1] : "";
     }
 
-    function selectGradeSchedule(grade) {
-      selectedGradeFilter = String(grade || "9");
-      document.querySelectorAll(".grade-schedule-btn").forEach(btn => {
-        const isActive = btn.dataset.gradeBtn === selectedGradeFilter;
-        btn.className = isActive
-          ? "grade-schedule-btn px-4 py-2 rounded-xl text-xs font-bold bg-blue-600 text-white shadow-sm transition"
-          : "grade-schedule-btn px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition";
-      });
-
-      const badge = document.getElementById("selectedClassScheduleBadge");
-      if (badge) badge.textContent = `Kelas ${selectedGradeFilter}`;
-
-      renderGradeOrderedSchedule();
+    function extractGradeFromStudentClass(className) {
+      return normalizeGradeLevel(className);
     }
 
     function renderGradeOrderedSchedule() {
       const container = document.getElementById("gradeOrderedScheduleList");
       if (!container) return;
 
-      const list = SAS_SCHEDULE_BY_GRADE.filter(item => item.kelas.includes(selectedGradeFilter));
+      const grade = selectedGradeFilter || extractGradeFromStudentClass(currentStudent?.class_name);
+      const badge = document.getElementById("selectedClassScheduleBadge");
+      if (badge) {
+        badge.textContent = grade ? `Kelas ${grade}` : "Kelas Tidak Terdeteksi";
+      }
+
+      if (!grade) {
+        container.innerHTML = `<p class="text-xs text-slate-500">Jenjang kelas akun belum terdeteksi. Hubungi proktor/admin.</p>`;
+        return;
+      }
+
+      const list = SAS_SCHEDULE_BY_GRADE.filter(item => item.kelas.includes(grade));
 
       container.innerHTML = list.map((item, idx) => {
         const mapelLower = item.mapel.toLowerCase();
         const shortCode = mapelLower.includes("(ipa)") ? "ipa" : (mapelLower.includes("(ips)") ? "ips" : mapelLower);
         const matchedExam = latestAvailableExams.find(ex => {
+          const exGrade = normalizeGradeLevel(ex.target_class);
+          if (exGrade !== "Semua" && exGrade !== grade) return false;
           const label = `${ex.subject || ""} ${ex.title || ""}`.toLowerCase();
-          return label.includes(mapelLower) || label.includes(shortCode) || mapelLower.includes(String(ex.subject || "").toLowerCase());
+          return label.includes(mapelLower) || label.includes(shortCode) || (ex.subject && mapelLower.includes(String(ex.subject).trim().toLowerCase()));
         });
 
         return `
@@ -456,7 +452,7 @@
                 ? `<button type="button" onclick="startExam('${matchedExam.id}')" class="px-3 py-1 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold transition">
                      Buka Paket
                    </button>`
-                : `<span class="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-500">Jadwal Kelas ${selectedGradeFilter}</span>`
+                : `<span class="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-500">Jadwal Kelas ${escapeHtml(grade)}</span>`
               }
             </div>
           </div>
@@ -494,6 +490,8 @@
       currentStudent = null;
       currentExam = null;
       currentSession = null;
+      latestAvailableExams = [];
+      selectedGradeFilter = "";
       sessionStorage.removeItem("CBT_STUDENT_DATA");
 
       document.getElementById("studentHeaderInfo").classList.add("hidden");
@@ -515,13 +513,21 @@
       hdrInfo.classList.remove("hidden");
       hdrInfo.classList.add("flex");
 
+      const studentGrade = extractGradeFromStudentClass(currentStudent.class_name);
+      selectedGradeFilter = studentGrade;
+
       const clsText = currentStudent.class_name ? `Kelas ${currentStudent.class_name}` : "Peserta";
       document.getElementById("headerStudentName").textContent = currentStudent.full_name;
       document.getElementById("headerStudentMeta").textContent = `${currentStudent.username} • ${clsText}`;
       document.getElementById("lobbyStudentName").textContent = currentStudent.full_name;
       document.getElementById("lobbyStudentDetails").textContent = `No. Peserta / NIS: ${currentStudent.username} • ${clsText}`;
 
-      selectGradeSchedule(extractGradeFromStudentClass(currentStudent.class_name));
+      const gradeTag = document.getElementById("availableExamGradeTag");
+      if (gradeTag) {
+        gradeTag.textContent = studentGrade ? `Filter Ketat: Khusus Kelas ${studentGrade}` : "";
+      }
+
+      renderGradeOrderedSchedule();
       loadStudentExams();
     }
 
@@ -534,11 +540,15 @@
 
     function isExamEligibleForStudent(exam, student) {
       if (!exam || !exam.is_active) return false;
-      const target = String(exam.target_class || "").trim().toLowerCase();
-      if (!target || target === "semua") return true;
-      const stCls = String(student?.class_name || "").trim().toLowerCase();
-      if (!stCls) return true;
-      return stCls === target || stCls.startsWith(target + ".") || stCls.startsWith(target + " ") || stCls.includes(target);
+
+      const targetGrade = normalizeGradeLevel(exam.target_class);
+      if (!targetGrade) return false;
+      if (targetGrade === "Semua") return true;
+
+      const studentGrade = extractGradeFromStudentClass(student?.class_name);
+      if (!studentGrade) return false;
+
+      return studentGrade === targetGrade;
     }
 
     async function loadStudentExams() {
@@ -547,7 +557,7 @@
       grid.innerHTML = `<p class="text-xs text-slate-500 col-span-3">Memuat daftar ujian...</p>`;
 
       const [exRes, sessRes] = await Promise.all([
-        sbClient.from("exams").select("*").order("id"),
+        sbClient.from("exams").select("*").eq("is_active", true).order("id"),
         sbClient.from("exam_sessions").select("*").eq("student_id", currentStudent.id)
       ]);
 
@@ -556,9 +566,10 @@
       renderGradeOrderedSchedule();
 
       const sessionsByExam = new Map((sessRes.data || []).map(s => [String(s.exam_id), s]));
+      const studentGrade = extractGradeFromStudentClass(currentStudent.class_name);
 
       if (!availableExams.length) {
-        grid.innerHTML = `<div class="glass-card rounded-2xl p-6 border border-slate-200 text-xs text-slate-500 col-span-3">Belum ada paket ujian aktif untuk kelas Anda saat ini.</div>`;
+        grid.innerHTML = `<div class="glass-card rounded-2xl p-6 border border-slate-200 text-xs text-slate-500 col-span-3">Belum ada paket ujian aktif untuk ${studentGrade ? `Kelas ${escapeHtml(studentGrade)}` : "kelas Anda"} saat ini.</div>`;
         return;
       }
 
@@ -567,6 +578,7 @@
         const isCompleted = sess?.status === "completed";
         const isLocked = sess?.status === "locked_cheating";
         const tokenRequired = Boolean(String(ex.token || "").trim());
+        const targetGrade = normalizeGradeLevel(ex.target_class);
 
         let statusBadge = `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-700">Tersedia</span>`;
         if (isCompleted) {
@@ -584,8 +596,11 @@
         return `
           <div class="glass-card rounded-2xl p-5 border border-slate-200/90 shadow-sm flex flex-col justify-between gap-4">
             <div>
-              <div class="flex items-center justify-between gap-2 mb-2">
-                <span class="text-[11px] font-bold text-blue-700 bg-blue-50 border border-blue-200 px-2.5 py-0.5 rounded-full">${escapeHtml(ex.subject || "Umum")}</span>
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span class="text-[11px] font-bold text-blue-700 bg-blue-50 border border-blue-200 px-2.5 py-0.5 rounded-full">${escapeHtml(ex.subject || "Umum")}</span>
+                  <span class="text-[11px] font-bold text-indigo-700 bg-indigo-50 border border-indigo-200 px-2 py-0.5 rounded-full">${targetGrade === "Semua" ? "Semua Kelas" : `Kelas ${escapeHtml(targetGrade)}`}</span>
+                </div>
                 ${statusBadge}
               </div>
               <h4 class="font-bold text-base text-slate-900">${escapeHtml(ex.title)}</h4>
@@ -612,6 +627,10 @@
       if (!sbClient || !currentStudent) return;
       const { data: exam, error: exErr } = await sbClient.from("exams").select("*").eq("id", examId).single();
       if (exErr || !exam) return alert("Paket ujian tidak ditemukan.");
+
+      if (!isExamEligibleForStudent(exam, currentStudent)) {
+        return alert("Paket ujian ini bukan untuk jenjang kelas Anda.");
+      }
 
       const requiredToken = String(exam.token || "").trim().toUpperCase();
       if (requiredToken) {
@@ -904,7 +923,6 @@
 
     initStudentLogo();
     initSupabaseStudent();
-    selectGradeSchedule("9");
     const savedStudentRaw = sessionStorage.getItem("CBT_STUDENT_DATA");
     if (savedStudentRaw) {
       try {
@@ -919,6 +937,3 @@
   </script>
 </body>
 </html>
-
-
-
