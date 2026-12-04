@@ -463,6 +463,31 @@
           <p id="examPackageStatus" class="text-xs text-emerald-700 mt-2"></p>
         </div>
 
+        <!-- Ringkasan Urutan Paket per Kelas (7, 8, 9) -->
+        <div class="glass-card rounded-2xl shadow-sm p-6 border border-slate-200/90">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <h3 class="font-bold text-base text-slate-900">Urutan Paket &amp; Jam per Kelas (SAS / SAT)</h3>
+              <p class="text-xs text-slate-500">Klik Kelas 7, Kelas 8, atau Kelas 9 untuk mengecek urutan paket bernomor beserta jam ujian.</p>
+            </div>
+            <span id="adminScheduleGradeBadge" class="text-xs font-bold px-3 py-1 rounded-full bg-blue-50 text-blue-700 border border-blue-200">
+              Kelas 9
+            </span>
+          </div>
+          <div class="flex flex-wrap gap-2 mb-4">
+            <button type="button" data-admin-grade="7" onclick="selectAdminGradeSchedule('7')" class="admin-grade-btn px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+              Kelas 7
+            </button>
+            <button type="button" data-admin-grade="8" onclick="selectAdminGradeSchedule('8')" class="admin-grade-btn px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+              Kelas 8
+            </button>
+            <button type="button" data-admin-grade="9" onclick="selectAdminGradeSchedule('9')" class="admin-grade-btn px-4 py-2 rounded-xl text-xs font-bold bg-blue-600 text-white shadow-sm transition">
+              Kelas 9
+            </button>
+          </div>
+          <div id="adminGradeScheduleList" class="space-y-2"></div>
+        </div>
+
         <div class="glass-card rounded-2xl shadow-sm p-6 border border-slate-200/90">
           <h3 class="font-bold text-base text-slate-900 mb-3">Daftar Paket Ujian / Ulangan</h3>
           <div class="overflow-x-auto rounded-xl border border-slate-200/80">
@@ -556,6 +581,21 @@
     const ADMIN_ACCESS_PIN = "SMPN13ADMIN";
     const AUTO_TOTAL_POINTS = 100;
 
+    const JADWAL_REFERENSI_KELAS = [
+      { hari: "Senin, 30 Nov 2026", jam: "07.30–09.30", mapel: "Bahasa Indonesia", kelas: ["7", "8", "9"] },
+      { hari: "Senin, 30 Nov 2026", jam: "10.00–11.30", mapel: "Pendidikan Kewarganegaraan", kelas: ["7", "8", "9"] },
+      { hari: "Selasa, 1 Des 2026", jam: "07.30–09.30", mapel: "Matematika", kelas: ["7", "8", "9"] },
+      { hari: "Selasa, 1 Des 2026", jam: "10.00–11.30", mapel: "Pendidikan Agama", kelas: ["7", "8", "9"] },
+      { hari: "Rabu, 2 Des 2026", jam: "07.30–09.30", mapel: "Bahasa Inggris", kelas: ["7", "8", "9"] },
+      { hari: "Rabu, 2 Des 2026", jam: "10.00–11.30", mapel: "Pendidikan Jasmani Olahraga dan Kesehatan", kelas: ["7", "8", "9"] },
+      { hari: "Kamis, 3 Des 2026", jam: "07.30–09.30", mapel: "Ilmu Pengetahuan Alam (IPA)", kelas: ["7", "8", "9"] },
+      { hari: "Kamis, 3 Des 2026", jam: "10.00–11.30", mapel: "Bahasa Lampung", kelas: ["7", "8", "9"] },
+      { hari: "Jum'at, 4 Des 2026", jam: "07.30–09.00", mapel: "Prakarya", kelas: ["7", "8", "9"] },
+      { hari: "Jum'at, 4 Des 2026", jam: "09.30–11.00", mapel: "Pendidikan Anti Korupsi", kelas: ["7", "8", "9"] },
+      { hari: "Senin, 7 Des 2026", jam: "07.30–09.00", mapel: "Ilmu Pengetahuan Sosial (IPS)", kelas: ["7", "8", "9"] },
+      { hari: "Senin, 7 Des 2026", jam: "09.30–11.00", mapel: "Informatika", kelas: ["7", "8", "9"] }
+    ];
+
     let sbClient = null;
     let activeAdminExam = null;
     let examListCache = [];
@@ -566,6 +606,55 @@
     let autoRefreshInterval = null;
     let isFetchingMonitoring = false;
     let selectedStudentIds = new Set();
+    let selectedAdminGrade = "9";
+
+    function selectAdminGradeSchedule(grade) {
+      selectedAdminGrade = String(grade || "9");
+      document.querySelectorAll(".admin-grade-btn").forEach(btn => {
+        const active = btn.dataset.adminGrade === selectedAdminGrade;
+        btn.className = active
+          ? "admin-grade-btn px-4 py-2 rounded-xl text-xs font-bold bg-blue-600 text-white shadow-sm transition"
+          : "admin-grade-btn px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition";
+      });
+      const badge = document.getElementById("adminScheduleGradeBadge");
+      if (badge) badge.textContent = `Kelas ${selectedAdminGrade}`;
+      renderAdminGradeSchedule();
+    }
+
+    function renderAdminGradeSchedule() {
+      const container = document.getElementById("adminGradeScheduleList");
+      if (!container) return;
+
+      const list = JADWAL_REFERENSI_KELAS.filter(item => item.kelas.includes(selectedAdminGrade));
+      container.innerHTML = list.map((item, idx) => {
+        const mapelLower = item.mapel.toLowerCase();
+        const shortCode = mapelLower.includes("(ipa)") ? "ipa" : (mapelLower.includes("(ips)") ? "ips" : mapelLower);
+        const matched = examListCache.find(ex => {
+          const cls = normalizeGradeLevel(ex.target_class);
+          const cocokKelas = !cls || cls === "Semua" || cls === selectedAdminGrade;
+          const label = `${ex.subject || ""} ${ex.title || ""}`.toLowerCase();
+          return cocokKelas && (label.includes(mapelLower) || label.includes(shortCode) || mapelLower.includes(String(ex.subject || "").toLowerCase()));
+        });
+
+        return `
+          <div class="flex flex-wrap items-center justify-between gap-2 border border-slate-200 rounded-xl px-4 py-2.5 bg-white">
+            <div class="text-sm">
+              <span class="font-extrabold text-blue-700 mr-1">${idx + 1}.</span>
+              <strong class="text-slate-900">${escapeHtmlText(item.mapel)}</strong>
+              <span class="text-slate-700 font-semibold">pukul ${escapeHtmlText(item.jam)}</span>
+              <span class="text-xs text-slate-500 ml-1">(${escapeHtmlText(item.hari)})</span>
+            </div>
+            <div class="flex items-center gap-2">
+              ${matched
+                ? `<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full ${matched.is_active ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600'}">${matched.is_active ? 'Aktif' : 'Nonaktif'}</span>
+                   <button type="button" onclick="focusAdminExam('${matched.id}')" class="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold">Pilih Paket</button>`
+                : `<span class="text-[11px] text-slate-400">Belum ada paket</span>`
+              }
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
 
     function handleLogoLoad(imgId, fallbackId) {
       const img = document.getElementById(imgId);
@@ -923,7 +1012,10 @@
       if (tabName === "kartu") renderParticipantCards();
       if (tabName === "akun") renderAccountsTable();
       if (tabName === "banksoal") renderQuestionBank();
-      if (tabName === "paket") renderExamPackages();
+      if (tabName === "paket") {
+        renderExamPackages();
+        renderAdminGradeSchedule();
+      }
       if (tabName === "peserta") renderManageStudents();
     }
 
@@ -977,6 +1069,7 @@
       renderAccountsTable();
       renderQuestionBank();
       renderExamPackages();
+      renderAdminGradeSchedule();
       renderManageStudents();
     }
 
@@ -2312,9 +2405,15 @@
 
     initSchoolLogoFromStorage();
     initSupabaseFromStorage();
+    selectAdminGradeSchedule("9");
     if (sessionStorage.getItem("CBT_ADMIN_AUTH") === "1") {
       unlockAdminUI();
     }
   </script>
 </body>
 </html>
+```[cite: 3]
+
+### 3. Tips Praktis Saat Menjalankan SAS & SAT
+* **Saat pindah dari SAS ke SAT:** Cukup buat paket baru di **Tab 7. Paket Ujian** dengan judul/mapel dan jadwal semester genap, lalu nonaktifkan (`Nonaktif`) paket SAS yang sudah selesai agar daftar paket aktif di siswa tetap bersih.
+* **Saat hari ujian berlangsung:** Aktifkan paket sesuai sesi pagi/siang, gunakan **Tab 1. Monitoring Realtime** bila ada siswa yang perlu di-reset sesinya, dan unduh **Tab 2. Rekap Online** serta **Tab 3. Analisis Butir Soal** ke format XLSX setelah sesi selesai[cite: 3].
