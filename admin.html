@@ -121,14 +121,23 @@
     <section id="adminDashboardContent" class="hidden space-y-5">
       <div class="glass-card rounded-2xl shadow-sm p-4 sm:p-5 border border-slate-200/90 no-print">
         <div class="flex flex-wrap items-center justify-between gap-3 pb-3.5 mb-3.5 border-b border-slate-200/80">
-          <div>
-            <h2 class="font-bold text-base sm:text-lg text-slate-900 tracking-tight">Panel Pengelolaan Ujian</h2>
-            <p class="text-xs text-slate-500 mt-0.5">
-              Paket Fokus: <strong id="adminActiveExamLabel" class="text-slate-800">-</strong> | Detail: <strong id="adminActiveMetaLabel" class="text-slate-800">-</strong>
+          <div class="min-w-0 flex-1">
+            <div class="flex flex-wrap items-center gap-2">
+              <h2 class="font-bold text-base sm:text-lg text-slate-900 tracking-tight">Panel Pengelolaan Ujian</h2>
+              <span id="selectedPackagesBadge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200">
+                0/3 Paket Dipilih
+              </span>
+            </div>
+            <p class="text-xs text-slate-600 mt-1">
+              Paket Fokus: <strong id="adminActiveExamLabel" class="text-slate-900">-</strong>
             </p>
+            <p id="adminActiveMetaLabel" class="text-[11px] text-slate-500 mt-0.5">-</p>
           </div>
-          <div class="flex flex-wrap items-center gap-2">
-            <button type="button" onclick="refreshAdminAll()" class="px-3.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold border border-slate-200 transition">
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <button type="button" onclick="clearSelectedExams()" class="px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs font-semibold border border-amber-200 transition">
+              Reset Pilihan
+            </button>
+            <button type="button" id="btnRefreshAll" onclick="refreshAdminAll()" class="px-3.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold border border-slate-200 transition">
               Muat Ulang Data
             </button>
             <button type="button" onclick="toggleConfigPanel()" class="px-3.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold shadow-sm transition">
@@ -180,7 +189,7 @@
         <div class="flex flex-wrap items-center justify-between gap-3 mb-4 no-print">
           <div>
             <h3 class="font-bold text-base text-slate-900">Monitoring Realtime</h3>
-            <p class="text-xs text-slate-500">Pantau status pengerjaan (1x), pelanggaran, dan reset sesi peserta bila perlu mengulang.</p>
+            <p class="text-xs text-slate-500">Memantau peserta pada paket-paket yang sedang dipilih (hingga 3 paket bersamaan, misal Kelas 7, 8, dan 9).</p>
           </div>
           <div class="flex items-center gap-2">
             <label class="inline-flex items-center gap-1.5 text-xs font-medium text-slate-700 bg-slate-100 border border-slate-200 px-3 py-1.5 rounded-xl cursor-pointer">
@@ -198,6 +207,7 @@
               <tr class="border-b bg-slate-50/90 text-[11px] uppercase tracking-wider text-slate-500">
                 <th class="py-2.5 px-3">No. Peserta / NIS</th>
                 <th class="py-2.5 px-3">Nama Peserta</th>
+                <th class="py-2.5 px-3">Paket Ujian</th>
                 <th class="py-2.5 px-3">Status</th>
                 <th class="py-2.5 px-3">Pelanggaran</th>
                 <th class="py-2.5 px-3">Skor</th>
@@ -251,7 +261,7 @@
         <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
           <div>
             <h3 class="font-bold text-base text-slate-900">Analisis Butir Soal</h3>
-            <p class="text-xs text-slate-500">Persentase jawaban benar per nomor soal dengan poin otomatis (total 100 dibagi jumlah soal diujikan).</p>
+            <p class="text-xs text-slate-500">Setiap paket terpilih (hingga 3 paket) dihitung analisis &amp; poin otomatisnya masing-masing agar tidak tertukar antar-kelas.</p>
           </div>
           <div class="flex flex-wrap gap-2 no-print">
             <button type="button" onclick="renderItemAnalysis()" class="px-3.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-semibold border border-slate-200 transition">Hitung Ulang Analisis</button>
@@ -259,23 +269,7 @@
             <button type="button" onclick="window.print()" class="px-3.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition">Cetak Laporan</button>
           </div>
         </div>
-        <div class="overflow-x-auto rounded-xl border border-slate-200/80">
-          <table class="w-full text-left border-collapse text-sm">
-            <thead>
-              <tr class="border-b bg-slate-50/90 text-[11px] uppercase tracking-wider text-slate-500">
-                <th class="py-2.5 px-3 text-center whitespace-nowrap">No. Soal</th>
-                <th class="py-2.5 px-3 text-center whitespace-nowrap">Tipe</th>
-                <th class="py-2.5 px-3">Kunci</th>
-                <th class="py-2.5 px-3 text-center whitespace-nowrap">Poin Otomatis</th>
-                <th class="py-2.5 px-3 text-center whitespace-nowrap">Menjawab</th>
-                <th class="py-2.5 px-3 text-center whitespace-nowrap">Benar</th>
-                <th class="py-2.5 px-3 text-center whitespace-nowrap">% Ketepatan</th>
-                <th class="py-2.5 px-3 text-center whitespace-nowrap">Kualifikasi</th>
-              </tr>
-            </thead>
-            <tbody id="analysisBody" class="divide-y divide-slate-100"></tbody>
-          </table>
-        </div>
+        <div id="analysisContainer" class="space-y-5"></div>
       </div>
 
       <div id="tab-kartu" class="admin-panel hidden glass-card rounded-2xl shadow-sm p-6 border border-slate-200/90">
@@ -453,7 +447,7 @@
           <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
             <div>
               <h3 class="font-bold text-base text-slate-900">Urutan Paket &amp; Jam per Kelas (SAS / SAT)</h3>
-              <p class="text-xs text-slate-500">Klik Kelas 7, Kelas 8, atau Kelas 9 untuk mengecek urutan paket bernomor beserta jam ujian.</p>
+              <p class="text-xs text-slate-500">Klik tombol paket untuk mengaktifkan/menonaktifkan status <strong>Sedang Dipilih</strong> (maksimal 3 paket bersamaan, misal Kelas 7, 8, dan 9).</p>
             </div>
             <span id="adminScheduleGradeBadge" class="text-xs font-bold px-3 py-1 rounded-full bg-blue-50 text-blue-700 border border-blue-200">
               Kelas 9
@@ -474,7 +468,15 @@
         </div>
 
         <div class="glass-card rounded-2xl shadow-sm p-6 border border-slate-200/90">
-          <h3 class="font-bold text-base text-slate-900 mb-3">Daftar Paket Ujian / Ulangan</h3>
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <h3 class="font-bold text-base text-slate-900">Daftar Paket Ujian / Ulangan</h3>
+              <p class="text-xs text-slate-500">Klik tombol <strong>Pilih Paket / Sedang Dipilih</strong> untuk memilih hingga <strong>3 paket sekaligus</strong> untuk Monitoring &amp; Analisis.</p>
+            </div>
+            <span id="tableSelectedCounter" class="text-xs font-bold px-3 py-1 rounded-full bg-slate-900 text-white">
+              Terpilih: 0 / 3
+            </span>
+          </div>
           <div class="overflow-x-auto rounded-xl border border-slate-200/80">
             <table class="w-full text-left border-collapse text-sm">
               <thead>
@@ -484,7 +486,7 @@
                   <th class="py-2.5 px-3">Jadwal, Durasi &amp; Jumlah Soal</th>
                   <th class="py-2.5 px-3">Pengacakan</th>
                   <th class="py-2.5 px-3">Status Siswa</th>
-                  <th class="py-2.5 px-3">Aksi</th>
+                  <th class="py-2.5 px-3">Aksi (Maks 3 Paket)</th>
                 </tr>
               </thead>
               <tbody id="examPackagesBody" class="divide-y divide-slate-100"></tbody>
@@ -564,6 +566,7 @@
     const DEFAULT_SCHOOL_LOGO = "https://i.ibb.co.com/Zz9dbRD/logosmp13.png";
     const ADMIN_ACCESS_PIN = "SMPN13ADMIN";
     const AUTO_TOTAL_POINTS = 100;
+    const MAX_SELECTED_EXAMS = 3;
 
     const JADWAL_REFERENSI_KELAS = [
       { hari: "Senin, 30 Nov 2026", jam: "07.30–09.30", mapel: "Bahasa Indonesia", kelas: ["7", "8", "9"] },
@@ -581,16 +584,105 @@
     ];
 
     let sbClient = null;
-    let activeAdminExam = null;
+    let selectedAdminExamIds = [];
     let examListCache = [];
     let studentListCache = [];
-    let adminQuestionsCache = [];
     let allQuestionsCache = [];
     let sessionsCache = [];
     let autoRefreshInterval = null;
     let isFetchingMonitoring = false;
+    let isRefreshingAll = false;
     let selectedStudentIds = new Set();
     let selectedAdminGrade = "9";
+
+    function loadSavedSelectedExamIds() {
+      try {
+        const raw = JSON.parse(localStorage.getItem("CBT_SELECTED_EXAM_IDS") || "[]");
+        if (Array.isArray(raw)) {
+          selectedAdminExamIds = raw.map(String).slice(0, MAX_SELECTED_EXAMS);
+        }
+      } catch (_) {
+        selectedAdminExamIds = [];
+      }
+    }
+
+    function persistSelectedExamIds() {
+      try {
+        localStorage.setItem("CBT_SELECTED_EXAM_IDS", JSON.stringify(selectedAdminExamIds));
+      } catch (_) {}
+    }
+
+    function getSelectedExams() {
+      const map = new Map(examListCache.map(e => [String(e.id), e]));
+      return selectedAdminExamIds.map(id => map.get(String(id))).filter(Boolean);
+    }
+
+    function getPrimarySelectedExam() {
+      const list = getSelectedExams();
+      return list[0] || null;
+    }
+
+    function isExamSelected(examId) {
+      return selectedAdminExamIds.includes(String(examId));
+    }
+
+    function getSelectionOrderNumber(examId) {
+      const idx = selectedAdminExamIds.indexOf(String(examId));
+      return idx >= 0 ? idx + 1 : 0;
+    }
+
+    function syncSelectedExamsAfterFetch() {
+      const validIds = new Set(examListCache.map(e => String(e.id)));
+      selectedAdminExamIds = selectedAdminExamIds.filter(id => validIds.has(String(id))).slice(0, MAX_SELECTED_EXAMS);
+
+      if (!selectedAdminExamIds.length && examListCache.length) {
+        const activeDefaults = examListCache.filter(e => e.is_active).slice(0, MAX_SELECTED_EXAMS);
+        if (activeDefaults.length) {
+          selectedAdminExamIds = activeDefaults.map(e => String(e.id));
+        } else {
+          selectedAdminExamIds = [String(examListCache[0].id)];
+        }
+      }
+      persistSelectedExamIds();
+    }
+
+    function toggleSelectExamPackage(examId) {
+      const idStr = String(examId);
+      const found = examListCache.find(e => String(e.id) === idStr);
+      if (!found) return;
+
+      const idx = selectedAdminExamIds.indexOf(idStr);
+      if (idx >= 0) {
+        selectedAdminExamIds.splice(idx, 1);
+      } else {
+        if (selectedAdminExamIds.length >= MAX_SELECTED_EXAMS) {
+          alert(`Maksimal ${MAX_SELECTED_EXAMS} paket dapat dipilih bersamaan. Nonaktifkan salah satu paket yang sedang dipilih terlebih dahulu.`);
+          return;
+        }
+        selectedAdminExamIds.push(idStr);
+      }
+
+      persistSelectedExamIds();
+      syncBankSoalDropdowns();
+      updateActiveExamHeader();
+      renderMonitoringTable();
+      renderItemAnalysis();
+      renderQuestionBank();
+      renderExamPackages();
+      renderAdminGradeSchedule();
+    }
+
+    function clearSelectedExams() {
+      selectedAdminExamIds = [];
+      persistSelectedExamIds();
+      syncBankSoalDropdowns();
+      updateActiveExamHeader();
+      renderMonitoringTable();
+      renderItemAnalysis();
+      renderQuestionBank();
+      renderExamPackages();
+      renderAdminGradeSchedule();
+    }
 
     function selectAdminGradeSchedule(grade) {
       selectedAdminGrade = String(grade || "9");
@@ -620,8 +712,11 @@
           return cocokKelas && (label.includes(mapelLower) || label.includes(shortCode) || mapelLower.includes(String(ex.subject || "").toLowerCase()));
         });
 
+        const isSelected = matched ? isExamSelected(matched.id) : false;
+        const orderNum = matched ? getSelectionOrderNumber(matched.id) : 0;
+
         return `
-          <div class="flex flex-wrap items-center justify-between gap-2 border border-slate-200 rounded-xl px-4 py-2.5 bg-white">
+          <div class="flex flex-wrap items-center justify-between gap-2 border ${isSelected ? 'border-blue-400 bg-blue-50/40' : 'border-slate-200 bg-white'} rounded-xl px-4 py-2.5">
             <div class="text-sm">
               <span class="font-extrabold text-blue-700 mr-1">${idx + 1}.</span>
               <strong class="text-slate-900">${escapeHtmlText(item.mapel)}</strong>
@@ -631,7 +726,9 @@
             <div class="flex items-center gap-2">
               ${matched
                 ? `<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full ${matched.is_active ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600'}">${matched.is_active ? 'Aktif' : 'Nonaktif'}</span>
-                   <button type="button" onclick="focusAdminExam('${matched.id}')" class="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold">Pilih Paket</button>`
+                   <button type="button" onclick="toggleSelectExamPackage('${matched.id}')" class="px-2.5 py-1 rounded-lg ${isSelected ? 'bg-emerald-600 hover:bg-emerald-500 text-white' : 'bg-slate-900 hover:bg-slate-800 text-white'} text-xs font-semibold transition">
+                     ${isSelected ? `Sedang Dipilih (#${orderNum})` : 'Pilih Paket'}
+                   </button>`
                 : `<span class="text-[11px] text-slate-400">Belum ada paket</span>`
               }
             </div>
@@ -785,8 +882,12 @@
 
     function syncBankSoalDropdowns() {
       const targetSel = document.getElementById("importTargetExamSelect");
+      const primaryExam = getPrimarySelectedExam();
       if (targetSel) {
-        const desiredId = activeAdminExam ? String(activeAdminExam.id) : targetSel.value;
+        const prevVal = targetSel.value;
+        const desiredId = (prevVal && examListCache.some(ex => String(ex.id) === prevVal))
+          ? prevVal
+          : (primaryExam ? String(primaryExam.id) : "");
         targetSel.innerHTML = examListCache.length
           ? examListCache.map(ex => `<option value="${escapeHtmlText(ex.id)}">${escapeHtmlText(ex.title)} (${escapeHtmlText(ex.subject || "Umum")} • Kelas ${escapeHtmlText(normalizeGradeLevel(ex.target_class) || "Semua")})</option>`).join("")
           : `<option value="">Belum ada paket ujian</option>`;
@@ -811,27 +912,53 @@
 
     function onImportTargetExamChange(examId) {
       if (!examId) return;
-      const found = examListCache.find(ex => String(ex.id) === String(examId));
-      if (found) {
-        activeAdminExam = found;
-        adminQuestionsCache = allQuestionsCache.filter(q => String(q.exam_id) === String(found.id));
-        updateActiveExamHeader();
-        renderQuestionBank();
-      }
+      renderQuestionBank();
     }
 
     function updateActiveExamHeader() {
-      document.getElementById("adminActiveExamLabel").textContent = activeAdminExam?.title || "Belum ada paket";
-      const clsLabel = normalizeGradeLevel(activeAdminExam?.target_class) || "Semua";
-      const lim = getExamQuestionLimit(activeAdminExam);
-      const effectiveCount = lim && lim < adminQuestionsCache.length ? lim : adminQuestionsCache.length;
-      const ptInfo = effectiveCount > 0 ? ` • ${formatPointValue(AUTO_TOTAL_POINTS / effectiveCount)} poin/soal (total 100)` : "";
-      const countText = lim ? `Diujikan ${lim} dari ${adminQuestionsCache.length} soal` : `${adminQuestionsCache.length} soal`;
-      const catText = activeAdminExam?.question_categories ? ` • ${activeAdminExam.question_categories}` : "";
-      const metaText = activeAdminExam
-        ? `${activeAdminExam.subject || "Umum"} • Kelas ${clsLabel} • ${countText}${ptInfo}${catText} • ${activeAdminExam.duration_minutes || 60} mnt`
-        : "-";
-      document.getElementById("adminActiveMetaLabel").textContent = metaText;
+      const selected = getSelectedExams();
+      const badgeEl = document.getElementById("selectedPackagesBadge");
+      const tableCounterEl = document.getElementById("tableSelectedCounter");
+      const titleEl = document.getElementById("adminActiveExamLabel");
+      const metaEl = document.getElementById("adminActiveMetaLabel");
+
+      if (badgeEl) {
+        badgeEl.textContent = `${selected.length}/${MAX_SELECTED_EXAMS} Paket Dipilih`;
+        badgeEl.className = selected.length
+          ? "text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200"
+          : "text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200";
+      }
+      if (tableCounterEl) {
+        tableCounterEl.textContent = `Terpilih: ${selected.length} / ${MAX_SELECTED_EXAMS}`;
+      }
+
+      if (!selected.length) {
+        if (titleEl) titleEl.textContent = "Belum ada paket dipilih (Menampilkan seluruh paket)";
+        if (metaEl) metaEl.textContent = "Klik 'Pilih Paket' pada tab Paket Ujian (maksimal 3 paket bersamaan, misal Kelas 7, 8, dan 9).";
+        return;
+      }
+
+      const summaryTitles = selected.map((ex, i) => {
+        const clsLabel = normalizeGradeLevel(ex.target_class) || "Semua";
+        return `[${i + 1}] ${ex.title} (Kls ${clsLabel})`;
+      }).join("  •  ");
+
+      if (titleEl) {
+        titleEl.textContent = `${selected.length} Paket Dipilih: ${summaryTitles}`;
+      }
+
+      const detailParts = selected.map((ex, i) => {
+        const qList = allQuestionsCache.filter(q => String(q.exam_id) === String(ex.id));
+        const lim = getExamQuestionLimit(ex);
+        const effCount = lim && lim < qList.length ? lim : qList.length;
+        const ptInfo = effCount > 0 ? `${formatPointValue(AUTO_TOTAL_POINTS / effCount)} poin/soal` : "0 soal";
+        const countInfo = lim ? `${lim}/${qList.length} soal` : `${qList.length} soal`;
+        return `#${i + 1} ${ex.subject || "Umum"} (${countInfo}, ${ptInfo}, ${ex.duration_minutes || 60} mnt)`;
+      });
+
+      if (metaEl) {
+        metaEl.textContent = detailParts.join("  |  ");
+      }
     }
 
     function compareParticipantNumber(a, b) {
@@ -1013,64 +1140,97 @@
     }
 
     async function refreshAdminAll() {
-      if (!sbClient) return;
-      const [exRes, stRes, sessRes, allQRes] = await Promise.all([
-        sbClient.from("exams").select("*").order("id"),
-        sbClient.from("students").select("*"),
-        sbClient.from("exam_sessions").select("*").order("started_at", { ascending: false }),
-        sbClient.from("questions").select("*").order("exam_id").order("question_number").order("id")
-      ]);
-
-      examListCache = exRes.data || [];
-      studentListCache = (stRes.data || []).sort(compareParticipantNumber);
-      sessionsCache = sessRes.data || [];
-      allQuestionsCache = allQRes.data || [];
-
-      syncClassFilterDropdowns();
-
-      const validIds = new Set(studentListCache.map(s => String(s.id)));
-      selectedStudentIds = new Set(Array.from(selectedStudentIds).filter(id => validIds.has(id)));
-
-      if (!activeAdminExam || !examListCache.some(e => String(e.id) === String(activeAdminExam.id))) {
-        activeAdminExam = examListCache.find(e => e.is_active) || examListCache[0] || null;
-      } else {
-        activeAdminExam = examListCache.find(e => String(e.id) === String(activeAdminExam.id)) || null;
+      if (!sbClient || isRefreshingAll) return;
+      isRefreshingAll = true;
+      const refreshBtn = document.getElementById("btnRefreshAll");
+      const statusEl = document.getElementById("connStatus");
+      if (refreshBtn) {
+        refreshBtn.disabled = true;
+        refreshBtn.textContent = "Memuat...";
       }
 
-      if (activeAdminExam) {
-        adminQuestionsCache = allQuestionsCache.filter(q => String(q.exam_id) === String(activeAdminExam.id));
-      } else {
-        adminQuestionsCache = [];
+      try {
+        const results = await Promise.allSettled([
+          sbClient.from("exams").select("*").order("id"),
+          sbClient.from("students").select("*"),
+          sbClient.from("exam_sessions").select("*").order("started_at", { ascending: false }),
+          sbClient.from("questions").select("*").order("exam_id").order("question_number").order("id")
+        ]);
+
+        const [exRes, stRes, sessRes, allQRes] = results;
+        if (exRes.status === "fulfilled" && exRes.value?.data) {
+          examListCache = exRes.value.data;
+        }
+        if (stRes.status === "fulfilled" && stRes.value?.data) {
+          studentListCache = stRes.value.data.sort(compareParticipantNumber);
+        }
+        if (sessRes.status === "fulfilled" && sessRes.value?.data) {
+          sessionsCache = sessRes.value.data;
+        }
+        if (allQRes.status === "fulfilled" && allQRes.value?.data) {
+          allQuestionsCache = allQRes.value.data;
+        }
+
+        syncClassFilterDropdowns();
+
+        const validIds = new Set(studentListCache.map(s => String(s.id)));
+        selectedStudentIds = new Set(Array.from(selectedStudentIds).filter(id => validIds.has(id)));
+
+        syncSelectedExamsAfterFetch();
+        syncBankSoalDropdowns();
+        updateActiveExamHeader();
+
+        renderMonitoringTable();
+        renderRekapTable();
+        renderItemAnalysis();
+        renderParticipantCards();
+        renderAccountsTable();
+        renderQuestionBank();
+        renderExamPackages();
+        renderAdminGradeSchedule();
+        renderManageStudents();
+
+        if (statusEl) {
+          statusEl.textContent = "Terhubung ke Supabase Pro • Data tersinkron";
+          statusEl.className = "text-[11px] text-emerald-400 font-medium";
+        }
+      } catch (err) {
+        if (statusEl) {
+          statusEl.textContent = "Koneksi lambat / sebagian data tertunda";
+          statusEl.className = "text-[11px] text-amber-300 font-medium";
+        }
+      } finally {
+        isRefreshingAll = false;
+        if (refreshBtn) {
+          refreshBtn.disabled = false;
+          refreshBtn.textContent = "Muat Ulang Data";
+        }
       }
-
-      syncBankSoalDropdowns();
-      updateActiveExamHeader();
-
-      renderMonitoringTable();
-      renderRekapTable();
-      renderItemAnalysis();
-      renderParticipantCards();
-      renderAccountsTable();
-      renderQuestionBank();
-      renderExamPackages();
-      renderAdminGradeSchedule();
-      renderManageStudents();
     }
 
     function getMergedSessionRows() {
       const studentMap = new Map(studentListCache.map(s => [String(s.id), s]));
-      const filteredSessions = activeAdminExam
-        ? sessionsCache.filter(sess => sess.exam_id === activeAdminExam.id)
+      const examMap = new Map(examListCache.map(e => [String(e.id), e]));
+      const selectedSet = new Set(selectedAdminExamIds.map(String));
+
+      const filteredSessions = selectedSet.size
+        ? sessionsCache.filter(sess => selectedSet.has(String(sess.exam_id)))
         : sessionsCache;
 
       return filteredSessions
         .map(sess => {
           const st = studentMap.get(String(sess.student_id)) || {};
+          const ex = examMap.get(String(sess.exam_id)) || {};
+          const clsTag = normalizeGradeLevel(ex.target_class);
+          const examLabel = ex.title
+            ? `${ex.title}${clsTag ? ` (Kls ${clsTag})` : ""}`
+            : `Paket #${sess.exam_id}`;
           return {
             ...sess,
             username: st.username || sess.student_id,
             full_name: st.full_name || "-",
-            class_name: formatImportedClass(st.class_name) || "-"
+            class_name: formatImportedClass(st.class_name) || "-",
+            exam_label: examLabel
           };
         })
         .sort(compareParticipantNumber);
@@ -1100,6 +1260,7 @@
 
       const studentMap = new Map(studentListCache.map(s => [String(s.id), s]));
       const groupedByStudent = new Map();
+      const selectedSet = new Set(selectedAdminExamIds.map(String));
 
       sessionsCache.forEach(sess => {
         const sid = String(sess.student_id);
@@ -1147,7 +1308,7 @@
             } else {
               scoresByExam[col.key] = null;
             }
-            if (matchedSess && !primarySessionId && (activeAdminExam ? String(matchedSess.exam_id) === String(activeAdminExam.id) : true)) {
+            if (matchedSess && !primarySessionId && (!selectedSet.size || selectedSet.has(String(matchedSess.exam_id)))) {
               primarySessionId = matchedSess.id;
             }
           });
@@ -1273,7 +1434,11 @@
         return `
           <tr>
             <td class="py-2 px-3 font-mono text-xs">${escapeHtmlText(s.username)}</td>
-            <td class="py-2 px-3">${escapeHtmlText(s.full_name)}</td>
+            <td class="py-2 px-3">
+              <div class="font-medium text-slate-900">${escapeHtmlText(s.full_name)}</div>
+              <div class="text-[11px] text-slate-500">Kelas ${escapeHtmlText(s.class_name)}</div>
+            </td>
+            <td class="py-2 px-3 text-xs font-semibold text-indigo-800">${escapeHtmlText(s.exam_label)}</td>
             <td class="py-2 px-3"><span class="px-2.5 py-0.5 rounded-full text-xs font-semibold ${badgeClass}">${statusLabel}</span></td>
             <td class="py-2 px-3 font-semibold text-red-600">${s.violation_count || 0}</td>
             <td class="py-2 px-3 font-bold">${formatPointValue(s.score ?? 0)}</td>
@@ -1287,7 +1452,7 @@
             </td>
           </tr>
         `;
-      }).join("") : `<tr><td colspan="6" class="py-4 px-3 text-center text-slate-500 text-xs">Belum ada sesi ujian peserta.</td></tr>`;
+      }).join("") : `<tr><td colspan="7" class="py-4 px-3 text-center text-slate-500 text-xs">Belum ada sesi ujian peserta pada paket terpilih.</td></tr>`;
     }
 
     async function unlockStudentSession(sessionId) {
@@ -1422,53 +1587,96 @@
 
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, "Rekap Nilai");
+      const primaryEx = getPrimarySelectedExam();
       const fileLabel = examCols.length > 1
         ? "Semua_Paket"
-        : String(examCols[0]?.label || activeAdminExam?.subject || "ujian").replace(/[^a-zA-Z0-9_-]+/g, "_");
+        : String(examCols[0]?.label || primaryEx?.subject || "ujian").replace(/[^a-zA-Z0-9_-]+/g, "_");
       XLSX.writeFile(wb, `rekap_cbt_${fileLabel}.xlsx`);
     }
 
-    function renderItemAnalysis() {
-      const tbody = document.getElementById("analysisBody");
-      const sessions = activeAdminExam
-        ? sessionsCache.filter(s => s.exam_id === activeAdminExam.id)
-        : sessionsCache;
-      const activeQuestions = getSelectedQuestionsForExam(adminQuestionsCache, activeAdminExam);
-      const autoPointsMap = computeAutoPointsMap(adminQuestionsCache, activeAdminExam);
+    function getExamsForAnalysis() {
+      const selected = getSelectedExams();
+      if (selected.length) return selected;
+      return examListCache.slice(0, MAX_SELECTED_EXAMS);
+    }
 
-      if (!activeQuestions.length) {
-        tbody.innerHTML = `<tr><td colspan="8" class="py-4 px-3 text-center text-slate-500 text-xs">Belum ada soal pada paket fokus.</td></tr>`;
+    function renderItemAnalysis() {
+      const container = document.getElementById("analysisContainer");
+      if (!container) return;
+
+      const targetExams = getExamsForAnalysis();
+      if (!targetExams.length) {
+        container.innerHTML = `<div class="p-4 rounded-xl border border-slate-200 text-center text-slate-500 text-xs">Belum ada paket ujian yang dipilih untuk dianalisis.</div>`;
         return;
       }
 
-      tbody.innerHTML = activeQuestions.map((q, i) => {
-        let answered = 0;
-        let correct = 0;
-        sessions.forEach(s => {
-          const ans = s.answers?.[q.id];
-          if (ans !== undefined && String(ans).trim() !== "") {
-            answered++;
-            if (q.correct_answer != null &&
-                String(ans).trim().toLowerCase() === String(q.correct_answer).trim().toLowerCase()) {
-              correct++;
+      container.innerHTML = targetExams.map((ex, idx) => {
+        const examQuestions = allQuestionsCache.filter(q => String(q.exam_id) === String(ex.id));
+        const activeQuestions = getSelectedQuestionsForExam(examQuestions, ex);
+        const autoPointsMap = computeAutoPointsMap(examQuestions, ex);
+        const examSessions = sessionsCache.filter(s => String(s.exam_id) === String(ex.id));
+        const clsLabel = normalizeGradeLevel(ex.target_class) || "Semua";
+
+        const rowsHtml = activeQuestions.length ? activeQuestions.map((q, i) => {
+          let answered = 0;
+          let correct = 0;
+          examSessions.forEach(s => {
+            const ans = s.answers?.[q.id];
+            if (ans !== undefined && String(ans).trim() !== "") {
+              answered++;
+              if (q.correct_answer != null &&
+                  String(ans).trim().toLowerCase() === String(q.correct_answer).trim().toLowerCase()) {
+                correct++;
+              }
             }
-          }
-        });
-        const pctNum = answered > 0 ? roundOneDecimal((correct / answered) * 100) : 0;
-        const pct = pctNum.toFixed(1);
-        const qual = getItemQualification(pctNum);
-        const autoPt = autoPointsMap.get(String(q.id)) ?? 0;
+          });
+          const pctNum = answered > 0 ? roundOneDecimal((correct / answered) * 100) : 0;
+          const pct = pctNum.toFixed(1);
+          const qual = getItemQualification(pctNum);
+          const autoPt = autoPointsMap.get(String(q.id)) ?? 0;
+
+          return `
+            <tr>
+              <td class="py-2 px-3 font-semibold text-center whitespace-nowrap">${i + 1}</td>
+              <td class="py-2 px-3 uppercase text-xs text-center whitespace-nowrap">${escapeHtmlText(q.question_type || "pg")}</td>
+              <td class="py-2 px-3 font-semibold">${escapeHtmlText(q.correct_answer || "-")}</td>
+              <td class="py-2 px-3 font-semibold text-blue-700 text-center whitespace-nowrap">${formatPointValue(autoPt)}</td>
+              <td class="py-2 px-3 text-center whitespace-nowrap">${answered}</td>
+              <td class="py-2 px-3 text-emerald-700 font-semibold text-center whitespace-nowrap">${correct}</td>
+              <td class="py-2 px-3 font-bold text-center whitespace-nowrap">${pct}%</td>
+              <td class="py-2 px-3 text-center whitespace-nowrap"><span class="inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold whitespace-nowrap ${qual.cls}">${qual.label}</span></td>
+            </tr>
+          `;
+        }).join("") : `<tr><td colspan="8" class="py-4 px-3 text-center text-slate-500 text-xs">Belum ada soal pada paket ini.</td></tr>`;
+
         return `
-          <tr>
-            <td class="py-2 px-3 font-semibold text-center whitespace-nowrap">${i + 1}</td>
-            <td class="py-2 px-3 uppercase text-xs text-center whitespace-nowrap">${escapeHtmlText(q.question_type || "pg")}</td>
-            <td class="py-2 px-3 font-semibold">${escapeHtmlText(q.correct_answer || "-")}</td>
-            <td class="py-2 px-3 font-semibold text-blue-700 text-center whitespace-nowrap">${formatPointValue(autoPt)}</td>
-            <td class="py-2 px-3 text-center whitespace-nowrap">${answered}</td>
-            <td class="py-2 px-3 text-emerald-700 font-semibold text-center whitespace-nowrap">${correct}</td>
-            <td class="py-2 px-3 font-bold text-center whitespace-nowrap">${pct}%</td>
-            <td class="py-2 px-3 text-center whitespace-nowrap"><span class="inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold whitespace-nowrap ${qual.cls}">${qual.label}</span></td>
-          </tr>
+          <div class="rounded-xl border border-slate-200/90 overflow-hidden bg-white print-break">
+            <div class="bg-slate-900 text-white px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
+              <div class="text-xs sm:text-sm font-bold">
+                Paket #${idx + 1}: ${escapeHtmlText(ex.title)} — ${escapeHtmlText(ex.subject || "Umum")} (Kelas ${escapeHtmlText(clsLabel)})
+              </div>
+              <div class="text-[11px] text-slate-300">
+                ${activeQuestions.length} soal diujikan • ${examSessions.length} sesi peserta • Total 100 poin
+              </div>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse text-sm">
+                <thead>
+                  <tr class="border-b bg-slate-50/90 text-[11px] uppercase tracking-wider text-slate-500">
+                    <th class="py-2.5 px-3 text-center whitespace-nowrap">No. Soal</th>
+                    <th class="py-2.5 px-3 text-center whitespace-nowrap">Tipe</th>
+                    <th class="py-2.5 px-3">Kunci</th>
+                    <th class="py-2.5 px-3 text-center whitespace-nowrap">Poin Otomatis</th>
+                    <th class="py-2.5 px-3 text-center whitespace-nowrap">Menjawab</th>
+                    <th class="py-2.5 px-3 text-center whitespace-nowrap">Benar</th>
+                    <th class="py-2.5 px-3 text-center whitespace-nowrap">% Ketepatan</th>
+                    <th class="py-2.5 px-3 text-center whitespace-nowrap">Kualifikasi</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">${rowsHtml}</tbody>
+              </table>
+            </div>
+          </div>
         `;
       }).join("");
     }
@@ -1476,87 +1684,98 @@
     function exportItemAnalysisXlsx() {
       if (!window.XLSX) return alert("Pustaka Excel (XLSX) belum termuat.");
 
-      const sessions = activeAdminExam
-        ? sessionsCache.filter(s => s.exam_id === activeAdminExam.id)
-        : sessionsCache;
-      const activeQuestions = getSelectedQuestionsForExam(adminQuestionsCache, activeAdminExam);
-      const autoPointsMap = computeAutoPointsMap(adminQuestionsCache, activeAdminExam);
-
-      if (!activeQuestions.length) {
-        return alert("Belum ada soal pada paket fokus untuk diunduh laporannya.");
+      const targetExams = getExamsForAnalysis();
+      if (!targetExams.length) {
+        return alert("Belum ada paket terpilih untuk diunduh laporannya.");
       }
 
-      const sheetData = activeQuestions.map((q, i) => {
-        let answered = 0;
-        let correct = 0;
-        sessions.forEach(s => {
-          const ans = s.answers?.[q.id];
-          if (ans !== undefined && String(ans).trim() !== "") {
-            answered++;
-            if (
-              q.correct_answer != null &&
-              String(ans).trim().toLowerCase() === String(q.correct_answer).trim().toLowerCase()
-            ) {
-              correct++;
+      const wb = XLSX.utils.book_new();
+      let addedSheets = 0;
+
+      targetExams.forEach((ex, idx) => {
+        const examQuestions = allQuestionsCache.filter(q => String(q.exam_id) === String(ex.id));
+        const activeQuestions = getSelectedQuestionsForExam(examQuestions, ex);
+        const autoPointsMap = computeAutoPointsMap(examQuestions, ex);
+        const examSessions = sessionsCache.filter(s => String(s.exam_id) === String(ex.id));
+        const clsLabel = normalizeGradeLevel(ex.target_class) || "Semua";
+
+        const sheetData = activeQuestions.map((q, i) => {
+          let answered = 0;
+          let correct = 0;
+          examSessions.forEach(s => {
+            const ans = s.answers?.[q.id];
+            if (ans !== undefined && String(ans).trim() !== "") {
+              answered++;
+              if (
+                q.correct_answer != null &&
+                String(ans).trim().toLowerCase() === String(q.correct_answer).trim().toLowerCase()
+              ) {
+                correct++;
+              }
             }
-          }
+          });
+
+          const pctNum = answered > 0 ? roundOneDecimal((correct / answered) * 100) : 0;
+          const qual = getItemQualification(pctNum);
+          const autoPt = roundOneDecimal(autoPointsMap.get(String(q.id)) ?? 0);
+          const plainStem = String(q.question_html || "")
+            .replace(/<[^>]+>/g, " ")
+            .replace(/\s+/g, " ")
+            .trim();
+
+          return {
+            "Paket": `${ex.title} (Kls ${clsLabel})`,
+            "No. Soal": i + 1,
+            "Tipe": String(q.question_type || "pg").toUpperCase(),
+            "Cuplikan Soal": plainStem.slice(0, 120),
+            "Kunci Jawaban": String(q.correct_answer || "-"),
+            "Poin Otomatis": autoPt,
+            "Jumlah Menjawab": answered,
+            "Jumlah Benar": correct,
+            "Jumlah Salah": Math.max(0, answered - correct),
+            "Ketepatan (%)": pctNum,
+            "Kualifikasi": qual.label
+          };
         });
 
-        const pctNum = answered > 0 ? roundOneDecimal((correct / answered) * 100) : 0;
-        const qual = getItemQualification(pctNum);
-        const autoPt = roundOneDecimal(autoPointsMap.get(String(q.id)) ?? 0);
-        const plainStem = String(q.question_html || "")
-          .replace(/<[^>]+>/g, " ")
-          .replace(/\s+/g, " ")
-          .trim();
+        const headers = [
+          "Paket",
+          "No. Soal",
+          "Tipe",
+          "Cuplikan Soal",
+          "Kunci Jawaban",
+          "Poin Otomatis",
+          "Jumlah Menjawab",
+          "Jumlah Benar",
+          "Jumlah Salah",
+          "Ketepatan (%)",
+          "Kualifikasi"
+        ];
 
-        return {
-          "No. Soal": i + 1,
-          "Tipe": String(q.question_type || "pg").toUpperCase(),
-          "Cuplikan Soal": plainStem.slice(0, 120),
-          "Kunci Jawaban": String(q.correct_answer || "-"),
-          "Poin Otomatis": autoPt,
-          "Jumlah Menjawab": answered,
-          "Jumlah Benar": correct,
-          "Jumlah Salah": Math.max(0, answered - correct),
-          "Ketepatan (%)": pctNum,
-          "Kualifikasi": qual.label
-        };
+        const ws = XLSX.utils.json_to_sheet(sheetData, { header: headers });
+        ws["!cols"] = [
+          { wch: 26 },
+          { wch: 10 },
+          { wch: 10 },
+          { wch: 45 },
+          { wch: 24 },
+          { wch: 15 },
+          { wch: 17 },
+          { wch: 15 },
+          { wch: 15 },
+          { wch: 15 },
+          { wch: 16 }
+        ];
+
+        const rawSheetName = `${idx + 1}_Kls${clsLabel}_${ex.subject || ex.title || "Paket"}`
+          .replace(/[\\/?*[\]:]/g, "_")
+          .slice(0, 31);
+        XLSX.utils.book_append_sheet(wb, ws, rawSheetName || `Paket_${idx + 1}`);
+        addedSheets++;
       });
 
-      const headers = [
-        "No. Soal",
-        "Tipe",
-        "Cuplikan Soal",
-        "Kunci Jawaban",
-        "Poin Otomatis",
-        "Jumlah Menjawab",
-        "Jumlah Benar",
-        "Jumlah Salah",
-        "Ketepatan (%)",
-        "Kualifikasi"
-      ];
-
-      const ws = XLSX.utils.json_to_sheet(sheetData, { header: headers });
-      ws["!cols"] = [
-        { wch: 10 },
-        { wch: 10 },
-        { wch: 45 },
-        { wch: 24 },
-        { wch: 15 },
-        { wch: 17 },
-        { wch: 15 },
-        { wch: 15 },
-        { wch: 15 },
-        { wch: 16 }
-      ];
-
-      const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, ws, "Analisis Butir Soal");
-
-      const examLabel = String(activeAdminExam?.title || activeAdminExam?.subject || "paket_ujian")
-        .replace(/[^a-zA-Z0-9_-]+/g, "_");
-      XLSX.writeFile(wb, `laporan_analisis_butir_soal_${examLabel}.xlsx`);
+      if (!addedSheets) return;
+      XLSX.writeFile(wb, `laporan_analisis_butir_soal_${targetExams.length}_paket.xlsx`);
     }
 
     function renderParticipantCards() {
@@ -1565,7 +1784,8 @@
       const currentLogoSrc = document.getElementById("headerSchoolLogo")?.getAttribute("src") || "";
 
       const activeExams = examListCache.filter(ex => Boolean(ex.is_active));
-      const tokenSourceExams = activeExams.length ? activeExams : (activeAdminExam ? [activeAdminExam] : examListCache);
+      const selectedExams = getSelectedExams();
+      const tokenSourceExams = activeExams.length ? activeExams : (selectedExams.length ? selectedExams : examListCache);
 
       const tokenEntries = tokenSourceExams.map((ex, idx) => {
         const label = String(ex?.subject || ex?.title || `Paket ${idx + 1}`).trim();
@@ -1649,7 +1869,7 @@
         const found = examListCache.find(ex => String(ex.id) === String(selId));
         if (found) return found;
       }
-      return activeAdminExam;
+      return getPrimarySelectedExam() || examListCache[0] || null;
     }
 
     function renderQuestionBank() {
@@ -1752,7 +1972,7 @@
         return alert("Gagal menghapus soal: " + error.message);
       }
 
-      const targetExamId = examId || activeAdminExam?.id;
+      const targetExamId = examId || getTargetImportExam()?.id;
       if (targetExamId) {
         await renumberQuestionsInExam(targetExamId);
       }
@@ -2034,7 +2254,10 @@
         return;
       }
 
-      if (inserted) activeAdminExam = inserted;
+      if (inserted && selectedAdminExamIds.length < MAX_SELECTED_EXAMS) {
+        selectedAdminExamIds.push(String(inserted.id));
+        persistSelectedExamIds();
+      }
       document.getElementById("newExamTitle").value = "";
       document.getElementById("newExamSubject").value = "";
       document.getElementById("newExamQuestionLimit").value = "";
@@ -2052,7 +2275,8 @@
       const tbody = document.getElementById("examPackagesBody");
       tbody.innerHTML = examListCache.length ? examListCache.map(ex => {
         const isAct = Boolean(ex.is_active);
-        const isFocus = activeAdminExam && String(activeAdminExam.id) === String(ex.id);
+        const isSelected = isExamSelected(ex.id);
+        const orderNum = getSelectionOrderNumber(ex.id);
         const shufQ = Boolean(ex.shuffle_questions);
         const shufO = Boolean(ex.shuffle_options);
         const clsLabel = normalizeGradeLevel(ex.target_class) || "Semua";
@@ -2065,7 +2289,7 @@
           : "Tanpa batas hari/jam";
         const tokenBadge = String(ex.token || "").trim() ? ` • Token: ${String(ex.token).trim()}` : " • Tanpa token";
         return `
-          <tr class="${isFocus ? 'bg-blue-50/50' : ''}">
+          <tr class="${isSelected ? 'bg-blue-50/60' : ''}">
             <td class="py-2 px-3">
               <div class="font-semibold text-slate-900">${escapeHtmlText(ex.title)}</div>
               <div class="text-xs text-slate-500">Mapel: <strong>${escapeHtmlText(ex.subject || "Umum")}</strong>${ex.question_categories ? ` • <span>${escapeHtmlText(ex.question_categories)}</span>` : ""}</div>
@@ -2095,8 +2319,8 @@
             </td>
             <td class="py-2 px-3">
               <div class="flex flex-wrap items-center gap-1.5">
-                <button type="button" onclick="focusAdminExam('${ex.id}')" class="px-2.5 py-1 rounded-lg ${isFocus ? 'bg-slate-900 text-white' : 'bg-blue-600 hover:bg-blue-500 text-white'} text-xs font-semibold">
-                  ${isFocus ? 'Sedang Dipilih' : 'Kelola Soal/Rekap'}
+                <button type="button" onclick="toggleSelectExamPackage('${ex.id}')" class="px-2.5 py-1 rounded-lg ${isSelected ? 'bg-emerald-600 hover:bg-emerald-500 text-white' : 'bg-blue-600 hover:bg-blue-500 text-white'} text-xs font-semibold transition">
+                  ${isSelected ? `Sedang Dipilih (${orderNum}/${MAX_SELECTED_EXAMS})` : 'Pilih Paket'}
                 </button>
                 <button type="button" onclick="deleteExamPackage('${ex.id}', '${escapeJsAttr(ex.title)}')" class="px-2.5 py-1 rounded-lg bg-red-600 hover:bg-red-500 text-white text-xs font-semibold">
                   Hapus
@@ -2123,9 +2347,9 @@
         const { error: exErr } = await sbClient.from("exams").delete().eq("id", examId);
         if (exErr) throw exErr;
 
-        if (activeAdminExam && String(activeAdminExam.id) === String(examId)) {
-          activeAdminExam = null;
-        }
+        selectedAdminExamIds = selectedAdminExamIds.filter(id => String(id) !== String(examId));
+        persistSelectedExamIds();
+
         if (statusEl) {
           statusEl.textContent = `Paket ujian "${examTitle}" berhasil dihapus.`;
         }
@@ -2141,13 +2365,6 @@
       if (!sbClient) return;
       const { error } = await sbClient.from("exams").update({ is_active: nextActive }).eq("id", examId);
       if (error) return alert("Gagal mengubah status paket: " + error.message);
-      refreshAdminAll();
-    }
-
-    function focusAdminExam(examId) {
-      const found = examListCache.find(e => String(e.id) === String(examId));
-      if (!found) return;
-      activeAdminExam = found;
       refreshAdminAll();
     }
 
@@ -2387,6 +2604,7 @@
       }
     }
 
+    loadSavedSelectedExamIds();
     initSchoolLogoFromStorage();
     initSupabaseFromStorage();
     selectAdminGradeSchedule("9");
